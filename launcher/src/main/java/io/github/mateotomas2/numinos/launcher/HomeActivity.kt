@@ -10,7 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.LauncherApps
-import android.os.Build
 import android.os.Bundle
 import android.os.UserManager
 import android.provider.AlarmClock
@@ -20,7 +19,6 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.text.format.DateFormat
 import android.view.View
-import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.AbsListView
@@ -57,7 +55,7 @@ class HomeActivity : Activity() {
     private lateinit var adapter: ArrayAdapter<App>
 
     private var apps = Apps(emptyList(), null, false)
-    private val organizer by lazy { Organizer(prefs) }
+    private val organizer by lazy { Organizer.of(this) }
     private var category: String? = null // The one the list is narrowed to.
     private var dialog: AlertDialog? = null
     private var closeSearchOnStop = false
@@ -73,7 +71,7 @@ class HomeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.home)
-        keepClearOfSystemBars(findViewById(R.id.root))
+        findViewById<View>(R.id.root).keepClearOfSystemBars()
 
         home = findViewById(R.id.home)
         home.onSwipeDown = ::openSearch
@@ -82,6 +80,7 @@ class HomeActivity : Activity() {
         pinned = findViewById(R.id.pinned)
         hint = findViewById(R.id.hint)
         findViewById<View>(R.id.clock).setOnClickListener { openAlarms() }
+        findViewById<View>(R.id.open_chat).setOnClickListener { startActivity(Intent(this, ChatActivity::class.java)) }
         val datePattern = DateFormat.getBestDateTimePattern(resources.configuration.locales[0], "EEEEdMMMM")
         findViewById<TextClock>(R.id.date).run {
             format12Hour = datePattern
@@ -361,24 +360,4 @@ class HomeActivity : Activity() {
             Toast.makeText(this, R.string.only_as_home, Toast.LENGTH_LONG).show()
         }
     }
-
-    private fun keepClearOfSystemBars(root: View) {
-        root.setOnApplyWindowInsetsListener { view, insets ->
-            if (Build.VERSION.SDK_INT >= 30) {
-                val bars = insets.getInsets(
-                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime(),
-                )
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-                WindowInsets.CONSUMED
-            } else {
-                @Suppress("DEPRECATION")
-                insets.run {
-                    view.setPadding(systemWindowInsetLeft, systemWindowInsetTop, systemWindowInsetRight, systemWindowInsetBottom)
-                    consumeSystemWindowInsets()
-                }
-            }
-        }
-    }
-
-    private fun visibleIf(condition: Boolean) = if (condition) View.VISIBLE else View.GONE
 }

@@ -84,11 +84,25 @@
                 android:gravity="center_horizontal"
                 android:paddingHorizontal="32dp"
                 android:paddingTop="8dp"
-                android:paddingBottom="32dp"
+                android:paddingBottom="16dp"
                 android:text="@string/hint"
                 android:textColor="?android:attr/textColorSecondary"
                 android:textSize="14sp"
                 android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/open_chat"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="8dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:gravity="center"
+                android:minHeight="48dp"
+                android:paddingHorizontal="32dp"
+                android:text="@string/chat"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="16sp" />
         </LinearLayout>
     </io.github.mateotomas2.numinos.launcher.SwipeDownLayout>
 

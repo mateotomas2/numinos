@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Only used by the chat. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Opens the alarms when you tap the clock. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
@@ -37,5 +40,15 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- A task of its own, so you can return from the browser and pressing Home doesn't close it. -->
+        <activity
+            android:name=".ChatActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/chat"
+            android:launchMode="singleTask"
+            android:taskAffinity=".chat"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
     </application>
 </manifest>

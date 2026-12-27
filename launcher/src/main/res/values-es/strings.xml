@@ -23,4 +23,46 @@
     <string name="pinned">Fijada</string>
     <string name="categories">Categorías…</string>
     <string name="all_categories">Todas</string>
+    <string name="chat">Chat</string>
+    <string name="organize_about">Pídele que reparta tus apps en categorías. Sus nombres, paquetes y categorías se envían a OpenRouter y al modelo que elijas, solo cuando escribes.</string>
+    <string name="connect">Conectar con OpenRouter</string>
+    <string name="paste_code">Inicia sesión, copia el código que te da y pégalo aquí. Dura 10 minutos.</string>
+    <string name="use_code">Conectar</string>
+    <string name="connecting">Conectando…</string>
+    <string name="connected">Conectado</string>
+    <string name="disconnect">Desconectar</string>
+    <string name="disconnected">Desconectado. Puedes borrar la clave en tu cuenta de OpenRouter.</string>
+    <string name="model">Modelo</string>
+    <string name="loading_models">Cargando modelos…</string>
+    <string name="free">Gratis</string>
+    <string name="price">%1$.2f $ entrada · %2$.2f $ salida, por millón de tokens</string>
+    <string name="only_private">Solo proveedores que no guardan datos</string>
+    <string name="include_work">Incluir apps de trabajo</string>
+    <plurals name="sending">
+        <item quantity="one">Se comparte %1$d app · Revisar</item>
+        <item quantity="many">Se comparten %1$d apps · Revisar</item>
+        <item quantity="other">Se comparten %1$d apps · Revisar</item>
+    </plurals>
+    <string name="apps_to_send">Apps que se comparten</string>
+    <string name="organize_all">Organiza todas mis apps</string>
+    <string name="message_hint">Pon Spotify en Ocio…</string>
+    <string name="send">Enviar</string>
+    <string name="settings">Ajustes</string>
+    <string name="close_settings">Listo</string>
+    <string name="thinking">Pensando…</string>
+    <plurals name="changed">
+        <item quantity="one">%1$d app cambiada</item>
+        <item quantity="many">%1$d apps cambiadas</item>
+        <item quantity="other">%1$d apps cambiadas</item>
+    </plurals>
+    <string name="undo">Deshacer</string>
+    <string name="undone">Han vuelto tus categorías anteriores</string>
+    <string name="no_browser">No hay ningún navegador</string>
+    <string name="error_key">OpenRouter no ha aceptado la clave o el código. Vuelve a conectar.</string>
+    <string name="error_credit">Tu cuenta o tu clave de OpenRouter no tiene saldo</string>
+    <string name="error_no_provider">Ningún proveedor de este modelo cumple ahora tu ajuste de privacidad. Elige otro modelo.</string>
+    <string name="error_limit">Demasiadas peticiones a este modelo. Prueba más tarde o elige otro.</string>
+    <string name="error_openrouter">Error %1$d de OpenRouter. %2$s</string>
+    <string name="error_connection">No se ha podido conectar con OpenRouter. Revisa tu conexión.</string>
+    <string name="error_answer">La respuesta del modelo no sirve y no se ha cambiado nada. Prueba otra vez o elige otro modelo.</string>
 </resources>

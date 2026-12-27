@@ -1,5 +1,6 @@
 package io.github.mateotomas2.numinos.launcher
 
+import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
@@ -11,16 +12,12 @@ import org.json.JSONObject
  */
 class Organizer(private val prefs: SharedPreferences) {
 
-    private val byCategory = LinkedHashMap<String, MutableSet<String>>()
+    private var byCategory: LinkedHashMap<String, MutableSet<String>>
     private val pinned: MutableSet<String>
 
     init {
         // Version 0.3.0 only had pinned apps in categories, saved as "pins".
-        val saved = JSONArray(prefs.getString("categories", null) ?: prefs.getString("pins", "[]"))
-        for (i in 0 until saved.length()) {
-            val apps = saved.getJSONObject(i).getJSONArray("apps")
-            byCategory[saved.getJSONObject(i).getString("category")] = List(apps.length()) { apps.getString(it) }.toMutableSet()
-        }
+        byCategory = parse(prefs.getString("categories", null) ?: prefs.getString("pins", null) ?: "[]")
         pinned = (prefs.getStringSet("pinned", null) ?: byCategory.values.flatten()).toMutableSet()
     }
 
@@ -34,17 +31,53 @@ class Organizer(private val prefs: SharedPreferences) {
     /** The categories that hold at least one of these apps. */
     fun categoriesIn(apps: List<App>) = byCategory.keys.filter { category -> apps.any { isIn(it, category) } }
 
+    fun categoriesOf(app: App) = categoriesIn(listOf(app))
+
     fun isIn(app: App, category: String) = byCategory[category]?.contains(app.key) == true
 
     /** Replaces the app's categories. A name that only differs in case from an existing category means that one. */
     fun setCategories(app: App, categories: List<String>) {
+        prefs.edit().remove("categories_before").apply() // Undoing would lose this change.
+        put(app, categories)
+        save()
+    }
+
+    /**
+     * Replaces the categories of these apps and leaves the others alone. [isNewChange] starts what [undo] reverts;
+     * without it, this adds to the change before.
+     */
+    fun arrange(categories: Map<App, List<String>>, isNewChange: Boolean) {
+        if (isNewChange) rememberForUndo()
+        categories.forEach { (app, names) -> put(app, names) }
+        save()
+    }
+
+    /** Merges the two if [to] already exists. */
+    fun rename(from: String, to: String, isNewChange: Boolean) {
+        if (isNewChange) rememberForUndo()
+        val renamed = LinkedHashMap<String, MutableSet<String>>()
+        val target = byCategory.keys.find { it != from && it.equals(to, ignoreCase = true) } ?: to
+        for ((category, apps) in byCategory) renamed.getOrPut(if (category == from) target else category) { mutableSetOf() } += apps
+        byCategory = renamed
+        save()
+    }
+
+    private fun rememberForUndo() = prefs.edit().putString("categories_before", serialize()).apply()
+
+    val canUndo get() = prefs.contains("categories_before")
+
+    fun undo() {
+        byCategory = parse(prefs.getString("categories_before", null) ?: return)
+        prefs.edit().remove("categories_before").apply()
+        save()
+    }
+
+    private fun put(app: App, categories: List<String>) {
         byCategory.values.forEach { it -= app.key }
         for (category in categories) {
             val name = byCategory.keys.find { it.equals(category, ignoreCase = true) } ?: category
             byCategory.getOrPut(name) { mutableSetOf() } += app.key
         }
-        byCategory.values.removeAll { it.isEmpty() }
-        save()
     }
 
     /** Pinned apps without a category come first, under null. An app in several categories shows once, in the first. */
@@ -54,9 +87,24 @@ class Organizer(private val prefs: SharedPreferences) {
     }
 
     private fun save() {
-        val json = JSONArray(byCategory.map { (category, apps) ->
-            JSONObject().put("category", category).put("apps", JSONArray(apps))
-        })
-        prefs.edit().putString("categories", json.toString()).putStringSet("pinned", pinned.toSet()).apply()
+        byCategory.values.removeAll { it.isEmpty() }
+        prefs.edit().putString("categories", serialize()).putStringSet("pinned", pinned.toSet()).apply()
+    }
+
+    private fun serialize() = JSONArray(byCategory.map { (category, apps) ->
+        JSONObject().put("category", category).put("apps", JSONArray(apps))
+    }).toString()
+
+    private fun parse(json: String) = JSONArray(json).objects().associateTo(LinkedHashMap()) { saved ->
+        val apps = saved.getJSONArray("apps")
+        saved.getString("category") to List(apps.length()) { apps.getString(it) }.toMutableSet()
+    }
+
+    companion object {
+        private var shared: Organizer? = null
+
+        /** Both screens use the same one, so neither overwrites the other's changes. Main thread only. */
+        fun of(context: Context) = shared
+            ?: Organizer(context.applicationContext.getSharedPreferences("launcher", Context.MODE_PRIVATE)).also { shared = it }
     }
 }
