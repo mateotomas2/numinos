@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 // The launcher pipeline provides these. Local builds work without them.
@@ -16,7 +17,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("VERSION_CODE")?.toInt() ?: 1
-        versionName = "0.6.0"
+        versionName = "0.7.0"
         versionNameSuffix = System.getenv("VERSION_SUFFIX")
     }
 
@@ -48,4 +49,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.47.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    implementation("androidx.media3:media3-transformer:1.11.2") // Makes videos small enough to send.
+    implementation("androidx.media3:media3-effect:1.11.2")
 }

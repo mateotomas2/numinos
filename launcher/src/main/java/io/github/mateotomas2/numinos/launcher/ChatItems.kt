@@ -5,18 +5,22 @@ import org.json.JSONObject
 
 /** What the chat shows, one after another. */
 sealed interface ChatItem {
-    data class Mine(val text: String) : ChatItem
+    data class Mine(val text: String, val media: List<String>) : ChatItem
     data class Thinking(val text: String, val seconds: Int, val isRunning: Boolean) : ChatItem
     data class Reply(val markdown: String, val wasStopped: Boolean) : ChatItem
 
     /** [title] is null while the model is still writing the call. */
     data class Step(val tool: String, val title: String?, val lines: List<String>, val failed: Boolean) : ChatItem
+
+    /** Photos or a video that a model made. */
+    data class Made(val media: List<String>) : ChatItem
+    data class Making(val kind: Model.Kind) : ChatItem
     data class Changed(val count: Int, val wasUndone: Boolean, val isLast: Boolean) : ChatItem
     data object Waiting : ChatItem
 }
 
 /** Builds the list from the stored messages plus the [partial] one that is arriving. */
-fun chatItems(messages: List<JSONObject>, partial: JSONObject?, isWorking: Boolean): List<ChatItem> = buildList {
+fun chatItems(messages: List<JSONObject>, partial: JSONObject?, making: Model.Kind?, isWorking: Boolean): List<ChatItem> = buildList {
     val results = messages.filter { it.text("role") == "tool" }.associateBy { it.text("tool_call_id") }
     val lastChange = messages.indexOfLast { it.optJSONObject(LOCAL)?.has("changed") == true }
 
@@ -30,6 +34,7 @@ fun chatItems(messages: List<JSONObject>, partial: JSONObject?, isWorking: Boole
             add(ChatItem.Thinking(thoughts.trim(), (local.getLong("thinking_ms") / 1000).toInt(), isThinking))
         }
         if (words.isNotBlank()) add(ChatItem.Reply(words, local?.optBoolean("stopped") == true))
+        if (message.media.isNotEmpty()) add(ChatItem.Made(message.media))
         for (call in calls) {
             val shown = results[call.text("id")]?.optJSONObject(LOCAL)
             val lines = shown?.optJSONArray("lines")
@@ -46,7 +51,7 @@ fun chatItems(messages: List<JSONObject>, partial: JSONObject?, isWorking: Boole
 
     messages.forEachIndexed { i, message ->
         when (message.text("role")) {
-            "user" -> add(ChatItem.Mine(message.text("content")))
+            "user" -> add(ChatItem.Mine(message.text("content"), message.media))
             "assistant" -> addAnswer(message, isArriving = false)
         }
         val local = message.optJSONObject(LOCAL)
@@ -56,5 +61,23 @@ fun chatItems(messages: List<JSONObject>, partial: JSONObject?, isWorking: Boole
     }
     val before = size
     if (partial != null) addAnswer(partial, isArriving = true)
-    if (isWorking && size == before) add(ChatItem.Waiting)
+    if (isWorking && size == before) add(making?.let(ChatItem::Making) ?: ChatItem.Waiting)
+}
+
+/** The names of the photos and videos in a message. */
+val JSONObject.media: List<String>
+    get() = optJSONObject(LOCAL)?.optJSONArray("media")?.let { all -> List(all.length()) { all.getString(it) } }.orEmpty()
+
+/** What was spent, added up from the messages. */
+data class Spent(val dollars: Double, val sent: Long, val received: Long, val thinking: Long, val cached: Long)
+
+fun spentIn(messages: List<JSONObject>): Spent {
+    val usages = messages.mapNotNull { it.optJSONObject(LOCAL)?.optJSONObject("usage") }
+    return Spent(
+        usages.sumOf { it.optDouble("cost", 0.0) },
+        usages.sumOf { it.optLong("prompt_tokens") },
+        usages.sumOf { it.optLong("completion_tokens") },
+        usages.sumOf { it.optJSONObject("completion_tokens_details")?.optLong("reasoning_tokens") ?: 0 },
+        usages.sumOf { it.optJSONObject("prompt_tokens_details")?.optLong("cached_tokens") ?: 0 },
+    )
 }

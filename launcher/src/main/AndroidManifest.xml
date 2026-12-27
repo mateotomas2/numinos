@@ -50,5 +50,16 @@
             android:launchMode="singleTask"
             android:taskAffinity=".chat"
             android:windowSoftInputMode="stateHidden|adjustResize" />
+
+        <!-- Lends single photos and videos to the camera, the gallery and the apps you share them with. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
     </application>
 </manifest>

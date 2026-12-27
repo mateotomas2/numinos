@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -24,7 +25,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** A chat that arranges the apps into categories, with a model of your choice through your own OpenRouter account. */
+/** A chat that can also make images and videos and arrange the apps into categories, with a model of your choice through your own OpenRouter account. */
 class ChatActivity : ComponentActivity() {
 
     private val chat by viewModels<ChatViewModel>()
@@ -34,14 +35,26 @@ class ChatActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             ChatTheme {
-                ChatScreen(chat, onBack = ::finish, onOpenPage = ::openPage)
+                // Going back only hides the chat, so an answer can go on.
+                BackHandler { moveTaskToBack(true) }
+                ChatScreen(chat, onOpenPage = ::openPage)
             }
         }
     }
 
     override fun onStart() {
         super.onStart()
-        chat.refreshApps()
+        chat.onShown()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        chat.onHidden()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        chat.enter()
     }
 
     private fun openPage(page: Uri) {
