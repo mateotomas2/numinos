@@ -6,8 +6,11 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.os.Build
 import android.os.Bundle
 import android.os.Process
+import android.os.UserHandle
+import android.os.UserManager
 import android.provider.Settings
 import android.view.View
 import android.widget.ArrayAdapter
@@ -18,7 +21,9 @@ import kotlin.concurrent.thread
 /** The home screen: every app in alphabetical order. Tap one to open it. */
 class HomeActivity : Activity() {
 
-    private class App(val label: String, val info: LauncherActivityInfo) {
+    /** [label] is what the list shows: the app's name, plus its profile when it isn't the personal one. */
+    private class App(val name: String, val label: String, val info: LauncherActivityInfo) {
+        val key get() = Triple(label, info.componentName, info.user)
         override fun toString() = label
     }
 
@@ -63,13 +68,22 @@ class HomeActivity : Activity() {
     private fun loadApps() {
         thread {
             val collator = Collator.getInstance()
-            val apps = launcherApps.getActivityList(null, Process.myUserHandle())
-                .filter { it.applicationInfo.packageName != packageName }
-                .map { App(it.label.toString(), it) }
-                .sortedWith { a, b -> collator.compare(a.label, b.label) }
+            val personal = Process.myUserHandle()
+            // The sort is stable, so with the personal profile first its copy of an app comes first too.
+            val apps = launcherApps.profiles.sortedBy { it != personal }
+                .flatMap { user ->
+                    val profile = if (user == personal) null else profileName(user)
+                    launcherApps.getActivityList(null, user)
+                        .filter { it.applicationInfo.packageName != packageName }
+                        .map {
+                            val name = it.label.toString()
+                            App(name, if (profile == null) name else getString(R.string.app_in_profile, name, profile), it)
+                        }
+                }
+                .sortedWith { a, b -> collator.compare(a.name, b.name) }
             runOnUiThread {
                 val shown = List(adapter.count) { adapter.getItem(it)!! }
-                if (shown.map { it.label to it.info.componentName } != apps.map { it.label to it.info.componentName }) {
+                if (shown.map { it.key } != apps.map { it.key }) {
                     adapter.setNotifyOnChange(false)
                     adapter.clear()
                     adapter.addAll(apps)
@@ -77,6 +91,14 @@ class HomeActivity : Activity() {
                 }
             }
         }
+    }
+
+    /** Phones that can duplicate apps keep the copies in a profile of their own. */
+    private fun profileName(user: UserHandle): String {
+        val isClone = Build.VERSION.SDK_INT >= 35 &&
+            // Only affects the label, so a phone that refuses to answer must not take the home screen down.
+            runCatching { launcherApps.getLauncherUserInfo(user)?.userType }.getOrNull() == UserManager.USER_TYPE_PROFILE_CLONE
+        return getString(if (isClone) R.string.profile_clone else R.string.profile_work)
     }
 
     private fun open(app: App) {

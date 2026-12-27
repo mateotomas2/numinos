@@ -2,6 +2,9 @@
 <resources>
     <string name="app_name">NuminOS Launcher</string>
     <string name="choose_home">Use as home screen</string>
+    <string name="app_in_profile">%1$s · %2$s</string>
+    <string name="profile_work">work</string>
+    <string name="profile_clone">copy</string>
 
     <style name="Launcher" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>
