@@ -128,6 +128,9 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
                     if (name == CategoryTools.USAGE && tools.sharesUsage) tools.habits = withContext(Dispatchers.IO) { usage.habits() }
                     val outcome = tools.run(call)
                     val shown = JSONObject().put("title", outcome.title).put("lines", JSONArray(outcome.lines)).put("failed", outcome.failed)
+                    if (outcome.cards.isNotEmpty()) {
+                        shown.put("cards", JSONArray(outcome.cards.map { JSONObject().put("key", it.key).put("name", it.name).put("note", it.note) }))
+                    }
                     when (name) {
                         CategoryTools.LIST -> shown.put("isList", true)
                         CategoryTools.USAGE -> if (!outcome.failed) shown.put("isUsage", true)
@@ -140,7 +143,7 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
                 if (calls.isEmpty()) break
             }
         } finally {
-            if (tools.changed.isNotEmpty()) {
+            if (tools.hasChanged) {
                 messages[messages.lastIndex] = messages.last().withLocal("changed", tools.changed.size)
                 shared.changedBy = Organizer.of(app).changedBy
                 save()

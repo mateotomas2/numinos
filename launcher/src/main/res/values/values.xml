@@ -2,7 +2,8 @@
 <resources>
     <string name="app_name">NuminOS Launcher</string>
     <string name="choose_home">Use as home screen</string>
-    <string name="hint">Drag down to search.\nHold an app there to pin it here.</string>
+    <string name="hint">Drag down to search.\nDrag left, hold and choose a pinned app.</string>
+    <string name="nothing_pinned">Nothing pinned yet.\nTo pin an app, hold it\nin the search.</string>
     <string name="search">Search…</string>
     <string name="personal">Personal</string>
     <string name="work">Work</string>
@@ -29,7 +30,7 @@
     <string name="hours_minutes">%1$d h %2$d min</string>
     <string name="usage_today">%1$s today</string>
     <string name="see_usage">See my screen time</string>
-    <string name="usage_about">You will see today\'s time next to each pinned app, and its name will fade as you use it more. Android asks you to allow it in the settings: choose NuminOS Launcher there. It stays on your phone.</string>
+    <string name="usage_about">You will see today\'s time next to each app, and its name will fade as you use it more. The home screen will also show the latest apps you didn\'t open from here. Android asks you to allow it in the settings: choose NuminOS Launcher there. It stays on your phone.</string>
     <string name="allow">Allow</string>
     <string name="dont_show">Don\'t show</string>
     <string name="usage_week">Last days</string>
@@ -75,6 +76,12 @@
     <string name="tool_set_done">Sorted apps into categories</string>
     <string name="tool_rename_done">%1$s is now %2$s</string>
     <string name="tool_clear_done">Cleared categories</string>
+    <string name="tool_order_running">Ordering the categories…</string>
+    <string name="tool_order_done">Ordered the categories</string>
+    <string name="tool_show_running">Choosing apps…</string>
+    <string name="tool_show_done">Showed some apps</string>
+    <string name="order_changed">New category order</string>
+    <string name="not_installed">No longer installed</string>
     <string name="tool_failed">That step didn\'t work</string>
     <string name="model">Model</string>
     <string name="effort">Effort</string>

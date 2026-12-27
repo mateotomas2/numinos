@@ -103,6 +103,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.rememberMarkdownState
@@ -325,6 +326,7 @@ private fun Item(item: ChatItem, chat: ChatViewModel) = when (item) {
         details = listOf(item.text).filter { it.isNotEmpty() },
         isRunning = item.isRunning,
     )
+    is ChatItem.Cards -> Cards(item.apps, chat)
     is ChatItem.Step -> Expandable(
         title = item.title ?: stringResource(
             when (item.tool) {
@@ -333,6 +335,8 @@ private fun Item(item: ChatItem, chat: ChatViewModel) = when (item) {
                 "set_categories" -> R.string.tool_set_running
                 "rename_category" -> R.string.tool_rename_running
                 "clear_categories" -> R.string.tool_clear_running
+                "order_categories" -> R.string.tool_order_running
+                CategoryTools.SHOW -> R.string.tool_show_running
                 else -> R.string.tool_other_running
             },
         ),
@@ -341,7 +345,7 @@ private fun Item(item: ChatItem, chat: ChatViewModel) = when (item) {
         icon = if (item.failed) R.drawable.ic_failed else R.drawable.ic_check,
     )
     is ChatItem.Changed -> Row(verticalAlignment = Alignment.CenterVertically) {
-        Quiet(pluralStringResource(R.plurals.changed, item.count, item.count))
+        Quiet(if (item.count == 0) stringResource(R.string.order_changed) else pluralStringResource(R.plurals.changed, item.count, item.count))
         when {
             item.wasUndone -> Quiet(" · " + stringResource(R.string.undone))
             item.isLast && chat.canUndo && !chat.isWorking ->
@@ -349,6 +353,37 @@ private fun Item(item: ChatItem, chat: ChatViewModel) = when (item) {
         }
     }
     ChatItem.Waiting -> Expandable(stringResource(R.string.working), emptyList(), isRunning = true)
+}
+
+/** Tap an app to open its Android page, where you can uninstall it. */
+@Composable
+private fun Cards(cards: List<AppCard>, chat: ChatViewModel) = Surface(
+    Modifier.fillMaxWidth(), RoundedCornerShape(22.dp), MaterialTheme.colorScheme.surfaceContainer,
+) {
+    val context = LocalContext.current
+    Column(Modifier.padding(vertical = 6.dp)) {
+        for (card in cards) {
+            val app = chat.apps.all.find { it.key == card.key }
+            val isGone = app == null && chat.apps.all.isNotEmpty()
+            Row(
+                Modifier.fillMaxWidth().clickable(enabled = app != null) { if (app != null && !context.showInfo(app)) chat.refreshApps() }
+                    .heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                Arrangement.spacedBy(16.dp),
+                Alignment.CenterVertically,
+            ) {
+                val icon by produceState<ImageBitmap?>(null, app) {
+                    value = app?.let { withContext(Dispatchers.IO) { it.info.getBadgedIcon(0)?.toBitmap(144, 144)?.asImageBitmap() } }
+                }
+                Box(Modifier.size(40.dp)) { icon?.let { Image(it, null) } }
+                Column(Modifier.weight(1f).alpha(if (isGone) 0.5f else 1f)) {
+                    Text(card.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+                    val note = if (isGone) stringResource(R.string.not_installed) else card.note
+                    if (note.isNotEmpty()) Quiet(note)
+                }
+                if (app != null) Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
 }
 
 /** One line about something the model did. Tap it to see the details. */

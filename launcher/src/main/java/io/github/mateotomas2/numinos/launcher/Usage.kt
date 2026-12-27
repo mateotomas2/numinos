@@ -38,6 +38,12 @@ class Usage(private val context: Context) {
         }
     }
 
+    /** When each app was last on screen, in about the last two days. Blocks. */
+    fun lastSeen(): Map<String, Long> {
+        val now = System.currentTimeMillis()
+        return visits(now - 2 * 86_400_000L, now).groupBy { it.app }.mapValues { (_, all) -> all.maxOf { it.end } }
+    }
+
     /** About the last month, and the last time in about a year. Blocks. */
     fun habits(): Map<String, Habit> {
         val now = Instant.now()

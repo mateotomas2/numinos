@@ -6,8 +6,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Remembers which apps are pinned under the clock and which categories each app is in. One doesn't depend on the other.
- * Categories stay in the order they were created and vanish when empty. Apps that are missing right now are left out of
+ * Remembers which apps are pinned and which categories each app is in. One doesn't depend on the other.
+ * New categories go last, and they vanish when empty. Apps that are missing right now are left out of
  * what it returns, but it remembers them in case they come back.
  */
 class Organizer(private val prefs: SharedPreferences) {
@@ -61,6 +61,24 @@ class Organizer(private val prefs: SharedPreferences) {
         for ((category, apps) in byCategory) renamed.getOrPut(if (category == from) target else category) { mutableSetOf() } += apps
         byCategory = renamed
         save()
+    }
+
+    fun setOrder(names: List<String>) {
+        prefs.edit().remove("categories_before").apply()
+        sort(names)
+        save()
+    }
+
+    fun arrangeOrder(names: List<String>, isNewChange: Boolean, by: String) {
+        rememberForUndo(isNewChange, by)
+        sort(names)
+        save()
+    }
+
+    /** Categories that are not in [names], such as those of the other profile, keep their place. */
+    private fun sort(names: List<String>) {
+        val next = names.filter { it in byCategory }.distinct().iterator()
+        byCategory = byCategory.keys.map { if (it in names) next.next() else it }.associateWithTo(LinkedHashMap()) { byCategory.getValue(it) }
     }
 
     private fun rememberForUndo(isNewChange: Boolean, by: String) {

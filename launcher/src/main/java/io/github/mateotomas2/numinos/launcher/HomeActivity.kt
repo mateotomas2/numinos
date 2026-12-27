@@ -18,12 +18,16 @@ import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.text.format.DateFormat
+import android.transition.ChangeBounds
+import android.transition.TransitionManager
+import android.view.DragEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.AbsListView
 import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ScrollView
@@ -33,33 +37,38 @@ import android.widget.Toast
 import java.time.format.DateTimeFormatter
 import kotlin.concurrent.thread
 
-/** The home screen: a clock and the pinned apps. Drag down for the search, Back or Home to return to the clock. */
+/** The home screen: a clock and the latest apps. Drag down for the search, or left for the pinned apps. */
 class HomeActivity : Activity() {
 
     private val prefs by lazy { getSharedPreferences("launcher", MODE_PRIVATE) }
     private val keyboard by lazy { getSystemService(InputMethodManager::class.java) }
 
-    private lateinit var home: SwipeDownLayout
+    private lateinit var home: GestureLayout
     private lateinit var chooseHome: View
-    private lateinit var pinned: LinearLayout
+    private lateinit var recent: LinearLayout
+    private lateinit var menu: AppCarousel
     private lateinit var hint: View
     private lateinit var usageToday: TextView
-    private lateinit var search: View
+    private lateinit var search: GestureLayout
+    private lateinit var results: AppCarousel
     private lateinit var field: SearchField
     private lateinit var tabs: View
     private lateinit var personalTab: TextView
     private lateinit var workTab: TextView
-    private lateinit var categoryBar: View
+    private lateinit var categoryBar: HorizontalScrollView
     private lateinit var categoryTabs: LinearLayout
     private lateinit var workPaused: View
     private lateinit var nothingFound: View
+    private lateinit var listArea: View
     private lateinit var list: ListView
     private lateinit var adapter: ArrayAdapter<App>
 
     private var apps = Apps(emptyList(), null, false)
     private val organizer by lazy { Organizer.of(this) }
+    private val recents by lazy { Recents(prefs) }
     private val usage by lazy { Usage(applicationContext) }
     private var today: Map<String, Long>? = null // Null without the permission.
+    private var lastSeen = emptyMap<String, Long>()
     private var category: String? = null // The one the list is narrowed to.
     private var dialog: AlertDialog? = null
     private var closeSearchOnStop = false
@@ -80,9 +89,17 @@ class HomeActivity : Activity() {
         home = findViewById(R.id.home)
         home.onSwipeDown = ::openSearch
         val scroll = findViewById<ScrollView>(R.id.scroll)
-        home.canSwipe = { scroll.scrollY == 0 }
-        pinned = findViewById(R.id.pinned)
+        home.canSwipeDown = { scroll.scrollY == 0 }
+        recent = findViewById(R.id.recent)
         hint = findViewById(R.id.hint)
+        hint.visibility = visibleIf(!prefs.getBoolean("menu_used", false))
+        menu = findViewById(R.id.menu)
+        connect(home, menu, findViewById(R.id.content))
+        menu.onChosen = { app ->
+            prefs.edit().putBoolean("menu_used", true).apply()
+            hint.visibility = View.GONE
+            if (!open(app)) menu.close()
+        }
         usageToday = findViewById(R.id.usage)
         usageToday.setOnClickListener { if (today == null) offerUsage() else showWeek() }
         findViewById<View>(R.id.clock).setOnClickListener { openAlarms() }
@@ -97,6 +114,11 @@ class HomeActivity : Activity() {
         chooseHome.setOnClickListener { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
 
         search = findViewById(R.id.search)
+        search.canSwipeDown = { false }
+        results = findViewById(R.id.results)
+        connect(search, results, findViewById(R.id.search_content))
+        search.setOnDragListener { _, event -> moveCategory(event) }
+        results.onChosen = { app -> if (!open(app)) results.close() }
         field = findViewById(R.id.field)
         field.onBack = ::closeSearch
         field.addTextChangedListener(object : TextWatcher {
@@ -118,6 +140,9 @@ class HomeActivity : Activity() {
         workPaused = findViewById(R.id.work_paused)
         findViewById<View>(R.id.activate_work).setOnClickListener { activateWork() }
         nothingFound = findViewById(R.id.nothing_found)
+        listArea = findViewById(R.id.list_area)
+        search.canDragLeft = { it < listArea.bottom } // The categories below move sideways themselves.
+        results.onOpening = ::startOnResult
 
         adapter = ArrayAdapter(this, R.layout.app_row)
         list = findViewById(R.id.apps)
@@ -130,6 +155,21 @@ class HomeActivity : Activity() {
                 if (state == AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL) hideKeyboard()
             }
         })
+    }
+
+    /** The [content] gives way to the carousel. */
+    private fun connect(layout: GestureLayout, carousel: AppCarousel, content: View) {
+        layout.carousel = carousel
+        carousel.onShown = { content.alpha = 1 - it }
+    }
+
+    /** The carousel takes what the list shows and starts on the app next to the finger. */
+    private fun startOnResult(y: Float): Int? {
+        if (list.visibility != View.VISIBLE || adapter.isEmpty) return null
+        results.items = List(adapter.count) { adapter.getItem(it)!! }.map { AppCarousel.Item(it, it.label, null, timeOf(it), strengthOf(it)) }
+        hideKeyboard()
+        val row = list.pointToPosition(list.width / 2, (y - listArea.top).toInt())
+        return if (row == AbsListView.INVALID_POSITION) adapter.count / 2 else row
     }
 
     override fun onStart() {
@@ -146,8 +186,18 @@ class HomeActivity : Activity() {
         refreshApps()
     }
 
+    /** Until now the carousel stayed, or the clock would flash before the app appears. */
+    override fun onResume() {
+        super.onResume()
+        menu.close(animate = false)
+        results.close(animate = false)
+    }
+
     override fun onStop() {
         super.onStop()
+        menu.close(animate = false)
+        results.close(animate = false)
+        showRecent() // With the app just opened, so little moves on the way back.
         unregisterReceiver(profileChanges)
         if (closeSearchOnStop) closeSearch()
     }
@@ -190,9 +240,12 @@ class HomeActivity : Activity() {
         thread {
             val loaded = loadApps(applicationContext)
             val times = if (usage.isAllowed) usage.days(1).values.single() else null
+            val seen = if (times != null) usage.lastSeen() else emptyMap()
             runOnUiThread {
                 apps = loaded
                 today = times
+                lastSeen = seen
+                showRecent()
                 showPinned()
                 showResults(keepPosition = true)
             }
@@ -239,35 +292,73 @@ class HomeActivity : Activity() {
                 hideKeyboard() // Choosing a category means looking through it, not typing.
                 showResults()
             }
+            if (option != null) tab.setOnLongClickListener {
+                tab.startDragAndDrop(null, View.DragShadowBuilder(tab), tab, 0).also { if (it) tab.alpha = 0.3f }
+            }
             categoryTabs.addView(tab)
         }
     }
 
-    private fun showPinned() {
-        pinned.removeAllViews()
-        showUsageToday()
-        val groups = organizer.pinnedGroups(apps.all)
-        for ((category, members) in groups) {
-            if (category != null) {
-                val title = layoutInflater.inflate(R.layout.category_title, pinned, false) as TextView
-                title.text = category
-                pinned.addView(title)
-            }
-            for (app in members) {
-                val row = layoutInflater.inflate(R.layout.pinned_row, pinned, false)
-                val time = today?.of(app) ?: 0
-                row.findViewById<TextView>(R.id.label).run {
-                    text = if (app.isWork) getString(R.string.app_work, app.label) else app.label
-                    alpha = 1 - FADE * (time.toFloat() / LONG_USE).coerceAtMost(1f)
+    /** The others make room as the held category passes over them. It can't go before the tab with every app. */
+    private fun moveCategory(event: DragEvent): Boolean {
+        val held = event.localState as? View ?: return false
+        if (held.parent != categoryTabs) return true // The tabs were made again meanwhile.
+        when (event.action) {
+            DragEvent.ACTION_DRAG_LOCATION -> {
+                val edge = 48 * resources.displayMetrics.density
+                if (event.x < edge) categoryBar.smoothScrollBy(-edge.toInt(), 0)
+                if (event.x > categoryBar.width - edge) categoryBar.smoothScrollBy(edge.toInt(), 0)
+                val x = event.x + categoryBar.scrollX - categoryTabs.left
+                val others = (0 until categoryTabs.childCount).map(categoryTabs::getChildAt) - held
+                val place = others.count { it.left + it.width / 2 < x }.coerceAtLeast(1)
+                if (place != categoryTabs.indexOfChild(held)) {
+                    TransitionManager.beginDelayedTransition(categoryTabs, ChangeBounds().setDuration(150))
+                    categoryTabs.removeView(held)
+                    categoryTabs.addView(held, place)
                 }
-                if (time >= WORTH_SHOWING) row.findViewById<TextView>(R.id.time).text = duration(time)
-                row.alpha = if (app.isWork && apps.isWorkPaused) 0.5f else 1f
-                row.setOnClickListener { open(app) }
-                row.setOnLongClickListener { showActions(app); true }
-                pinned.addView(row)
+            }
+            DragEvent.ACTION_DRAG_ENDED -> {
+                held.alpha = 1f
+                val order = (1 until categoryTabs.childCount).map { (categoryTabs.getChildAt(it) as TextView).text.toString() }
+                if (order != organizer.categoriesIn(apps.all.filter { it.isWork == onWorkTab })) {
+                    organizer.setOrder(order)
+                    showPinned()
+                }
             }
         }
-        hint.visibility = visibleIf(groups.isEmpty())
+        return true
+    }
+
+    private fun showRecent() {
+        recent.removeAllViews()
+        showUsageToday()
+        for (app in recents.latest(apps.all, lastSeen, RECENT)) {
+            val row = layoutInflater.inflate(R.layout.recent_row, recent, false)
+            row.findViewById<TextView>(R.id.label).run {
+                text = nameOf(app)
+                alpha = strengthOf(app)
+            }
+            row.findViewById<TextView>(R.id.time).text = timeOf(app)
+            row.setOnClickListener { open(app) }
+            row.setOnLongClickListener { showActions(app); true }
+            recent.addView(row)
+        }
+    }
+
+    private fun showPinned() {
+        menu.items = organizer.pinnedGroups(apps.all).flatMap { (category, members) ->
+            members.mapIndexed { i, app -> AppCarousel.Item(app, nameOf(app), category.takeIf { i == 0 }, timeOf(app), strengthOf(app)) }
+        }
+    }
+
+    private fun nameOf(app: App) = if (app.isWork) getString(R.string.app_work, app.label) else app.label
+
+    private fun timeOf(app: App) = today?.of(app)?.takeIf { it >= WORTH_SHOWING }?.let { duration(it) }
+
+    /** Names fade as you use the app more. Paused ones are faint too. */
+    private fun strengthOf(app: App) = when {
+        app.isWork && apps.isWorkPaused -> 0.5f
+        else -> 1 - FADE * ((today?.of(app) ?: 0).toFloat() / LONG_USE).coerceAtMost(1f)
     }
 
     private fun showUsageToday() {
@@ -322,7 +413,7 @@ class HomeActivity : Activity() {
         val actions = listOf<Pair<Int, () -> Unit>>(
             (if (isPinned) R.string.unpin else R.string.pin) to { setPinned(app, !isPinned) },
             R.string.categories to { chooseCategories(app) },
-            R.string.info to { showInfo(app) },
+            R.string.info to { if (!showInfo(app)) refreshApps() },
         )
         dialog = AlertDialog.Builder(this)
             .setTitle(app.label)
@@ -375,25 +466,19 @@ class HomeActivity : Activity() {
         showResults(keepPosition = true)
     }
 
-    private fun showInfo(app: App) {
-        try {
-            getSystemService(LauncherApps::class.java).startAppDetailsActivity(app.info.componentName, app.info.user, null, null)
-        } catch (_: ActivityNotFoundException) {
-            refreshApps()
-        } catch (_: SecurityException) {
-            refreshApps()
-        }
-    }
-
-    private fun open(app: App) {
+    /** False if it could not. */
+    private fun open(app: App): Boolean {
         try {
             getSystemService(LauncherApps::class.java).startMainActivity(app.info.componentName, app.info.user, null, null)
+            recents.add(app)
             closeSearchOnStop = true // Not now, or the clock would flash before the app appears.
+            return true
         } catch (_: ActivityNotFoundException) {
             refreshApps() // It was uninstalled or disabled while the list was on screen.
         } catch (_: SecurityException) {
             refreshApps()
         }
+        return false
     }
 
     private fun openAlarms() = startOr(R.string.no_clock_app, Intent(AlarmClock.ACTION_SHOW_ALARMS))
@@ -423,6 +508,7 @@ class HomeActivity : Activity() {
     }
 
     private companion object {
+        const val RECENT = 5
         const val WORTH_SHOWING = 5 * 60_000L
         const val LONG_USE = 60 * 60_000L // A day's use that fades the name completely...
         const val FADE = 0.6f // ...which still leaves it readable.

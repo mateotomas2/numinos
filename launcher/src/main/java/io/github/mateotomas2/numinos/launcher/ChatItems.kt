@@ -12,12 +12,18 @@ sealed interface ChatItem {
     /** [title] is null while the model is still writing the call. */
     data class Step(val tool: String, val title: String?, val lines: List<String>, val failed: Boolean) : ChatItem
 
+    /** Apps that the model points out. */
+    data class Cards(val apps: List<AppCard>) : ChatItem
+
     /** Photos or a video that a model made. */
     data class Made(val media: List<String>) : ChatItem
     data class Making(val kind: Model.Kind) : ChatItem
     data class Changed(val count: Int, val wasUndone: Boolean, val isLast: Boolean) : ChatItem
     data object Waiting : ChatItem
 }
+
+/** [key] is the app's, whose name stays here in case you uninstall it. */
+data class AppCard(val key: String, val name: String, val note: String)
 
 /** Builds the list from the stored messages plus the [partial] one that is arriving. */
 fun chatItems(messages: List<JSONObject>, partial: JSONObject?, making: Model.Kind?, isWorking: Boolean): List<ChatItem> = buildList {
@@ -37,6 +43,11 @@ fun chatItems(messages: List<JSONObject>, partial: JSONObject?, making: Model.Ki
         if (message.media.isNotEmpty()) add(ChatItem.Made(message.media))
         for (call in calls) {
             val shown = results[call.text("id")]?.optJSONObject(LOCAL)
+            val cards = shown?.optJSONArray("cards")?.objects()?.map { AppCard(it.getString("key"), it.getString("name"), it.text("note")) }
+            if (!cards.isNullOrEmpty()) {
+                add(ChatItem.Cards(cards))
+                continue
+            }
             val lines = shown?.optJSONArray("lines")
             add(
                 ChatItem.Step(

@@ -4,12 +4,13 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <io.github.mateotomas2.numinos.launcher.SwipeDownLayout
+    <io.github.mateotomas2.numinos.launcher.GestureLayout
         android:id="@+id/home"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
         <LinearLayout
+            android:id="@+id/content"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical">
@@ -70,7 +71,7 @@
                     </LinearLayout>
 
                     <LinearLayout
-                        android:id="@+id/pinned"
+                        android:id="@+id/recent"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical" />
@@ -99,8 +100,7 @@
                 android:paddingBottom="16dp"
                 android:text="@string/hint"
                 android:textColor="?android:attr/textColorSecondary"
-                android:textSize="14sp"
-                android:visibility="gone" />
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/open_chat"
@@ -116,111 +116,135 @@
                 android:textColor="?android:attr/textColorSecondary"
                 android:textSize="16sp" />
         </LinearLayout>
-    </io.github.mateotomas2.numinos.launcher.SwipeDownLayout>
 
-    <LinearLayout
+        <io.github.mateotomas2.numinos.launcher.AppCarousel
+            android:id="@+id/menu"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </io.github.mateotomas2.numinos.launcher.GestureLayout>
+
+    <io.github.mateotomas2.numinos.launcher.GestureLayout
         android:id="@+id/search"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
         android:visibility="gone">
 
-        <io.github.mateotomas2.numinos.launcher.SearchField
-            android:id="@+id/field"
-            android:saveEnabled="false"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@null"
-            android:hint="@string/search"
-            android:imeOptions="actionGo|flagNoExtractUi|flagNoPersonalizedLearning"
-            android:importantForAutofill="no"
-            android:inputType="textNoSuggestions"
-            android:paddingHorizontal="32dp"
-            android:paddingVertical="20dp"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textColorHint="?android:attr/textColorSecondary"
-            android:textSize="28sp" />
-
         <LinearLayout
-            android:id="@+id/tabs"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="20dp"
-            android:visibility="gone">
-
-            <TextView
-                android:id="@+id/personal_tab"
-                style="@style/Tab"
-                android:text="@string/personal" />
-
-            <TextView
-                android:id="@+id/work_tab"
-                style="@style/Tab"
-                android:text="@string/work" />
-        </LinearLayout>
-
-        <HorizontalScrollView
-            android:id="@+id/category_bar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clipToPadding="false"
-            android:paddingHorizontal="20dp"
-            android:scrollbars="none"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:id="@+id/category_tabs"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
-
-        <LinearLayout
-            android:id="@+id/work_paused"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingTop="24dp"
-            android:visibility="gone">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="12dp"
-                android:text="@string/work_paused"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="18sp" />
-
-            <TextView
-                android:id="@+id/activate_work"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="?android:attr/selectableItemBackground"
-                android:gravity="center_vertical"
-                android:minHeight="56dp"
-                android:paddingHorizontal="12dp"
-                android:text="@string/activate"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="22sp" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/nothing_found"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="32dp"
-            android:paddingTop="24dp"
-            android:text="@string/nothing_found"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textSize="18sp"
-            android:visibility="gone" />
-
-        <ListView
-            android:id="@+id/apps"
+            android:id="@+id/search_content"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:divider="@null"
-            android:scrollbars="none" />
-    </LinearLayout>
+            android:orientation="vertical">
+
+            <io.github.mateotomas2.numinos.launcher.SearchField
+                android:id="@+id/field"
+                android:saveEnabled="false"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@null"
+                android:hint="@string/search"
+                android:imeOptions="actionGo|flagNoExtractUi|flagNoPersonalizedLearning"
+                android:importantForAutofill="no"
+                android:inputType="textNoSuggestions"
+                android:paddingHorizontal="32dp"
+                android:paddingVertical="20dp"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textColorHint="?android:attr/textColorSecondary"
+                android:textSize="28sp" />
+
+            <FrameLayout
+                android:id="@+id/list_area"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <ListView
+                    android:id="@+id/apps"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:divider="@null"
+                    android:scrollbars="none" />
+
+                <TextView
+                    android:id="@+id/nothing_found"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="32dp"
+                    android:paddingTop="24dp"
+                    android:text="@string/nothing_found"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:textSize="18sp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/work_paused"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="20dp"
+                    android:paddingBottom="16dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/work_paused"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:textSize="18sp" />
+
+                    <TextView
+                        android:id="@+id/activate_work"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?android:attr/selectableItemBackground"
+                        android:gravity="center_vertical"
+                        android:minHeight="56dp"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/activate"
+                        android:textColor="?android:attr/textColorPrimary"
+                        android:textSize="22sp" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <HorizontalScrollView
+                android:id="@+id/category_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipToPadding="false"
+                android:paddingHorizontal="20dp"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/category_tabs"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <LinearLayout
+                android:id="@+id/tabs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="20dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/personal_tab"
+                    style="@style/Tab"
+                    android:text="@string/personal" />
+
+                <TextView
+                    android:id="@+id/work_tab"
+                    style="@style/Tab"
+                    android:text="@string/work" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <io.github.mateotomas2.numinos.launcher.AppCarousel
+            android:id="@+id/results"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </io.github.mateotomas2.numinos.launcher.GestureLayout>
 </FrameLayout>

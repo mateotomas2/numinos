@@ -1,5 +1,6 @@
 package io.github.mateotomas2.numinos.launcher
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
@@ -48,6 +49,16 @@ fun loadApps(context: Context): Apps {
         workProfile,
         workProfile != null && userManager.isQuietModeEnabled(workProfile),
     )
+}
+
+/** Opens Android's page about the app, where you can uninstall it. False if it is no longer there. */
+fun Context.showInfo(app: App) = try {
+    getSystemService(LauncherApps::class.java).startAppDetailsActivity(app.info.componentName, app.info.user, null, null)
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+} catch (_: SecurityException) {
+    false
 }
 
 /** Matches anywhere in the name, but names that start with the query come first. */

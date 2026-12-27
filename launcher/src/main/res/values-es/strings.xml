@@ -2,7 +2,8 @@
 <resources>
     <string name="app_name">NuminOS Launcher</string>
     <string name="choose_home">Usar como pantalla de inicio</string>
-    <string name="hint">Desliza hacia abajo para buscar.\nMantén pulsada una app para fijarla aquí.</string>
+    <string name="hint">Desliza hacia abajo para buscar.\nArrastra a la izquierda sin soltar para elegir una fijada.</string>
+    <string name="nothing_pinned">Aún no has fijado nada.\nPara fijar una app, mantenla pulsada\nen el buscador.</string>
     <string name="search">Buscar…</string>
     <string name="personal">Personal</string>
     <string name="work">Trabajo</string>
@@ -15,7 +16,7 @@
     <string name="app_copy">%1$s · copia</string>
     <string name="app_work">%1$s · trabajo</string>
     <string name="pin">Fijar</string>
-    <string name="unpin">Quitar del inicio</string>
+    <string name="unpin">Quitar de fijadas</string>
     <string name="info">Info de la app</string>
     <string name="new_category">Nueva categoría…</string>
     <string name="category_hint">Por ejemplo, Práctica</string>
@@ -28,7 +29,7 @@
     <string name="hours_minutes">%1$d h %2$d min</string>
     <string name="usage_today">%1$s hoy</string>
     <string name="see_usage">Ver mi tiempo de uso</string>
-    <string name="usage_about">Verás el tiempo de hoy junto a cada app fijada, y su nombre se irá apagando cuanto más la uses. Android pide que lo permitas en los ajustes: elige allí NuminOS Launcher. Los datos se quedan en tu móvil.</string>
+    <string name="usage_about">Verás el tiempo de hoy junto a cada app, y su nombre se irá apagando cuanto más la uses. En el inicio saldrán también las apps recientes que no abriste desde aquí. Android pide que lo permitas en los ajustes: elige allí NuminOS Launcher. Los datos se quedan en tu móvil.</string>
     <string name="allow">Permitir</string>
     <string name="dont_show">No mostrar</string>
     <string name="usage_week">Últimos días</string>
@@ -75,6 +76,12 @@
     <string name="tool_set_done">Apps repartidas en categorías</string>
     <string name="tool_rename_done">%1$s ahora es %2$s</string>
     <string name="tool_clear_done">Categorías vaciadas</string>
+    <string name="tool_order_running">Ordenando las categorías…</string>
+    <string name="tool_order_done">Ha ordenado las categorías</string>
+    <string name="tool_show_running">Eligiendo apps…</string>
+    <string name="tool_show_done">Ha mostrado unas apps</string>
+    <string name="order_changed">Categorías reordenadas</string>
+    <string name="not_installed">Ya no está instalada</string>
     <string name="tool_failed">Este paso no ha funcionado</string>
     <string name="model">Modelo</string>
     <string name="effort">Esfuerzo</string>
