@@ -1,0 +1,58 @@
+name: Launcher
+
+# Every push to the launcher branch replaces one pre-release with a signed APK.
+# NuminOS itself is released by release.yml.
+
+on:
+  push:
+    branches: [launcher]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: launcher
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Load the signing key
+        env:
+          SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$SIGNING_KEYSTORE_B64" ]; then
+            echo "::error::The SIGNING_KEYSTORE_B64 secret is missing, so this build can't be signed."
+            exit 1
+          fi
+          echo "$SIGNING_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          echo "VERSION_SUFFIX=-$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+
+      - name: Build and check
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: ./gradlew :launcher:assembleRelease :launcher:lintRelease
+
+      - name: Publish the pre-release
+        run: |
+          mv launcher/build/outputs/apk/release/launcher-release.apk numinos-launcher.apk
+          gh release delete launcher --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create launcher numinos-launcher.apk --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+            --target "$GITHUB_SHA" \
+            --title "NuminOS Launcher build $GITHUB_RUN_NUMBER (pre-release)" \
+            --notes "Experimental launcher. It installs next to NuminOS and is replaced on every push to the launcher branch."
