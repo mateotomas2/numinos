@@ -32,7 +32,7 @@
                         android:id="@+id/clock"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="72dp"
+                        android:layout_marginTop="104dp"
                         android:layout_marginBottom="32dp"
                         android:gravity="center_horizontal"
                         android:orientation="vertical">
@@ -42,6 +42,7 @@
                             android:layout_height="wrap_content"
                             android:format12Hour="h:mm"
                             android:format24Hour="H:mm"
+                            android:includeFontPadding="false"
                             android:textColor="?android:attr/textColorPrimary"
                             android:textSize="80sp" />
 
@@ -49,8 +50,9 @@
                             android:id="@+id/date"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="-8dp"
                             android:paddingHorizontal="24dp"
-                            android:paddingVertical="12dp"
+                            android:paddingBottom="16dp"
                             android:textColor="?android:attr/textColorSecondary"
                             android:textSize="18sp" />
                     </LinearLayout>
