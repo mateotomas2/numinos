@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NuminOS Launcher</string>
+    <string name="choose_home">Usar como pantalla de inicio</string>
+    <string name="swipe_down">Desliza hacia abajo para buscar</string>
+    <string name="search">Buscar…</string>
+    <string name="personal">Personal</string>
+    <string name="work">Trabajo</string>
+    <string name="work_paused">El trabajo está en pausa</string>
+    <string name="activate">Activar</string>
+    <string name="only_as_home">Android solo lo permite si NuminOS es tu pantalla de inicio</string>
+    <string name="nothing_found">No se ha encontrado nada</string>
+    <string name="no_clock_app">No hay ninguna app de reloj</string>
+    <string name="app_copy">%1$s · copia</string>
+</resources>

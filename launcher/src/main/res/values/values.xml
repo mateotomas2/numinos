@@ -2,15 +2,41 @@
 <resources>
     <string name="app_name">NuminOS Launcher</string>
     <string name="choose_home">Use as home screen</string>
-    <string name="app_in_profile">%1$s · %2$s</string>
-    <string name="profile_work">work</string>
-    <string name="profile_clone">copy</string>
+    <string name="swipe_down">Drag down to search</string>
+    <string name="search">Search…</string>
+    <string name="personal">Personal</string>
+    <string name="work">Work</string>
+    <string name="work_paused">Work is paused</string>
+    <string name="activate">Activate</string>
+    <string name="only_as_home">Android only allows this when NuminOS is your home screen</string>
+    <string name="nothing_found">Nothing found</string>
+    <string name="no_clock_app">No clock app found</string>
+    <string name="app_copy">%1$s · copy</string>
+
+    <color name="text">#2B2926</color>
+    <color name="text_quiet">#6F6A62</color>
+    <color name="background">#FAF8F4</color>
 
     <style name="Launcher" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@android:color/white</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:colorAccent">@color/text_quiet</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text_quiet</item>
+        <item name="android:fontFamily">@font/nunito</item>
+    </style>
+
+    <style name="Tab">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:textColor">@color/tab</item>
+        <item name="android:textSize">18sp</item>
     </style>
 </resources>
