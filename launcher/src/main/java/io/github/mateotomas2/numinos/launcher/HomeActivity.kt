@@ -49,13 +49,16 @@ class HomeActivity : Activity() {
     private lateinit var tabs: View
     private lateinit var personalTab: TextView
     private lateinit var workTab: TextView
+    private lateinit var categoryBar: View
+    private lateinit var categoryTabs: LinearLayout
     private lateinit var workPaused: View
     private lateinit var nothingFound: View
     private lateinit var list: ListView
     private lateinit var adapter: ArrayAdapter<App>
 
     private var apps = Apps(emptyList(), null, false)
-    private val pins by lazy { Pins(prefs) }
+    private val organizer by lazy { Organizer(prefs) }
+    private var category: String? = null // The one the list is narrowed to.
     private var dialog: AlertDialog? = null
     private var closeSearchOnStop = false
 
@@ -102,9 +105,11 @@ class HomeActivity : Activity() {
         }
         tabs = findViewById(R.id.tabs)
         personalTab = findViewById(R.id.personal_tab)
-        personalTab.setOnClickListener { onWorkTab = false; showResults() }
+        personalTab.setOnClickListener { onWorkTab = false; category = null; showResults() }
         workTab = findViewById(R.id.work_tab)
-        workTab.setOnClickListener { onWorkTab = true; showResults() }
+        workTab.setOnClickListener { onWorkTab = true; category = null; showResults() }
+        categoryBar = findViewById(R.id.category_bar)
+        categoryTabs = findViewById(R.id.category_tabs)
         workPaused = findViewById(R.id.work_paused)
         findViewById<View>(R.id.activate_work).setOnClickListener { activateWork() }
         nothingFound = findViewById(R.id.nothing_found)
@@ -166,6 +171,7 @@ class HomeActivity : Activity() {
         closeSearchOnStop = false
         if (search.visibility != View.VISIBLE) return
         hideKeyboard()
+        category = null
         field.text.clear()
         search.visibility = View.GONE
         home.visibility = View.VISIBLE
@@ -188,7 +194,17 @@ class HomeActivity : Activity() {
 
     private fun showResults(keepPosition: Boolean = false) {
         val isPaused = onWorkTab && apps.isWorkPaused
-        val results = apps.all.filter { it.isWork == onWorkTab }.search(field.text.toString())
+        val isSearching = field.text.isNotBlank()
+        val inProfile = apps.all.filter { it.isWork == onWorkTab }
+        val categories = organizer.categoriesIn(inProfile)
+        if (category !in categories) category = null
+        val narrowedTo = category
+        // Typing searches every category, so the chosen one only counts while browsing.
+        val results = when {
+            isSearching -> inProfile.search(field.text.toString())
+            narrowedTo != null -> inProfile.filter { organizer.isIn(it, narrowedTo) }
+            else -> inProfile
+        }
         adapter.setNotifyOnChange(false)
         adapter.clear()
         adapter.addAll(results)
@@ -198,18 +214,37 @@ class HomeActivity : Activity() {
         tabs.visibility = visibleIf(apps.workProfile != null)
         personalTab.isSelected = !onWorkTab
         workTab.isSelected = onWorkTab
+        categoryBar.visibility = visibleIf(!isPaused && !isSearching && categories.isNotEmpty())
+        showCategoryTabs(categories)
         workPaused.visibility = visibleIf(isPaused)
         list.visibility = visibleIf(!isPaused)
-        nothingFound.visibility = visibleIf(!isPaused && results.isEmpty() && field.text.isNotBlank())
+        nothingFound.visibility = visibleIf(!isPaused && results.isEmpty() && isSearching)
+    }
+
+    private fun showCategoryTabs(categories: List<String>) {
+        categoryTabs.removeAllViews()
+        for (option in listOf(null) + categories) {
+            val tab = layoutInflater.inflate(R.layout.category_tab, categoryTabs, false) as TextView
+            tab.text = option ?: getString(R.string.all_categories)
+            tab.isSelected = option == category
+            tab.setOnClickListener {
+                category = option
+                hideKeyboard() // Choosing a category means looking through it, not typing.
+                showResults()
+            }
+            categoryTabs.addView(tab)
+        }
     }
 
     private fun showPinned() {
         pinned.removeAllViews()
-        val groups = pins.grouped(apps.all)
+        val groups = organizer.pinnedGroups(apps.all)
         for ((category, members) in groups) {
-            val title = layoutInflater.inflate(R.layout.category_title, pinned, false) as TextView
-            title.text = category
-            pinned.addView(title)
+            if (category != null) {
+                val title = layoutInflater.inflate(R.layout.category_title, pinned, false) as TextView
+                title.text = category
+                pinned.addView(title)
+            }
             for (app in members) {
                 val row = layoutInflater.inflate(R.layout.pinned_row, pinned, false) as TextView
                 row.text = if (app.isWork) getString(R.string.app_work, app.label) else app.label
@@ -223,36 +258,43 @@ class HomeActivity : Activity() {
     }
 
     private fun showActions(app: App) {
-        val actions = mutableListOf<Pair<Int, () -> Unit>>()
-        if (pins.categoryOf(app) == null) {
-            actions += R.string.pin to { chooseCategory(app) }
-        } else {
-            actions += R.string.unpin to { pins.remove(app); showPinned() }
-            actions += R.string.change_category to { chooseCategory(app) }
-        }
-        actions += R.string.info to { showInfo(app) }
+        val isPinned = organizer.isPinned(app)
+        val actions = listOf<Pair<Int, () -> Unit>>(
+            (if (isPinned) R.string.unpin else R.string.pin) to { setPinned(app, !isPinned) },
+            R.string.categories to { chooseCategories(app) },
+            R.string.info to { showInfo(app) },
+        )
         dialog = AlertDialog.Builder(this)
             .setTitle(app.label)
             .setItems(Array(actions.size) { getString(actions[it].first) }) { _, chosen -> actions[chosen].second() }
             .show()
     }
 
-    private fun chooseCategory(app: App) {
-        val others = pins.grouped(apps.all).keys.filter { it != pins.categoryOf(app) }
-        if (others.isEmpty()) return nameCategory(app)
+    private fun setPinned(app: App, pin: Boolean) {
+        organizer.setPinned(app, pin)
+        showPinned()
+        if (pin) Toast.makeText(this, R.string.pinned, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun chooseCategories(app: App) {
+        val names = organizer.categoriesIn(apps.all)
+        if (names.isEmpty()) return nameCategory(app, emptyList())
+        val checked = BooleanArray(names.size) { organizer.isIn(app, names[it]) }
+        fun chosen() = names.filterIndexed { i, _ -> checked[i] }
         dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.category)
-            .setItems((others + getString(R.string.new_category)).toTypedArray()) { _, chosen ->
-                if (chosen < others.size) pin(app, others[chosen]) else nameCategory(app)
-            }
+            .setTitle(app.label)
+            .setMultiChoiceItems(names.toTypedArray(), checked) { _, which, isChecked -> checked[which] = isChecked }
+            .setPositiveButton(R.string.save) { _, _ -> setCategories(app, chosen()) }
+            .setNeutralButton(R.string.new_category) { _, _ -> nameCategory(app, chosen()) }
             .show()
     }
 
-    private fun nameCategory(app: App) {
+    /** Adds the app to a new category, besides the [others] already chosen for it. */
+    private fun nameCategory(app: App, others: List<String>) {
         val content = layoutInflater.inflate(R.layout.category_name, null)
         val name = content.findViewById<EditText>(R.id.name)
         fun save() {
-            if (name.text.isNotBlank()) pin(app, name.text.toString().trim())
+            if (name.text.isNotBlank()) setCategories(app, others + name.text.toString().trim())
         }
         val naming = AlertDialog.Builder(this)
             .setTitle(R.string.new_category)
@@ -267,10 +309,10 @@ class HomeActivity : Activity() {
         dialog = naming
     }
 
-    private fun pin(app: App, category: String) {
-        val used = pins.put(app, category)
+    private fun setCategories(app: App, categories: List<String>) {
+        organizer.setCategories(app, categories)
         showPinned()
-        Toast.makeText(this, getString(R.string.pinned_in, used), Toast.LENGTH_SHORT).show()
+        showResults(keepPosition = true)
     }
 
     private fun showInfo(app: App) {

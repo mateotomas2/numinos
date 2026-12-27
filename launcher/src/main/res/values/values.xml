@@ -16,13 +16,13 @@
     <string name="app_work">%1$s · work</string>
     <string name="pin">Pin</string>
     <string name="unpin">Unpin</string>
-    <string name="change_category">Change category</string>
     <string name="info">App info</string>
-    <string name="category">Category</string>
     <string name="new_category">New category…</string>
     <string name="category_hint">For example, Practice</string>
     <string name="save">Save</string>
-    <string name="pinned_in">Pinned in %1$s</string>
+    <string name="pinned">Pinned</string>
+    <string name="categories">Categories…</string>
+    <string name="all_categories">All</string>
 
     <color name="text">#2B2926</color>
     <color name="text_quiet">#6F6A62</color>

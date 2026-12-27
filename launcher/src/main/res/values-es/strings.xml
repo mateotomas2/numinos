@@ -16,11 +16,11 @@
     <string name="app_work">%1$s · trabajo</string>
     <string name="pin">Fijar</string>
     <string name="unpin">Quitar del inicio</string>
-    <string name="change_category">Cambiar categoría</string>
     <string name="info">Info de la app</string>
-    <string name="category">Categoría</string>
     <string name="new_category">Nueva categoría…</string>
     <string name="category_hint">Por ejemplo, Práctica</string>
     <string name="save">Guardar</string>
-    <string name="pinned_in">Fijada en %1$s</string>
+    <string name="pinned">Fijada</string>
+    <string name="categories">Categorías…</string>
+    <string name="all_categories">Todas</string>
 </resources>
