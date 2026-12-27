@@ -54,6 +54,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
@@ -96,6 +98,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -155,12 +158,13 @@ private fun ChatList(chat: ChatViewModel, onClose: () -> Unit) = ModalDrawerShee
     var asked by remember { mutableStateOf<ChatStore.Summary?>(null) }
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
-    fun Entry(title: String, note: String?, isOpen: Boolean, onHold: (() -> Unit)?, onClick: () -> Unit) = Column(
+    fun Entry(title: String, note: String?, isOpen: Boolean, onHold: (() -> Unit)?, isNew: Boolean = false, onClick: () -> Unit) = Column(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(16.dp))
             .background(if (isOpen) MaterialTheme.colorScheme.background else Color.Transparent)
             .combinedClickable(onLongClick = onHold, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+        val weight = if (isNew) FontWeight.Bold else null
+        Text(title, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
         if (note != null) Quiet(note)
     }
 
@@ -169,7 +173,13 @@ private fun ChatList(chat: ChatViewModel, onClose: () -> Unit) = ModalDrawerShee
     LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
         items(chat.chats, key = { it.id }) { saved ->
             val date = DateUtils.getRelativeTimeSpanString(saved.changedAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
-            Entry(saved.title, date, saved.id == chat.chatId, onHold = { asked = saved }) { chat.open(saved.id); onClose() }
+            val isNew = saved.id in chat.unseen
+            val note = when {
+                chat.isWorking(saved.id) -> stringResource(R.string.answering)
+                isNew -> stringResource(R.string.new_answer)
+                else -> date
+            }
+            Entry(saved.title, note, saved.id == chat.chatId, onHold = { asked = saved }, isNew) { chat.open(saved.id); onClose() }
         }
     }
     asked?.let { saved ->
@@ -184,7 +194,11 @@ private fun ChatList(chat: ChatViewModel, onClose: () -> Unit) = ModalDrawerShee
 private fun TopBar(chat: ChatViewModel, onChats: () -> Unit, onSheet: (String) -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (chat.isConnected) IconButton(onChats) { Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.chats)) }
+        if (chat.isConnected) IconButton(onChats) {
+            BadgedBox({ if ((chat.unseen - chat.chatId).isNotEmpty()) Badge(containerColor = MaterialTheme.colorScheme.primary) }) {
+                Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.chats))
+            }
+        }
         Text(stringResource(R.string.chat), Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.titleLarge)
         if (!chat.isConnected) return@Row
         Surface({ onSheet("spent") }, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -315,6 +329,7 @@ private fun Item(item: ChatItem, chat: ChatViewModel) = when (item) {
         title = item.title ?: stringResource(
             when (item.tool) {
                 CategoryTools.LIST -> R.string.tool_list_running
+                CategoryTools.USAGE -> R.string.tool_usage_running
                 "set_categories" -> R.string.tool_set_running
                 "rename_category" -> R.string.tool_rename_running
                 "clear_categories" -> R.string.tool_clear_running

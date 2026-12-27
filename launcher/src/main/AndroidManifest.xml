@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Only used by the chat. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Opens the alarms when you tap the clock. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
+    <!-- Shows how long you use each app, if you allow it in the settings. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- Lets the launcher see every app that has an icon. -->
     <queries>

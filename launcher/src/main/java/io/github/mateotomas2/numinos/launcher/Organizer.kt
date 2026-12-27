@@ -14,6 +14,7 @@ class Organizer(private val prefs: SharedPreferences) {
 
     private var byCategory: LinkedHashMap<String, MutableSet<String>>
     private val pinned: MutableSet<String>
+    private val ids = JSONObject(prefs.getString("ai_app_ids", null) ?: "{}")
 
     init {
         // Version 0.3.0 only had pinned apps in categories, saved as "pins".
@@ -44,17 +45,17 @@ class Organizer(private val prefs: SharedPreferences) {
 
     /**
      * Replaces the categories of these apps and leaves the others alone. [isNewChange] starts what [undo] reverts;
-     * without it, this adds to the change before.
+     * without it, this adds to the change before. [by] is the chat that asks for it.
      */
-    fun arrange(categories: Map<App, List<String>>, isNewChange: Boolean) {
-        if (isNewChange) rememberForUndo()
+    fun arrange(categories: Map<App, List<String>>, isNewChange: Boolean, by: String) {
+        rememberForUndo(isNewChange, by)
         categories.forEach { (app, names) -> put(app, names) }
         save()
     }
 
     /** Merges the two if [to] already exists. */
-    fun rename(from: String, to: String, isNewChange: Boolean) {
-        if (isNewChange) rememberForUndo()
+    fun rename(from: String, to: String, isNewChange: Boolean, by: String) {
+        rememberForUndo(isNewChange, by)
         val renamed = LinkedHashMap<String, MutableSet<String>>()
         val target = byCategory.keys.find { it != from && it.equals(to, ignoreCase = true) } ?: to
         for ((category, apps) in byCategory) renamed.getOrPut(if (category == from) target else category) { mutableSetOf() } += apps
@@ -62,9 +63,22 @@ class Organizer(private val prefs: SharedPreferences) {
         save()
     }
 
-    private fun rememberForUndo() = prefs.edit().putString("categories_before", serialize()).apply()
+    private fun rememberForUndo(isNewChange: Boolean, by: String) {
+        if (isNewChange || by != changedBy) prefs.edit().putString("categories_before", serialize()).putString("categories_changed_by", by).apply()
+    }
 
-    val canUndo get() = prefs.contains("categories_before")
+    /** The chat that made the change that [undo] reverts, or null if there is nothing to undo. */
+    val changedBy: String? get() = if (prefs.contains("categories_before")) prefs.getString("categories_changed_by", null) else null
+
+    /** A number for the app that never changes, as saved chats refer to it. */
+    @Synchronized
+    fun idOf(app: App): Int {
+        if (!ids.has(app.key)) {
+            ids.put(app.key, ids.length() + 1)
+            prefs.edit().putString("ai_app_ids", ids.toString()).apply()
+        }
+        return ids.getInt(app.key)
+    }
 
     fun undo() {
         byCategory = parse(prefs.getString("categories_before", null) ?: return)
@@ -103,7 +117,7 @@ class Organizer(private val prefs: SharedPreferences) {
     companion object {
         private var shared: Organizer? = null
 
-        /** Both screens use the same one, so neither overwrites the other's changes. Main thread only. */
+        /** Everyone uses the same one, so neither overwrites the other's changes. Main thread only. */
         fun of(context: Context) = shared
             ?: Organizer(context.applicationContext.getSharedPreferences("launcher", Context.MODE_PRIVATE)).also { shared = it }
     }

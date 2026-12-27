@@ -23,6 +23,19 @@
     <string name="pinned">Fijada</string>
     <string name="categories">Categorías…</string>
     <string name="all_categories">Todas</string>
+    <string name="minutes">%1$d min</string>
+    <string name="hours">%1$d h</string>
+    <string name="hours_minutes">%1$d h %2$d min</string>
+    <string name="usage_today">%1$s hoy</string>
+    <string name="see_usage">Ver mi tiempo de uso</string>
+    <string name="usage_about">Verás el tiempo de hoy junto a cada app fijada, y su nombre se irá apagando cuanto más la uses. Android pide que lo permitas en los ajustes: elige allí NuminOS Launcher. Los datos se quedan en tu móvil.</string>
+    <string name="allow">Permitir</string>
+    <string name="dont_show">No mostrar</string>
+    <string name="usage_week">Últimos días</string>
+    <string name="usage_average">Media al día</string>
+    <string name="share_usage">Tiempo de uso de cada app</string>
+    <string name="tool_usage_running">Mirando tu tiempo de uso…</string>
+    <string name="tool_usage_done">Ha mirado tu tiempo de uso</string>
     <string name="chat">Chat</string>
     <string name="connect">Conectar con OpenRouter</string>
     <string name="paste_code">Inicia sesión, copia el código que te da y pégalo aquí. Dura 10 minutos.</string>
@@ -33,7 +46,7 @@
     <string name="chat_welcome">¿En qué te ayudo?</string>
     <string-array name="chat_suggestions">
         <item>Organiza todas mis apps</item>
-        <item>Usa pocas categorías</item>
+        <item>¿Qué apps no uso?</item>
         <item>¿Qué apps no tienen categoría?</item>
     </string-array>
     <string name="message_hint">Escribe un mensaje</string>
@@ -79,6 +92,9 @@
     <string name="only_private">Solo proveedores que no guardan datos</string>
     <string name="include_work">Incluir apps de trabajo</string>
     <string name="apps_to_send">Apps que se comparten</string>
+    <string name="answering">Respondiendo…</string>
+    <string name="new_answer">Respuesta nueva</string>
+    <string name="tool_usage_off">No compartes tu tiempo de uso</string>
     <string name="chats">Chats</string>
     <string name="delete">Eliminar</string>
     <string name="delete_chat">¿Eliminar este chat?</string>

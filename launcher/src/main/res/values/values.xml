@@ -24,6 +24,19 @@
     <string name="categories">Categories…</string>
     <string name="all_categories">All</string>
 
+    <string name="minutes">%1$d min</string>
+    <string name="hours">%1$d h</string>
+    <string name="hours_minutes">%1$d h %2$d min</string>
+    <string name="usage_today">%1$s today</string>
+    <string name="see_usage">See my screen time</string>
+    <string name="usage_about">You will see today\'s time next to each pinned app, and its name will fade as you use it more. Android asks you to allow it in the settings: choose NuminOS Launcher there. It stays on your phone.</string>
+    <string name="allow">Allow</string>
+    <string name="dont_show">Don\'t show</string>
+    <string name="usage_week">Last days</string>
+    <string name="usage_average">Average per day</string>
+    <string name="share_usage">How long I use each app</string>
+    <string name="tool_usage_running">Looking at your screen time…</string>
+    <string name="tool_usage_done">Looked at your screen time</string>
     <string name="chat">Chat</string>
     <string name="connect">Connect to OpenRouter</string>
     <string name="paste_code">Sign in, copy the code it gives you and paste it here. It lasts 10 minutes.</string>
@@ -34,7 +47,7 @@
     <string name="chat_welcome">What can I help you with?</string>
     <string-array name="chat_suggestions">
         <item>Organize all my apps</item>
-        <item>Use only a few categories</item>
+        <item>Which apps don\'t I use?</item>
         <item>Which apps have no category?</item>
     </string-array>
     <string name="message_hint">Write a message</string>
@@ -79,6 +92,9 @@
     <string name="only_private">Only providers that don\'t keep data</string>
     <string name="include_work">Include work apps</string>
     <string name="apps_to_send">Apps to share</string>
+    <string name="answering">Answering…</string>
+    <string name="new_answer">New answer</string>
+    <string name="tool_usage_off">You don\'t share your screen time</string>
     <string name="chats">Chats</string>
     <string name="delete">Delete</string>
     <string name="delete_chat">Delete this chat?</string>

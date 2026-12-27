@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -332,6 +333,11 @@ fun PrivacySheet(chat: ChatViewModel, onClose: () -> Unit) =
             item {
                 Toggle(stringResource(R.string.only_private), chat.onlyPrivate, chat::shareOnlyPrivately) { Switch(it, null) }
                 if (chat.apps.workProfile != null) Toggle(stringResource(R.string.include_work), chat.includeWork, chat::shareWork) { Switch(it, null) }
+                val context = LocalContext.current
+                Toggle(stringResource(R.string.share_usage), chat.sharesUsage, { on ->
+                    chat.shareUsage(on)
+                    if (on && !Usage(context).isAllowed) Usage.openSettings(context)
+                }) { Switch(it, null) }
                 Text(
                     stringResource(R.string.apps_to_send), Modifier.padding(start = 24.dp, top = 20.dp, bottom = 4.dp),
                     MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,

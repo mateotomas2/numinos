@@ -30,6 +30,7 @@ import android.widget.ScrollView
 import android.widget.TextClock
 import android.widget.TextView
 import android.widget.Toast
+import java.time.format.DateTimeFormatter
 import kotlin.concurrent.thread
 
 /** The home screen: a clock and the pinned apps. Drag down for the search, Back or Home to return to the clock. */
@@ -42,6 +43,7 @@ class HomeActivity : Activity() {
     private lateinit var chooseHome: View
     private lateinit var pinned: LinearLayout
     private lateinit var hint: View
+    private lateinit var usageToday: TextView
     private lateinit var search: View
     private lateinit var field: SearchField
     private lateinit var tabs: View
@@ -56,6 +58,8 @@ class HomeActivity : Activity() {
 
     private var apps = Apps(emptyList(), null, false)
     private val organizer by lazy { Organizer.of(this) }
+    private val usage by lazy { Usage(applicationContext) }
+    private var today: Map<String, Long>? = null // Null without the permission.
     private var category: String? = null // The one the list is narrowed to.
     private var dialog: AlertDialog? = null
     private var closeSearchOnStop = false
@@ -79,6 +83,8 @@ class HomeActivity : Activity() {
         home.canSwipe = { scroll.scrollY == 0 }
         pinned = findViewById(R.id.pinned)
         hint = findViewById(R.id.hint)
+        usageToday = findViewById(R.id.usage)
+        usageToday.setOnClickListener { if (today == null) offerUsage() else showWeek() }
         findViewById<View>(R.id.clock).setOnClickListener { openAlarms() }
         findViewById<View>(R.id.open_chat).setOnClickListener { startActivity(Intent(this, ChatActivity::class.java)) }
         val datePattern = DateFormat.getBestDateTimePattern(resources.configuration.locales[0], "EEEEdMMMM")
@@ -183,8 +189,10 @@ class HomeActivity : Activity() {
     private fun refreshApps() {
         thread {
             val loaded = loadApps(applicationContext)
+            val times = if (usage.isAllowed) usage.days(1).values.single() else null
             runOnUiThread {
                 apps = loaded
+                today = times
                 showPinned()
                 showResults(keepPosition = true)
             }
@@ -237,6 +245,7 @@ class HomeActivity : Activity() {
 
     private fun showPinned() {
         pinned.removeAllViews()
+        showUsageToday()
         val groups = organizer.pinnedGroups(apps.all)
         for ((category, members) in groups) {
             if (category != null) {
@@ -245,8 +254,13 @@ class HomeActivity : Activity() {
                 pinned.addView(title)
             }
             for (app in members) {
-                val row = layoutInflater.inflate(R.layout.pinned_row, pinned, false) as TextView
-                row.text = if (app.isWork) getString(R.string.app_work, app.label) else app.label
+                val row = layoutInflater.inflate(R.layout.pinned_row, pinned, false)
+                val time = today?.of(app) ?: 0
+                row.findViewById<TextView>(R.id.label).run {
+                    text = if (app.isWork) getString(R.string.app_work, app.label) else app.label
+                    alpha = 1 - FADE * (time.toFloat() / LONG_USE).coerceAtMost(1f)
+                }
+                if (time >= WORTH_SHOWING) row.findViewById<TextView>(R.id.time).text = duration(time)
                 row.alpha = if (app.isWork && apps.isWorkPaused) 0.5f else 1f
                 row.setOnClickListener { open(app) }
                 row.setOnLongClickListener { showActions(app); true }
@@ -254,6 +268,53 @@ class HomeActivity : Activity() {
             }
         }
         hint.visibility = visibleIf(groups.isEmpty())
+    }
+
+    private fun showUsageToday() {
+        val total = today?.inAll(apps.all)
+        usageToday.text = if (total == null) getString(R.string.see_usage) else getString(R.string.usage_today, duration(total))
+        usageToday.visibility = visibleIf(if (total == null) !prefs.getBoolean("usage_refused", false) else total >= 60_000)
+    }
+
+    private fun offerUsage() {
+        dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.see_usage)
+            .setMessage(R.string.usage_about)
+            .setPositiveButton(R.string.allow) { _, _ -> Usage.openSettings(this) }
+            .setNegativeButton(R.string.dont_show) { _, _ -> prefs.edit().putBoolean("usage_refused", true).apply(); showUsageToday() }
+            .show()
+        dialog?.findViewById<TextView>(android.R.id.message)?.typeface = resources.getFont(R.font.nunito)
+    }
+
+    /** The total of each day, and then how long each app takes on an average day. */
+    private fun showWeek() {
+        thread {
+            val week = usage.days(7)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                val content = layoutInflater.inflate(R.layout.week, null)
+                val rows = content.findViewById<LinearLayout>(R.id.rows)
+                fun add(name: String, millis: Long) {
+                    val row = layoutInflater.inflate(R.layout.week_row, rows, false)
+                    row.findViewById<TextView>(R.id.label).text = name
+                    row.findViewById<TextView>(R.id.time).text = duration(millis)
+                    rows.addView(row)
+                }
+                val totals = week.mapValues { it.value.inAll(apps.all) }.filterValues { it > 0 } // Android may have forgotten the first days.
+                val dayName = DateTimeFormatter.ofPattern("EEEE", resources.configuration.locales[0])
+                totals.entries.reversed().forEach { (day, total) -> add(day.format(dayName).replaceFirstChar { it.uppercase() }, total) }
+
+                val title = layoutInflater.inflate(R.layout.category_title, rows, false) as TextView
+                title.setText(R.string.usage_average)
+                title.setPadding(0, title.paddingTop, 0, title.paddingBottom)
+                rows.addView(title)
+                apps.all.filter { it.isMeasured }.distinctBy { it.info.componentName.packageName }
+                    .map { app -> app.label to week.values.sumOf { it.of(app) } / totals.size.coerceAtLeast(1) }
+                    .filter { it.second >= 60_000 }.sortedByDescending { it.second }.take(12)
+                    .forEach { (name, average) -> add(name, average) }
+                dialog = AlertDialog.Builder(this).setTitle(R.string.usage_week).setView(content).show()
+            }
+        }
     }
 
     private fun showActions(app: App) {
@@ -359,5 +420,11 @@ class HomeActivity : Activity() {
         } catch (_: SecurityException) {
             Toast.makeText(this, R.string.only_as_home, Toast.LENGTH_LONG).show()
         }
+    }
+
+    private companion object {
+        const val WORTH_SHOWING = 5 * 60_000L
+        const val LONG_USE = 60 * 60_000L // A day's use that fades the name completely...
+        const val FADE = 0.6f // ...which still leaves it readable.
     }
 }

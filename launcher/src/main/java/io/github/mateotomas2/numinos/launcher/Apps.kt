@@ -13,6 +13,10 @@ import java.text.Normalizer
 /** [key] names the app and its profile in saved settings. */
 class App(val key: String, val label: String, val isWork: Boolean, val info: LauncherActivityInfo) {
     val searchable = label.searchable()
+
+    /** Android doesn't tell how long you use apps in other profiles. */
+    val isMeasured get() = info.user == Process.myUserHandle()
+
     override fun toString() = label
 }
 
