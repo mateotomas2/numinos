@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "NuminOS"
 include(":app")
+include(":launcher")
