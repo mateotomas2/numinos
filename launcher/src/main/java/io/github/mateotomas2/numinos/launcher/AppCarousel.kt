@@ -50,6 +50,9 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
     private var fingerY = 0f
     private var top = 0f // Where the finger chooses the first app...
     private var step = 0f // ...and how far it moves to choose the next.
+    private var fits = true
+    private var reachTop = 0f
+    private var reachBottom = 0f
     private var openedAt = 0L
     private var shown = 0f
     private var animator: ValueAnimator? = null
@@ -101,20 +104,31 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
         isOpen = true
         openedAt = event.eventTime
         fingerY = event.y
-        // If all fit, every app gets its place on the screen. If not, holding the finger near an edge brings the rest.
+        // Holding the phone, the thumb only gets from the middle of the screen to the bottom, so the whole list goes there.
+        val inWindow = IntArray(2).also(::getLocationInWindow)
+        val screen = rootView.height // Not this view's own height, which the keyboard may be cutting.
+        val reach = screen * (REACH_BOTTOM - REACH_TOP)
+        reachTop = minOf(screen * REACH_TOP - inWindow[1], event.y)
         val gaps = items.lastIndex.coerceAtLeast(1)
-        val room = height - 2 * MARGIN.dp
-        step = (room / gaps).coerceIn(SHORTEST_STEP.dp, GAP.dp)
+        step = (reach / gaps).coerceIn(SHORTEST_STEP.dp, GAP.dp)
         top = event.y - step * first
-        val spare = room - step * gaps
-        if (spare >= 0) top = top.coerceIn(MARGIN.dp, MARGIN.dp + spare)
+        val spare = reach - step * gaps
+        fits = spare >= 0
+        reachBottom = reachTop + reach
+        if (fits) {
+            top = top.coerceIn(reachTop, reachTop + spare)
+        } else {
+            // It starts still, even from an end of the reach.
+            reachTop = minOf(reachTop, event.y - EDGE.dp)
+            reachBottom = maxOf(reachBottom, event.y + EDGE.dp)
+        }
         focus = focusNow()
         advance.start()
         performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         show(1f, true)
     }
 
-    /** Moves on through the list while the finger is near the top or the bottom. */
+    /** Moves on through a list too long for the reach of the thumb while the finger is at either end of it. */
     private val advance = object : Runnable {
         private var before = 0L
         private var isRunning = false
@@ -142,11 +156,12 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
         }
     }
 
-    /** In apps per second, faster the nearer to the edge. There is nothing beyond the first and the last app. */
+    /** In apps per second, faster the nearer to the end of the thumb's reach. */
     private fun speed(): Float {
+        if (fits) return 0f
         val exact = (fingerY - top) / step
-        val above = ((MARGIN.dp - fingerY) / MARGIN.dp).coerceIn(0f, 1f)
-        val below = ((fingerY - height + MARGIN.dp) / MARGIN.dp).coerceIn(0f, 1f)
+        val above = ((reachTop - fingerY) / EDGE.dp + 1).coerceIn(0f, 1f)
+        val below = ((fingerY - reachBottom) / EDGE.dp + 1).coerceIn(0f, 1f)
         return when {
             above > 0 && exact > 0 -> -above * FASTEST
             below > 0 && exact < items.lastIndex -> below * FASTEST
@@ -232,8 +247,11 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
         const val CLOSE_AT = 20
         const val FLICK = 200L
         const val GAP = 52
-        const val SHORTEST_STEP = 28
-        const val FASTEST = 18f
+        const val SHORTEST_STEP = 12
+        const val EDGE = 48
+        const val REACH_TOP = 0.52f // Of the screen.
+        const val REACH_BOTTOM = 0.92f
+        const val FASTEST = 25f
         const val TITLE_ROOM = 28
         const val TITLE_ABOVE = 26
         const val TIME_GAP = 12
