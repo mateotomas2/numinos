@@ -1,0 +1,60 @@
+package io.github.mateotomas2.numinos.launcher
+
+import io.github.mateotomas2.numinos.launcher.ReplyBuilder.Companion.LOCAL
+import org.json.JSONObject
+
+/** What the chat shows, one after another. */
+sealed interface ChatItem {
+    data class Mine(val text: String) : ChatItem
+    data class Thinking(val text: String, val seconds: Int, val isRunning: Boolean) : ChatItem
+    data class Reply(val markdown: String, val wasStopped: Boolean) : ChatItem
+
+    /** [title] is null while the model is still writing the call. */
+    data class Step(val tool: String, val title: String?, val lines: List<String>, val failed: Boolean) : ChatItem
+    data class Changed(val count: Int, val wasUndone: Boolean, val isLast: Boolean) : ChatItem
+    data object Waiting : ChatItem
+}
+
+/** Builds the list from the stored messages plus the [partial] one that is arriving. */
+fun chatItems(messages: List<JSONObject>, partial: JSONObject?, isWorking: Boolean): List<ChatItem> = buildList {
+    val results = messages.filter { it.text("role") == "tool" }.associateBy { it.text("tool_call_id") }
+    val lastChange = messages.indexOfLast { it.optJSONObject(LOCAL)?.has("changed") == true }
+
+    fun addAnswer(message: JSONObject, isArriving: Boolean) {
+        val local = message.optJSONObject(LOCAL)
+        val words = message.text("content")
+        val calls = message.optJSONArray("tool_calls")?.objects().orEmpty()
+        val thoughts = message.text("reasoning")
+        if (local?.has("thinking_ms") == true) {
+            val isThinking = isArriving && words.isEmpty() && calls.isEmpty()
+            add(ChatItem.Thinking(thoughts.trim(), (local.getLong("thinking_ms") / 1000).toInt(), isThinking))
+        }
+        if (words.isNotBlank()) add(ChatItem.Reply(words, local?.optBoolean("stopped") == true))
+        for (call in calls) {
+            val shown = results[call.text("id")]?.optJSONObject(LOCAL)
+            val lines = shown?.optJSONArray("lines")
+            add(
+                ChatItem.Step(
+                    call.getJSONObject("function").text("name"),
+                    shown?.text("title"),
+                    lines?.let { all -> List(all.length()) { all.getString(it) } }.orEmpty(),
+                    shown?.optBoolean("failed") == true,
+                ),
+            )
+        }
+    }
+
+    messages.forEachIndexed { i, message ->
+        when (message.text("role")) {
+            "user" -> add(ChatItem.Mine(message.text("content")))
+            "assistant" -> addAnswer(message, isArriving = false)
+        }
+        val local = message.optJSONObject(LOCAL)
+        if (local?.has("changed") == true) {
+            add(ChatItem.Changed(local.getInt("changed"), local.optBoolean("undone"), i == lastChange))
+        }
+    }
+    val before = size
+    if (partial != null) addAnswer(partial, isArriving = true)
+    if (isWorking && size == before) add(ChatItem.Waiting)
+}

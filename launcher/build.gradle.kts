@@ -1,5 +1,6 @@
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 // The launcher pipeline provides these. Local builds work without them.
@@ -7,14 +8,15 @@ val keystorePath: String? = System.getenv("SIGNING_KEYSTORE_PATH")
 
 android {
     namespace = "io.github.mateotomas2.numinos.launcher"
-    compileSdk = 37
+    buildFeatures.compose = true
+    compileSdk { version = release(37) { minorApiLevel = 2 } } // Compose asks for it.
 
     defaultConfig {
         applicationId = "io.github.mateotomas2.numinos.launcher" // Its own app, so it installs next to NuminOS.
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("VERSION_CODE")?.toInt() ?: 1
-        versionName = "0.5.0"
+        versionName = "0.6.0"
         versionNameSuffix = System.getenv("VERSION_SUFFIX")
     }
 
@@ -31,7 +33,19 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
         }
     }
+}
+
+// Only the chat uses these. The home screen is built with plain views, so it stays quick to start.
+dependencies {
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.activity:activity-compose:1.13.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.47.0")
 }

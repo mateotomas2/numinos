@@ -3,21 +3,17 @@ package io.github.mateotomas2.numinos.launcher
 import android.net.Uri
 import android.util.Base64
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.security.SecureRandom
 
-/** The parts of OpenRouter's API the launcher needs. Everything but the sign-in address blocks, so call it off the main thread. */
+/** The parts of OpenRouter's API the launcher needs. Everything that connects blocks, so call it off the main thread. */
 object OpenRouter {
 
     class Failure(val status: Int, message: String) : Exception(message)
-
-    class Model(val id: String, val name: String, val promptPrice: Double, val answerPrice: Double)
-
-    /** Fast, cheap and good with tools and languages. */
-    const val DEFAULT_MODEL = "anthropic/claude-haiku-5.5"
 
     private const val SITE = "https://openrouter.ai"
 
@@ -34,53 +30,76 @@ object OpenRouter {
 
     fun exchangeCode(code: String, verifier: String): String {
         val body = JSONObject().put("code", code).put("code_verifier", verifier).put("code_challenge_method", "S256")
-        return call("/api/v1/auth/keys", body = body).getString("key")
+        return read(connect("/api/v1/auth/keys", body = body)).getString("key")
     }
 
-    /** Models that can use tools, which is how they change the categories. */
-    fun models(onlyPrivate: Boolean): List<Model> {
-        val keepNothing = if (onlyPrivate) {
-            call("/api/v1/endpoints/zdr").getJSONArray("data").objects()
-                .filter { it.canUseTools() }.map { it.getString("model_id") }.toSet()
-        } else {
-            null
+    /** Models that can use tools, which is how they change the categories. Newest first. */
+    fun models(): List<Model> {
+        val private = read(connect("/api/v1/endpoints/zdr")).getJSONArray("data").objects()
+            .filter { it.canUseTools() }.map { it.getString("model_id") }.toSet()
+        return read(connect("/api/v1/models")).getJSONArray("data").objects()
+            .filter { it.canUseTools() }
+            .sortedByDescending { it.optLong("created") }
+            .map { Model.fromCatalog(it, it.getString("id") in private) }
+    }
+
+    /** One answer from a model, as it arrives. */
+    class Stream(private val key: String, private val request: JSONObject) {
+
+        @Volatile private var connection: HttpURLConnection? = null
+        @Volatile private var isClosed = false
+
+        /** Blocks until the answer is complete, adding each piece to [reply] and then calling [onPiece]. */
+        fun read(reply: ReplyBuilder, onPiece: () -> Unit) {
+            val connection = connect("/api/v1/chat/completions", key, request).also { connection = it }
+            try {
+                if (isClosed || connection.responseCode >= 400) read(connection) // Throws the reason.
+                connection.inputStream.bufferedReader().useLines { lines ->
+                    for (line in lines) {
+                        // Other lines are blank or comments that keep the connection open.
+                        val data = line.takeIf { it.startsWith("data:") }?.removePrefix("data:")?.trim() ?: continue
+                        if (data == "[DONE]") return
+                        val piece = JSONObject(data)
+                        piece.optJSONObject("error")?.let { throw Failure(it.optInt("code"), it.optString("message")) }
+                        reply.add(piece)
+                        onPiece()
+                    }
+                }
+                if (!reply.isComplete) throw java.io.EOFException()
+            } finally {
+                connection.disconnect()
+            }
         }
-        return call("/api/v1/models").getJSONArray("data").objects()
-            .filter { it.canUseTools() && (keepNothing == null || it.getString("id") in keepNothing) }
-            .map {
-                val pricing = it.getJSONObject("pricing")
-                Model(it.getString("id"), it.getString("name"), pricing.optDouble("prompt", 0.0), pricing.optDouble("completion", 0.0))
-            }
-            .sortedBy { it.name.lowercase() }
+
+        /** Makes [read] fail, and OpenRouter stop the model and its cost. */
+        fun close() {
+            isClosed = true
+            connection?.disconnect()
+        }
     }
 
-    /** Returns the model's next message, which may ask to run some of the [tools]. */
-    fun chat(key: String, model: String, onlyPrivate: Boolean, messages: JSONArray, tools: JSONArray): JSONObject {
-        val provider = JSONObject().put("require_parameters", true)
-        if (onlyPrivate) provider.put("zdr", true).put("data_collection", "deny")
-        val body = JSONObject().put("model", model).put("provider", provider).put("messages", messages).put("tools", tools)
-        return call("/api/v1/chat/completions", key, body).getJSONArray("choices").getJSONObject(0).getJSONObject("message")
-    }
-
-    private fun call(path: String, key: String? = null, body: JSONObject? = null): JSONObject {
+    private fun connect(path: String, key: String? = null, body: JSONObject? = null): HttpURLConnection {
         val connection = URL(SITE + path).openConnection() as HttpURLConnection
+        connection.connectTimeout = 15_000
+        connection.readTimeout = 120_000
+        if (key != null) connection.setRequestProperty("Authorization", "Bearer $key")
+        if (body != null) {
+            connection.requestMethod = "POST"
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.outputStream.use { it.write(body.toString().toByteArray()) }
+        }
+        return connection
+    }
+
+    private fun read(connection: HttpURLConnection): JSONObject {
         try {
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 180_000 // Models that think first take a while.
-            if (key != null) connection.setRequestProperty("Authorization", "Bearer $key")
-            if (body != null) {
-                connection.requestMethod = "POST"
-                connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "application/json")
-                connection.outputStream.use { it.write(body.toString().toByteArray()) }
-            }
             val status = connection.responseCode
             val text = (if (status < 400) connection.inputStream else connection.errorStream)
                 ?.use { it.readBytes().decodeToString() }.orEmpty()
-            // An error can also arrive with a normal status once the model has started answering.
-            val error = runCatching { JSONObject(text).optJSONObject("error") }.getOrNull()
-            if (status >= 400 || error != null) {
-                throw Failure(error?.optInt("code", status) ?: status, error?.optString("message").orEmpty())
+            if (status >= 400) {
+                val error = try { JSONObject(text).optJSONObject("error") } catch (_: JSONException) { null }
+                throw Failure(status, error?.optString("message").orEmpty())
             }
             return JSONObject(text)
         } finally {
@@ -96,3 +115,6 @@ object OpenRouter {
 }
 
 fun JSONArray.objects() = List(length()) { getJSONObject(it) }
+
+/** Like optString, but without turning a JSON null into the word "null". */
+fun JSONObject.text(name: String) = if (isNull(name)) "" else optString(name)

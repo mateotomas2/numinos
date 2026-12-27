@@ -24,39 +24,65 @@
     <string name="categories">Categorías…</string>
     <string name="all_categories">Todas</string>
     <string name="chat">Chat</string>
-    <string name="organize_about">Pídele que reparta tus apps en categorías. Sus nombres, paquetes y categorías se envían a OpenRouter y al modelo que elijas, solo cuando escribes.</string>
     <string name="connect">Conectar con OpenRouter</string>
     <string name="paste_code">Inicia sesión, copia el código que te da y pégalo aquí. Dura 10 minutos.</string>
     <string name="use_code">Conectar</string>
     <string name="connecting">Conectando…</string>
-    <string name="connected">Conectado</string>
     <string name="disconnect">Desconectar</string>
-    <string name="disconnected">Desconectado. Puedes borrar la clave en tu cuenta de OpenRouter.</string>
-    <string name="model">Modelo</string>
-    <string name="loading_models">Cargando modelos…</string>
-    <string name="free">Gratis</string>
-    <string name="price">%1$.2f $ entrada · %2$.2f $ salida, por millón de tokens</string>
-    <string name="only_private">Solo proveedores que no guardan datos</string>
-    <string name="include_work">Incluir apps de trabajo</string>
-    <plurals name="sending">
-        <item quantity="one">Se comparte %1$d app · Revisar</item>
-        <item quantity="many">Se comparten %1$d apps · Revisar</item>
-        <item quantity="other">Se comparten %1$d apps · Revisar</item>
-    </plurals>
-    <string name="apps_to_send">Apps que se comparten</string>
-    <string name="organize_all">Organiza todas mis apps</string>
-    <string name="message_hint">Pon Spotify en Ocio…</string>
+    <string name="organize_about">Pídele que reparta tus apps en categorías. Sus nombres, paquetes y categorías se envían a OpenRouter y al modelo que elijas, solo cuando escribes.</string>
+    <string name="chat_welcome">¿Qué ordenamos?</string>
+    <string-array name="chat_suggestions">
+        <item>Organiza todas mis apps</item>
+        <item>Usa pocas categorías</item>
+        <item>¿Qué apps no tienen categoría?</item>
+    </string-array>
+    <string name="message_hint">Pregunta por tus apps</string>
     <string name="send">Enviar</string>
-    <string name="settings">Ajustes</string>
-    <string name="close_settings">Listo</string>
+    <string name="stop">Parar</string>
+    <string name="retry">Reintentar</string>
+    <string name="back">Atrás</string>
+    <string name="more_options">Más opciones</string>
+    <string name="new_chat">Nuevo chat</string>
+    <string name="privacy">Qué se comparte</string>
+    <string name="chat_cost">Este chat: %1$.4f $</string>
+    <string name="working">Trabajando…</string>
     <string name="thinking">Pensando…</string>
+    <string name="thought">Ha pensado</string>
+    <string name="thought_for">Ha pensado %1$d s</string>
+    <string name="stopped">Detenido</string>
+    <string name="undone">Deshecho</string>
     <plurals name="changed">
         <item quantity="one">%1$d app cambiada</item>
         <item quantity="many">%1$d apps cambiadas</item>
         <item quantity="other">%1$d apps cambiadas</item>
     </plurals>
+    <string name="tool_set_running">Repartiendo apps…</string>
+    <string name="tool_rename_running">Renombrando una categoría…</string>
+    <string name="tool_clear_running">Vaciando categorías…</string>
+    <string name="tool_other_running">Trabajando…</string>
+    <string name="tool_set_done">Apps repartidas en categorías</string>
+    <string name="tool_rename_done">%1$s ahora es %2$s</string>
+    <string name="tool_clear_done">Categorías vaciadas</string>
+    <string name="tool_failed">Este paso no ha funcionado</string>
+    <string name="model">Modelo</string>
+    <string name="effort">Esfuerzo</string>
+    <string name="more_models">Más modelos</string>
+    <string name="loading_models">Cargando modelos…</string>
+    <string name="free">Gratis</string>
+    <string name="price">%1$.2f $ entrada · %2$.2f $ salida, por millón de tokens</string>
+    <string name="effort_max">Máximo</string>
+    <string name="effort_xhigh">Muy alto</string>
+    <string name="effort_high">Alto</string>
+    <string name="effort_medium">Medio</string>
+    <string name="effort_low">Bajo</string>
+    <string name="effort_minimal">Mínimo</string>
+    <string name="effort_none">Sin pensar</string>
+    <string name="only_private">Solo proveedores que no guardan datos</string>
+    <string name="include_work">Incluir apps de trabajo</string>
+    <string name="apps_to_send">Apps que se comparten</string>
+    <string name="error_answer">No se ha podido leer la respuesta. Prueba otra vez o elige otro modelo.</string>
+    <string name="error_interrupted">La respuesta se interrumpió</string>
     <string name="undo">Deshacer</string>
-    <string name="undone">Han vuelto tus categorías anteriores</string>
     <string name="no_browser">No hay ningún navegador</string>
     <string name="error_key">OpenRouter no ha aceptado la clave o el código. Vuelve a conectar.</string>
     <string name="error_credit">Tu cuenta o tu clave de OpenRouter no tiene saldo</string>
@@ -64,5 +90,4 @@
     <string name="error_limit">Demasiadas peticiones a este modelo. Prueba más tarde o elige otro.</string>
     <string name="error_openrouter">Error %1$d de OpenRouter. %2$s</string>
     <string name="error_connection">No se ha podido conectar con OpenRouter. Revisa tu conexión.</string>
-    <string name="error_answer">La respuesta del modelo no sirve y no se ha cambiado nada. Prueba otra vez o elige otro modelo.</string>
 </resources>
