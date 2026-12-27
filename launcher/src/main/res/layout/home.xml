@@ -10,41 +10,64 @@
         android:layout_height="match_parent">
 
         <LinearLayout
-            android:id="@+id/clock"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="96dp"
-            android:gravity="center_horizontal"
+            android:layout_height="match_parent"
             android:orientation="vertical">
 
-            <TextClock
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:format12Hour="h:mm"
-                android:format24Hour="H:mm"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="80sp" />
+            <ScrollView
+                android:id="@+id/scroll"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:overScrollMode="never"
+                android:scrollbars="none">
 
-            <TextClock
-                android:id="@+id/date"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="18sp" />
-        </LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingBottom="32dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom"
-            android:layout_marginBottom="24dp"
-            android:gravity="center_horizontal"
-            android:orientation="vertical">
+                    <LinearLayout
+                        android:id="@+id/clock"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="72dp"
+                        android:layout_marginBottom="32dp"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
+
+                        <TextClock
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:format12Hour="h:mm"
+                            android:format24Hour="H:mm"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="80sp" />
+
+                        <TextClock
+                            android:id="@+id/date"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:paddingHorizontal="24dp"
+                            android:paddingVertical="12dp"
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="18sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/pinned"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </ScrollView>
 
             <TextView
                 android:id="@+id/choose_home"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
                 android:background="?android:attr/selectableItemBackground"
                 android:padding="16dp"
                 android:text="@string/choose_home"
@@ -53,12 +76,17 @@
                 android:visibility="gone" />
 
             <TextView
-                android:layout_width="wrap_content"
+                android:id="@+id/hint"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:padding="8dp"
-                android:text="@string/swipe_down"
+                android:gravity="center_horizontal"
+                android:paddingHorizontal="32dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="32dp"
+                android:text="@string/hint"
                 android:textColor="?android:attr/textColorSecondary"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+                android:visibility="gone" />
         </LinearLayout>
     </io.github.mateotomas2.numinos.launcher.SwipeDownLayout>
 

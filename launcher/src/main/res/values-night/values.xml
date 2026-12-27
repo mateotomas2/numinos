@@ -3,6 +3,7 @@
     <color name="text">#E8E3DA</color>
     <color name="text_quiet">#938D83</color>
     <color name="background">#000000</color>
+    <color name="background_raised">#1C1A18</color>
 
     <style name="Launcher" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
@@ -11,6 +12,16 @@
         <item name="android:colorAccent">@color/text_quiet</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text_quiet</item>
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="android:alertDialogTheme">@style/Dialog</item>
+    </style>
+
+    <style name="Dialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorBackgroundFloating">@color/background_raised</item>
+        <item name="android:colorAccent">@color/text</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text_quiet</item>
+        <item name="android:textColorAlertDialogListItem">@color/text</item>
         <item name="android:fontFamily">@font/nunito</item>
     </style>
 </resources>

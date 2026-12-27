@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">NuminOS Launcher</string>
     <string name="choose_home">Usar como pantalla de inicio</string>
-    <string name="swipe_down">Desliza hacia abajo para buscar</string>
+    <string name="hint">Desliza hacia abajo para buscar.\nMantén pulsada una app para fijarla aquí.</string>
     <string name="search">Buscar…</string>
     <string name="personal">Personal</string>
     <string name="work">Trabajo</string>
@@ -11,5 +11,16 @@
     <string name="only_as_home">Android solo lo permite si NuminOS es tu pantalla de inicio</string>
     <string name="nothing_found">No se ha encontrado nada</string>
     <string name="no_clock_app">No hay ninguna app de reloj</string>
+    <string name="no_calendar_app">No hay ninguna app de calendario</string>
     <string name="app_copy">%1$s · copia</string>
+    <string name="app_work">%1$s · trabajo</string>
+    <string name="pin">Fijar</string>
+    <string name="unpin">Quitar del inicio</string>
+    <string name="change_category">Cambiar categoría</string>
+    <string name="info">Info de la app</string>
+    <string name="category">Categoría</string>
+    <string name="new_category">Nueva categoría…</string>
+    <string name="category_hint">Por ejemplo, Práctica</string>
+    <string name="save">Guardar</string>
+    <string name="pinned_in">Fijada en %1$s</string>
 </resources>

@@ -12,10 +12,17 @@ class SwipeDownLayout(context: Context, attrs: AttributeSet?) : FrameLayout(cont
 
     var onSwipeDown: () -> Unit = {}
 
+    /** Asked when a touch starts. While the content is scrolled, dragging down only scrolls it back. */
+    var canSwipe: () -> Boolean = { true }
+
     private val distance = ViewConfiguration.get(context).scaledTouchSlop * 3
     private var startX = 0f
     private var startY = 0f
+    private var allowed = false
     private var fired = false
+
+    /** Scrolling content asks for this as soon as it moves, which would hide the swipe from us. */
+    override fun requestDisallowInterceptTouchEvent(disallow: Boolean) = Unit
 
     override fun onInterceptTouchEvent(event: MotionEvent) = track(event)
 
@@ -30,11 +37,12 @@ class SwipeDownLayout(context: Context, attrs: AttributeSet?) : FrameLayout(cont
             MotionEvent.ACTION_DOWN -> {
                 startX = event.x
                 startY = event.y
+                allowed = canSwipe()
                 fired = false
             }
             MotionEvent.ACTION_MOVE -> {
                 val down = event.y - startY
-                if (!fired && down > distance && down > abs(event.x - startX)) {
+                if (allowed && !fired && down > distance && down > abs(event.x - startX)) {
                     fired = true
                     onSwipeDown()
                 }

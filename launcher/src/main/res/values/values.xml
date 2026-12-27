@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">NuminOS Launcher</string>
     <string name="choose_home">Use as home screen</string>
-    <string name="swipe_down">Drag down to search</string>
+    <string name="hint">Drag down to search.\nHold an app there to pin it here.</string>
     <string name="search">Search…</string>
     <string name="personal">Personal</string>
     <string name="work">Work</string>
@@ -11,11 +11,23 @@
     <string name="only_as_home">Android only allows this when NuminOS is your home screen</string>
     <string name="nothing_found">Nothing found</string>
     <string name="no_clock_app">No clock app found</string>
+    <string name="no_calendar_app">No calendar app found</string>
     <string name="app_copy">%1$s · copy</string>
+    <string name="app_work">%1$s · work</string>
+    <string name="pin">Pin</string>
+    <string name="unpin">Unpin</string>
+    <string name="change_category">Change category</string>
+    <string name="info">App info</string>
+    <string name="category">Category</string>
+    <string name="new_category">New category…</string>
+    <string name="category_hint">For example, Practice</string>
+    <string name="save">Save</string>
+    <string name="pinned_in">Pinned in %1$s</string>
 
     <color name="text">#2B2926</color>
     <color name="text_quiet">#6F6A62</color>
     <color name="background">#FAF8F4</color>
+    <color name="background_raised">#FFFFFF</color>
 
     <style name="Launcher" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowLightStatusBar">true</item>
@@ -27,6 +39,7 @@
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text_quiet</item>
         <item name="android:fontFamily">@font/nunito</item>
+        <item name="android:alertDialogTheme">@style/Dialog</item>
     </style>
 
     <style name="Tab">
@@ -38,5 +51,14 @@
         <item name="android:paddingHorizontal">12dp</item>
         <item name="android:textColor">@color/tab</item>
         <item name="android:textSize">18sp</item>
+    </style>
+
+    <style name="Dialog" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorBackgroundFloating">@color/background_raised</item>
+        <item name="android:colorAccent">@color/text</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text_quiet</item>
+        <item name="android:textColorAlertDialogListItem">@color/text</item>
+        <item name="android:fontFamily">@font/nunito</item>
     </style>
 </resources>

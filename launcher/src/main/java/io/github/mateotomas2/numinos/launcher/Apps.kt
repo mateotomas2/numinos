@@ -10,7 +10,8 @@ import android.os.UserManager
 import java.text.Collator
 import java.text.Normalizer
 
-class App(val label: String, val isWork: Boolean, val info: LauncherActivityInfo) {
+/** [key] names the app and its profile in saved settings. */
+class App(val key: String, val label: String, val isWork: Boolean, val info: LauncherActivityInfo) {
     val searchable = label.searchable()
     override fun toString() = label
 }
@@ -21,14 +22,17 @@ class Apps(val all: List<App>, val workProfile: UserHandle?, val isWorkPaused: B
 /** Reading the names is slow with many apps, so call this off the main thread. */
 fun loadApps(context: Context): Apps {
     val launcherApps = context.getSystemService(LauncherApps::class.java)
+    val userManager = context.getSystemService(UserManager::class.java)
     val personal = Process.myUserHandle()
     val (own, others) = launcherApps.profiles.partition { it == personal }
     val (clones, work) = others.partition { launcherApps.isClone(it) }
 
-    fun read(user: UserHandle, isWork: Boolean, label: (String) -> String = { it }) =
-        launcherApps.getActivityList(null, user)
+    fun read(user: UserHandle, isWork: Boolean, label: (String) -> String = { it }): List<App> {
+        val profile = userManager.getSerialNumberForUser(user)
+        return launcherApps.getActivityList(null, user)
             .filter { it.applicationInfo.packageName != context.packageName }
-            .map { App(label(it.label.toString()), isWork, it) }
+            .map { App("$profile/${it.componentName.flattenToString()}", label(it.label.toString()), isWork, it) }
+    }
 
     val collator = Collator.getInstance()
     val all = own.flatMap { read(it, false) } +
@@ -38,7 +42,7 @@ fun loadApps(context: Context): Apps {
     return Apps(
         all.sortedWith { a, b -> collator.compare(a.label, b.label) },
         workProfile,
-        workProfile != null && context.getSystemService(UserManager::class.java).isQuietModeEnabled(workProfile),
+        workProfile != null && userManager.isQuietModeEnabled(workProfile),
     )
 }
 
