@@ -83,7 +83,7 @@
     <string name="books_searching">Buscando libros…</string>
     <string name="books_add">Añadir un archivo…</string>
     <string name="books_in_menu">En el menú rápido</string>
-    <string name="books_access">Para encontrar tus libros, Android tiene que dejar que NuminOS vea los archivos del teléfono. Solo busca libros en formato EPUB y nada sale de tu teléfono.</string>
+    <string name="books_access">Para encontrar tus libros, Android tiene que dejar que NuminOS vea los archivos del teléfono. Solo busca libros en formato EPUB y PDF, y nada sale de tu teléfono.</string>
     <string name="book_locked">Este libro tiene protección anticopia y no se puede abrir aquí</string>
     <string name="book_unreadable">No se ha podido abrir este libro</string>
     <string name="reader_menu">Índice y tamaño de letra</string>
@@ -135,6 +135,12 @@
     <string name="video_categories">Categorías</string>
     <string name="saved_in">Guardado en</string>
     <string name="no_category">Sin categoría</string>
+    <string name="book_password">Este libro pide una contraseña y no se puede abrir aquí</string>
+    <string name="page_unreadable">Esta página no se puede mostrar</string>
+    <string name="pdf_menu">Opciones de página</string>
+    <string name="pdf_about">Pellizca o toca dos veces en el centro para ver una página más de cerca.</string>
+    <string name="pdf_margins">Ocultar los márgenes blancos</string>
+    <string name="pdf_dark">Páginas oscuras de noche</string>
     <string name="done">Listo</string>
     <string name="all_videos">Todos…</string>
     <string name="mark_seen">Marcar como visto</string>

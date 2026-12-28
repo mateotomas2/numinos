@@ -10,7 +10,6 @@ import android.os.Build
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.widget.Toast
-import java.io.File
 import kotlin.concurrent.thread
 
 /** The sheet where you find your books and choose those of the quick menu. */
@@ -26,7 +25,7 @@ class BookSettings(private val activity: Activity, private val actions: AppActio
         text(activity.getString(if (all.isEmpty()) R.string.books_none else R.string.books_about))
         if (locked > 0) text(activity.resources.getQuantityString(R.plurals.books_locked, locked, locked))
         // Before the books, as there may be many.
-        action(activity.getString(R.string.books_search)) { if (EpubFiles.canSearch(activity)) search() else offerAccess() }
+        action(activity.getString(R.string.books_search)) { if (BookFiles.canSearch(activity)) search() else offerAccess() }
         action(activity.getString(R.string.books_add), ::pick)
         if (all.isNotEmpty()) heading(activity.getString(R.string.books_in_menu))
         for (book in all) choice(listOf(book.title, book.author).filter { it.isNotEmpty() }.joinToString(" · "), book.inMenu) { row ->
@@ -39,7 +38,7 @@ class BookSettings(private val activity: Activity, private val actions: AppActio
         actions.show(activity.getString(R.string.books)) { text(activity.getString(R.string.books_searching)) }
         val waiting = actions.sheet
         thread {
-            val found = EpubFiles.search(activity.applicationContext)
+            val found = BookFiles.search(activity.applicationContext)
             activity.runOnUiThread {
                 books.update(found)
                 if (!activity.isDestroyed && actions.sheet == waiting && waiting?.isShowing == true) show(found.count { it.isProtected })
@@ -68,10 +67,10 @@ class BookSettings(private val activity: Activity, private val actions: AppActio
     fun onResume() {
         if (!isAsking) return
         isAsking = false
-        if (EpubFiles.canSearch(activity)) search()
+        if (BookFiles.canSearch(activity)) search()
     }
 
-    /** Needs no access. Any file can be chosen, as many apps don't say which ones are EPUBs. */
+    /** Needs no access. Any file can be chosen, as many apps don't say which ones are books. */
     private fun pick() {
         try {
             @Suppress("DEPRECATION")
@@ -87,9 +86,7 @@ class BookSettings(private val activity: Activity, private val actions: AppActio
         if (request != PICK) return
         thread {
             val resolver = activity.contentResolver
-            val info = runCatching { resolver.openInputStream(uri)?.use(EpubFiles::read) }.getOrNull()
-                // Some books can only be read by jumping around the file.
-                ?: runCatching { resolver.openFileDescriptor(uri, "r")?.use { EpubFiles.read(File("/proc/self/fd/${it.fd}")) } }.getOrNull()
+            val info = runCatching { BookFiles.read(activity, uri) }.getOrNull()
             val title = info?.title ?: nameOf(uri)
             activity.runOnUiThread {
                 when {
@@ -98,7 +95,7 @@ class BookSettings(private val activity: Activity, private val actions: AppActio
                     else -> {
                         // To open it also after the phone restarts.
                         runCatching { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-                        books.add(Book(uri.toString(), title, info.author, inMenu = true))
+                        books.add(Book(uri.toString(), title, info.author, inMenu = true, info.isPdf))
                         if (!activity.isDestroyed) show(0)
                     }
                 }

@@ -98,6 +98,23 @@
             android:process=":reader"
             android:taskAffinity=".reader" />
 
+        <!-- The same for PDFs. When the phone turns it stays open, as the page is only drawn again. -->
+        <activity
+            android:name=".PdfActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/books"
+            android:launchMode="singleTask"
+            android:process=":reader"
+            android:taskAffinity=".pdf" />
+
+        <!-- Draws the covers of PDFs, away from the home screen, as Android itself fails with some broken files. -->
+        <provider
+            android:name=".PdfCovers"
+            android:authorities="${applicationId}.covers"
+            android:exported="false"
+            android:process=":reader" />
+
         <!-- Another task of its own. -->
         <activity
             android:name=".NoteActivity"

@@ -240,13 +240,17 @@ class ReaderActivity : FragmentActivity() {
     }
 
     companion object {
-        private const val BOOK = "book"
-        private const val TITLE = "title"
+        const val BOOK = "book"
+        const val TITLE = "title"
         private const val SIDES = 0.4 // How much of the screen each one takes. The rest opens the menu.
         private const val SMALLEST = 7 // Tenths of the usual size.
         private const val LARGEST = 22
         private val NUNITO = FontFamily("Nunito")
 
-        fun open(context: Context, book: Book) = context.startActivity(Intent(context, ReaderActivity::class.java).putExtra(BOOK, book.path).putExtra(TITLE, book.title))
+        /** Any book, in the reader that it needs. */
+        fun open(context: Context, book: Book) {
+            val reader = if (book.isPdf) PdfActivity::class.java else ReaderActivity::class.java
+            context.startActivity(Intent(context, reader).putExtra(BOOK, book.path).putExtra(TITLE, book.title))
+        }
     }
 }
