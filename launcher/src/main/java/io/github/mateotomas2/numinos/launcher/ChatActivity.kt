@@ -62,7 +62,9 @@ class ChatActivity : ComponentActivity() {
     }
 
     private fun open(app: App) {
-        if (start(app)) Recents(getSharedPreferences("launcher", MODE_PRIVATE)).add(app) else chat.refreshApps()
+        appActions.withinLimit(app) {
+            if (start(app)) Recents(getSharedPreferences("launcher", MODE_PRIVATE)).add(app) else chat.refreshApps()
+        }
     }
 
     private fun openPage(page: Uri) {

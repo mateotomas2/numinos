@@ -38,6 +38,15 @@ class Usage(private val context: Context) {
         }
     }
 
+    /** How long this app has been on screen today. Blocks. */
+    fun today(packageName: String) = days(1).values.single()[packageName] ?: 0
+
+    /** The app on screen now, or null with the screen off. Blocks. */
+    fun onScreen(): String? {
+        val now = System.currentTimeMillis()
+        return visits(now - 86_400_000L, now).lastOrNull()?.takeIf { it.end == now }?.app
+    }
+
     /** When each app was last on screen, in about the last two days. Blocks. */
     fun lastSeen(): Map<String, Long> {
         val now = System.currentTimeMillis()

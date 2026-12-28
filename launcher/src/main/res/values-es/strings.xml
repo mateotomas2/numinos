@@ -27,6 +27,15 @@
     <string name="work_not_measured">Android no mide las apps de trabajo, así que no salen entre las más usadas.</string>
     <string name="gestures">Gestos</string>
     <string name="gestures_about">Arrastra hacia abajo: categorías y, más abajo, el buscador.\nArrastra a la izquierda: tus fijadas.\n\nSin soltar, arriba y abajo eliges. A la izquierda entras en la categoría y, tras pararte en una app, salen sus opciones. A la derecha vuelves. Suelta para abrir.</string>
+    <string name="daily_limit">Límite diario…</string>
+    <string name="limits">Límites diarios</string>
+    <string name="limit_of">%1$s, al día</string>
+    <string name="limit_over">Hoy llevas %1$s. Tu límite es %2$s.</string>
+    <string name="go_back">Volver</string>
+    <string name="five_more">5 minutos más</string>
+    <string name="no_limit_today">Hoy sin límite</string>
+    <string name="limit_reached">Has llegado a %1$s por hoy</string>
+    <string name="time_of_limit">%1$s de %2$s</string>
     <string name="close">Cerrar</string>
     <string name="nothing_pinned">Aún no has fijado nada.\nPara fijar una app, mantenla pulsada\nen el buscador.</string>
     <string name="search">Buscar…</string>

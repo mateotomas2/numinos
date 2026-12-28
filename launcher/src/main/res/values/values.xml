@@ -27,6 +27,15 @@
     <string name="work_not_measured">Android doesn\'t measure work apps, so the most used leave them out.</string>
     <string name="gestures">Gestures</string>
     <string name="gestures_about">Drag down: categories, and further down the search.\nDrag left: your pinned apps.\n\nWithout lifting, up and down choose. Left enters the category and, after stopping on an app, shows what you can do with it. Right goes back. Lift to open.</string>
+    <string name="daily_limit">Daily limit…</string>
+    <string name="limits">Daily limits</string>
+    <string name="limit_of">%1$s, per day</string>
+    <string name="limit_over">You have spent %1$s here today. Your limit is %2$s.</string>
+    <string name="go_back">Go back</string>
+    <string name="five_more">5 more minutes</string>
+    <string name="no_limit_today">No limit today</string>
+    <string name="limit_reached">You have reached today\'s %1$s</string>
+    <string name="time_of_limit">%1$s of %2$s</string>
     <string name="close">Close</string>
     <string name="nothing_pinned">Nothing pinned yet.\nTo pin an app, hold it\nin the search.</string>
     <string name="search">Search…</string>

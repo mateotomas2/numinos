@@ -72,8 +72,9 @@ class HomeActivity : Activity() {
     private var category: String? = null // The one the list is narrowed to.
     private val settings by lazy { HomeSettings(prefs) }
     private val actions by lazy {
-        AppActions(this, open = { open(it) }, onOrganized = { showPinned(); showResults(keepPosition = true) }, onMissing = ::refreshApps)
+        AppActions(this, open = { open(it) }, onOrganized = { showRecent(); showPinned(); showResults(keepPosition = true) }, onMissing = ::refreshApps)
     }
+    private val limits by lazy { Limits(this) }
     private val changes by lazy { AppChanges(this, ::refreshApps) }
     private var closeSearchOnStop = false
     private var refreshes = 0
@@ -472,7 +473,11 @@ class HomeActivity : Activity() {
 
     private fun nameOf(app: App) = if (app.isWork) getString(R.string.app_work, app.label) else app.label
 
-    private fun timeOf(app: App) = today?.of(app)?.takeIf { it >= WORTH_SHOWING }?.let { duration(it) }
+    private fun timeOf(app: App): String? {
+        val time = today?.of(app)?.takeIf { it >= WORTH_SHOWING } ?: return null
+        val limit = limits.of(app) ?: return duration(time)
+        return getString(R.string.time_of_limit, duration(time), duration(limit))
+    }
 
     /** Names fade as you use the app more. Paused ones are faint too. */
     private fun strengthOf(app: App) = when {
@@ -530,8 +535,16 @@ class HomeActivity : Activity() {
         }
     }
 
-    /** False if it could not. */
+    /** False if it could not. With a limit it first has to look at the time, so the carousel stays until it knows. */
     private fun open(app: App): Boolean {
+        if (limits.today(app) == null) return openNow(app)
+        actions.withinLimit(app, onPause = ::closeCarousels) { if (!openNow(app)) closeCarousels() }
+        return true
+    }
+
+    private fun closeCarousels() = listOf(menu, browser, results).forEach { it.close() }
+
+    private fun openNow(app: App): Boolean {
         val isOpen = start(app)
         if (isOpen) {
             recents.add(app)

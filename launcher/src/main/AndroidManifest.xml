@@ -16,6 +16,9 @@
     <!-- Asks Android to uninstall an app, which asks you first. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
+    <!-- Tells you when an app reaches the limit you set. Asked with the first limit. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Lets the launcher see every app that has an icon. -->
     <queries>
         <intent>
@@ -72,6 +75,10 @@
             android:launchMode="singleTask"
             android:taskAffinity=".chat"
             android:windowSoftInputMode="stateHidden|adjustResize" />
+
+        <receiver
+            android:name=".LimitWatch"
+            android:exported="false" />
 
         <!-- Lends single photos and videos to the camera, the gallery and the apps you share them with. -->
         <provider
