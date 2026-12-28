@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Only used by the chat. -->
+    <!-- Used by the chat, and to look for new versions of NuminOS. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Opens the alarms when you tap the clock. -->
@@ -15,6 +15,9 @@
 
     <!-- Asks Android to uninstall an app, which asks you first. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <!-- Opens a new version of NuminOS to install it, which asks you first. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Tells you when an app reaches the limit you set. Asked with the first limit. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -99,7 +102,7 @@
             android:name=".LimitWatch"
             android:exported="false" />
 
-        <!-- Lends single photos and videos to the camera, the gallery and the apps you share them with. -->
+        <!-- Lends single photos and videos to the camera, the gallery and the apps you share them with, and new versions to the installer. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

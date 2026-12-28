@@ -58,6 +58,7 @@ class HomeActivity : Activity() {
     private lateinit var field: SearchField
     private lateinit var categoryBar: HorizontalScrollView
     private lateinit var categoryTabs: LinearLayout
+    private lateinit var update: View
     private lateinit var workPaused: View
     private lateinit var nothingFound: View
     private lateinit var listArea: View
@@ -79,6 +80,7 @@ class HomeActivity : Activity() {
     private val limits by lazy { Limits(this) }
     private val books by lazy { Books(this) }
     private val bookSettings by lazy { BookSettings(this, actions) }
+    private val updater by lazy { Updater(this, actions, ::showUpdate) }
     private val changes by lazy { AppChanges(this, ::refreshApps) }
     private var closeSearchOnStop = false
     private var refreshes = 0
@@ -148,6 +150,8 @@ class HomeActivity : Activity() {
         usageToday.setOnClickListener { if (today == null) offerUsage() else showWeek() }
         clock.setOnClickListener { openAlarms() }
         findViewById<View>(R.id.open_chat).setOnClickListener { startActivity(Intent(this, ChatActivity::class.java)) }
+        update = findViewById(R.id.update)
+        update.setOnClickListener { updater.offered?.let(updater::show) }
         findViewById<View>(R.id.open_settings).setOnClickListener { showSettings() }
         val datePattern = DateFormat.getBestDateTimePattern(resources.configuration.locales[0], "EEEEdMMMM")
         findViewById<TextClock>(R.id.date).run {
@@ -289,6 +293,8 @@ class HomeActivity : Activity() {
         })
         changes.start()
         refreshApps()
+        showUpdate()
+        updater.refresh()
     }
 
     /** Until now the carousel stayed, or the clock would flash before the app appears. */
@@ -485,6 +491,11 @@ class HomeActivity : Activity() {
                 else -> offerUsage()
             }
         })
+        updater.fill(this)
+    }
+
+    private fun showUpdate() {
+        update.visibility = visibleIf(updater.offered != null)
     }
 
     /** Many apps get lower rows, so that they fit without scrolling. */

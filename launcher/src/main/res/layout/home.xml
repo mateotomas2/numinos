@@ -113,6 +113,15 @@
                 android:textColor="?android:attr/textColorSecondary"
                 android:textSize="14sp" />
 
+            <TextView
+                android:id="@+id/update"
+                style="@style/Tab"
+                android:layout_marginHorizontal="20dp"
+                android:text="@string/update_available"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="16sp"
+                android:visibility="gone" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
