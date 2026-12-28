@@ -54,12 +54,10 @@
     <string name="book">Book</string>
     <string name="configure">Configure…</string>
     <string name="remove_from_menu">Remove from the quick menu</string>
-    <string name="books_none">No books yet. Look for those on your phone or add a file.</string>
-    <string name="books_about">Drag up on the home screen to open the ones you tick.</string>
-    <string name="books_search">Look for books on the phone</string>
+    <string name="books_none">Look for the books on your phone and choose which to see here.</string>
+    <string name="books_search">Look for books</string>
     <string name="books_searching">Looking for books…</string>
     <string name="books_add">Add a file…</string>
-    <string name="books_in_menu">In the quick menu</string>
     <string name="books_access">To find your books, NuminOS needs Android to let it see the files on your phone. It only looks for books in EPUB format, and nothing leaves your phone.</string>
     <string name="book_locked">This book is copy-protected and can\'t be opened here</string>
     <string name="book_unreadable">This book could not be opened</string>
@@ -74,10 +72,7 @@
     </plurals>
     <string name="notes">Notes</string>
     <string name="note_new">New note</string>
-    <string name="note_new_row">+ New note</string>
-    <string name="notes_none">No notes yet. You can also share text from other apps with NuminOS.</string>
-    <string name="notes_about">Drag up on the home screen to open the ones you tick.</string>
-    <string name="notes_all">All notes</string>
+    <string name="notes_none">Tap New note, or share text from another app with NuminOS.</string>
     <string name="notes_export">Save copies as files…</string>
     <string name="notes_not_exported">The notes could not be saved there</string>
     <string name="notes_trash">Trash</string>
@@ -105,21 +100,31 @@
         <item quantity="other">%1$d notes saved</item>
     </plurals>
     <string name="videos">Videos</string>
-    <string name="videos_about">Share a video from YouTube with NuminOS, or copy its link and add it here.</string>
-    <string name="add_copied_link">Add the copied link</string>
+    <string name="add_copied_link">Add copied link</string>
     <string name="no_copied_link">You have not copied a YouTube link</string>
-    <string name="video_categories">Categories</string>
     <string name="saved_in">Saved in</string>
     <string name="no_category">No category</string>
+    <string name="more">More…</string>
+    <string name="cards_about">Hold a card to move it. Let go without moving it to see its menu.</string>
+    <string name="tabs_about">Hold a category to change it.</string>
+    <string name="paper_yellow">Yellow</string>
+    <string name="paper_rose">Rose</string>
+    <string name="paper_green">Green</string>
+    <string name="paper_blue">Blue</string>
+    <string name="paper_sand">Sand</string>
+    <string name="videos_none">Share a video from YouTube with NuminOS, or copy its link.</string>
+    <string name="category_empty">There are no videos here yet.</string>
+    <string name="move_before">Move before</string>
+    <string name="move_after">Move after</string>
+    <string name="books_choose">Choose which to see…</string>
+    <string name="book_hide">Remove from here</string>
     <string name="done">Done</string>
-    <string name="all_videos">All…</string>
+    <string name="all_videos">All</string>
     <string name="mark_seen">Mark as watched</string>
     <string name="mark_unseen">Mark as pending</string>
     <string name="delete_video">It is only deleted from NuminOS.</string>
     <string name="video_unopened">No app can open this video</string>
     <string name="rename">Rename…</string>
-    <string name="move_up">Move up</string>
-    <string name="move_down">Move down</string>
     <string name="delete_category">Delete category</string>
     <string name="close">Close</string>
     <string name="nothing_pinned">Nothing pinned yet.\nTo pin an app, hold it\nin the search.</string>
@@ -314,6 +319,13 @@
     <color name="text_quiet">#6F6A62</color>
     <color name="background">#FAF8F4</color>
     <color name="background_raised">#FFFFFF</color>
+    <color name="card">#EFECE6</color>
+    <color name="paper_yellow">#F5EBC4</color>
+    <color name="paper_rose">#F2DAD4</color>
+    <color name="paper_green">#DDE7D0</color>
+    <color name="paper_blue">#D8E3EB</color>
+    <color name="paper_sand">#E9E4DA</color>
+    <color name="paper_quiet">#5F5A52</color>
 
     <style name="Launcher" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowLightStatusBar">true</item>
@@ -347,6 +359,20 @@
         <item name="android:scaleType">center</item>
         <item name="android:tint">@color/tab</item>
     </style>
+
+    <style name="Paper">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_margin">6dp</item>
+        <item name="android:background">@drawable/card</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:tint">?android:attr/textColorPrimary</item>
+    </style>
+
+    <declare-styleable name="Frame">
+        <attr name="ratio" format="float" /> <!-- The width divided by the height. -->
+    </declare-styleable>
 
     <style name="Tab">
         <item name="android:layout_width">wrap_content</item>

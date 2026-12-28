@@ -11,11 +11,14 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /** A menu that comes up from the bottom, within reach of one hand, like those of the chat. Pull its title down, tap outside or go back to close it. */
-class Sheet(context: Context, title: String) : Dialog(context, R.style.Launcher_Sheet) {
+open class Sheet(context: Context, title: String) : Dialog(context, R.style.Launcher_Sheet) {
 
     val rows: LinearLayout
-    private val panel: View
+    protected val panel: LinearLayout
     private var isLeaving = false
+
+    /** False as soon as it starts to close. */
+    val isOpen get() = isShowing && !isLeaving
 
     init {
         setContentView(R.layout.sheet)
@@ -89,8 +92,9 @@ class Sheet(context: Context, title: String) : Dialog(context, R.style.Launcher_
     private fun row(name: String) = add<View>(R.layout.sheet_row).also { it.findViewById<TextView>(R.id.label).text = name }
 
     override fun dismiss() {
-        if (isLeaving || !isShowing) return
+        if (!isOpen) return
         isLeaving = true
+        if (!window!!.decorView.hasWindowFocus()) return super.dismiss() // Nobody is looking, as when you come back home from another app.
         panel.animate().translationY(panel.height.toFloat()).setDuration(150).withEndAction {
             // Without its activity, Android has already taken it away.
             if (window!!.decorView.isAttachedToWindow) super.dismiss()

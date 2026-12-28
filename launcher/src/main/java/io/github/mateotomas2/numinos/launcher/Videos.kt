@@ -9,10 +9,6 @@ import android.os.SystemClock
 import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
 import kotlin.concurrent.thread
 
 /**
@@ -36,6 +32,7 @@ fun <T> List<T>.inOrder(keys: List<String>, keyOf: (T) -> String): List<T> {
 
 /** The videos you saved and your categories for them. Only for the main thread of the app's main process. */
 class Videos(context: Context) {
+    private val context = context.applicationContext
     private val prefs = context.applicationContext.getSharedPreferences("videos", Context.MODE_PRIVATE)
 
     /** In your order. New ones go first. */
@@ -82,7 +79,10 @@ class Videos(context: Context) {
 
     fun setSeen(key: String, isSeen: Boolean) = change(key) { it.copy(isSeen = isSeen) }
 
-    fun remove(key: String) = save(all.filter { it.key != key })
+    fun remove(key: String) {
+        save(all.filter { it.key != key })
+        Thumbnails.forget(context, key)
+    }
 
     /** Returns its name, which is that of the one you had if only the capitals change. */
     fun addCategory(name: String): String {
@@ -90,13 +90,14 @@ class Videos(context: Context) {
         return names.find { it.equals(name, ignoreCase = true) } ?: name.also { saveCategories(names + it) }
     }
 
-    /** With the name of another category, both become one. */
-    fun rename(from: String, to: String) {
+    /** With the name of another category, both become one. Returns the name it gets. */
+    fun rename(from: String, to: String): String {
         val name = categories.find { it != from && it.equals(to, ignoreCase = true) } ?: to
         val last = lastCategory
         saveCategories(categories.map { if (it == from) name else it }.distinct())
         save(all.map { if (it.category == from) it.copy(category = name) else it })
         if (last == from) lastCategory = name
+        return name
     }
 
     /** Its videos stay. */
@@ -192,20 +193,7 @@ class Videos(context: Context) {
             (QUOTED.find(it)?.groupValues?.get(1) ?: it).trim().takeIf { title -> title.isNotEmpty() && title.length <= 200 && '\n' !in title }
         }
 
-        /** Its public address for this, which needs no account and only gets the link. Null if it has no title to give. */
-        private fun titleFromYouTube(link: String): String? {
-            val connection = URL("https://www.youtube.com/oembed?format=json&url=" + URLEncoder.encode(link, "UTF-8")).openConnection() as HttpURLConnection
-            try {
-                connection.connectTimeout = 10_000
-                connection.readTimeout = 10_000
-                connection.setRequestProperty("User-Agent", "NuminOS") // By default it has the model of the phone.
-                val code = connection.responseCode
-                if (code in listOf(400, 401, 404)) return null // Private, or gone.
-                if (code != 200) throw IOException("$code")
-                return JSONObject(connection.inputStream.bufferedReader().readText()).optString("title").ifBlank { null }
-            } finally {
-                connection.disconnect()
-            }
-        }
+        /** Null if it has no title to give. */
+        private fun titleFromYouTube(link: String): String? = Thumbnails.about(link)?.optString("title")?.ifBlank { null }
     }
 }

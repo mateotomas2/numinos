@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Used by the chat, to look for new versions of NuminOS and to know the titles of your videos. -->
+    <!-- Used by the chat, to look for new versions of NuminOS and to get the titles and pictures of your videos. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Opens the alarms when you tap the clock. -->
