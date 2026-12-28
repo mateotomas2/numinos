@@ -8,8 +8,8 @@ import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 
-/** An EPUB, which stays where it is on the phone. [path] is its file, or the address that the file picker gave. */
-data class Book(val path: String, val title: String, val author: String, val inMenu: Boolean) {
+/** An EPUB or a PDF, which stays where it is on the phone. [path] is its file, or the address that the file picker gave. */
+data class Book(val path: String, val title: String, val author: String, val inMenu: Boolean, val isPdf: Boolean = false) {
     val isPicked get() = path.startsWith("content:")
 
     /** Not while its memory card is out, for example. */
@@ -27,7 +27,7 @@ class Books(context: Context) {
         get() {
             val saved = JSONArray(prefs.getString("all", "[]"))
             return List(saved.length()) { i ->
-                saved.getJSONObject(i).run { Book(getString("path"), getString("title"), getString("author"), getBoolean("in_menu")) }
+                saved.getJSONObject(i).run { Book(getString("path"), getString("title"), getString("author"), getBoolean("in_menu"), optBoolean("pdf")) }
             }
         }
 
@@ -39,15 +39,15 @@ class Books(context: Context) {
      * Takes what a search [found]. The new ones stay out of the menu until you choose them, unless they are chosen ones that
      * moved. Those whose file is gone are forgotten, but not the chosen ones.
      */
-    fun update(found: List<FoundEpub>) {
+    fun update(found: List<FoundBook>) {
         val known = all.associateBy { it.path }
         val gone = known.values.filter { !it.isThere }.toMutableList()
         val readable = found.filter { !it.isProtected }.map { one ->
-            val before = known[one.path] ?: gone.find { it.title == one.title && it.author == one.author }?.also {
+            val before = known[one.path] ?: gone.find { it.title == one.title && it.author == one.author && it.isPdf == one.isPdf }?.also {
                 gone -= it
                 place(it.path)?.let { place -> setPlace(one.path, place) }
             }
-            Book(one.path, one.title, one.author, before?.inMenu ?: false)
+            Book(one.path, one.title, one.author, before?.inMenu ?: false, one.isPdf)
         }
         val paths = readable.map { it.path }.toSet()
         val kept = known.values.map { old -> readable.find { it.path == old.path } ?: old }.filter { it.path in paths || it.isThere || it.inMenu && it in gone }
@@ -60,7 +60,7 @@ class Books(context: Context) {
     fun setInMenu(path: String, isIn: Boolean) = save(all.map { if (it.path == path) it.copy(inMenu = isIn) else it })
 
     private fun save(books: List<Book>) = prefs.edit {
-        putString("all", JSONArray(books.map { JSONObject().put("path", it.path).put("title", it.title).put("author", it.author).put("in_menu", it.inMenu) }).toString())
+        putString("all", JSONArray(books.map { JSONObject().put("path", it.path).put("title", it.title).put("author", it.author).put("in_menu", it.inMenu).put("pdf", it.isPdf) }).toString())
     }
 
     /** Where you left it, in the reader's own format. The reader is another process, so settings would not arrive here in time. */
