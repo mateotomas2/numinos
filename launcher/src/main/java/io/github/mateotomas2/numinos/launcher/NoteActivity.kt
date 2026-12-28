@@ -12,6 +12,8 @@ import java.io.IOException
 
 /** A note on the whole screen. It saves itself. */
 class NoteActivity : Activity() {
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(LetterSize.wrap(base))
+
     private val notes by lazy { Notes(this) }
     private lateinit var field: NoteField
     private var id: String? = null // Null until a new one has something.

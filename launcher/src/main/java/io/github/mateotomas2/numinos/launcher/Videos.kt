@@ -16,28 +16,37 @@ import java.net.URLEncoder
 import kotlin.concurrent.thread
 
 /**
- * A YouTube video or playlist. [title] may be null or a guess until [isNamed]: YouTube has been asked. [categories] is empty for
- * those in "Others".
+ * A YouTube video or playlist. [title] may be null or a guess until [isNamed]: YouTube has been asked. [category] is null for
+ * those in none.
  */
-data class Video(val link: String, val title: String?, val isNamed: Boolean, val categories: List<String>, val isSeen: Boolean) {
+data class Video(val link: String, val title: String?, val isNamed: Boolean, val category: String?, val isSeen: Boolean) {
     /** The same whatever moment the link starts at. */
     val key get() = Videos.keyOf(link)
 
     val name get() = title ?: link.substringAfter("www.")
 }
 
+/** The same list with those that [keys] names in that order, in the places they had among the rest. */
+fun <T> List<T>.inOrder(keys: List<String>, keyOf: (T) -> String): List<T> {
+    val byKey = associateBy(keyOf)
+    val next = keys.distinct().mapNotNull(byKey::get).iterator()
+    val named = keys.toSet()
+    return map { if (keyOf(it) in named) next.next() else it }
+}
+
 /** The videos you saved and your categories for them. Only for the main thread of the app's main process. */
 class Videos(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("videos", Context.MODE_PRIVATE)
 
-    /** The newest first. */
+    /** In your order. New ones go first. */
     val all: List<Video>
         get() {
             val saved = JSONArray(prefs.getString("all", "[]"))
             return List(saved.length()) { i ->
                 saved.getJSONObject(i).run {
-                    val categories = getJSONArray("categories")
-                    Video(getString("link"), optString("title").ifEmpty { null }, getBoolean("named"), List(categories.length(), categories::getString), getBoolean("seen"))
+                    // Version 0.20.0 let a video have several. It stays in the first.
+                    val category = optJSONArray("categories")?.optString(0) ?: optString("category")
+                    Video(getString("link"), optString("title").ifEmpty { null }, getBoolean("named"), category.ifEmpty { null }, getBoolean("seen"))
                 }
             }
         }
@@ -53,18 +62,23 @@ class Videos(context: Context) {
 
     fun find(key: String) = all.find { it.key == key }
 
-    /** Those in [category], or in none if it is null. Those you have not seen go first. */
-    fun within(category: String?) = all.filter { if (category == null) it.categories.isEmpty() else category in it.categories }.sortedBy { it.isSeen }
+    /** Those in [category], or in none if it is null. */
+    fun within(category: String?) = all.filter { it.category == category }
 
     /** Saves a [link] in the last category used. One that was already here comes to the front, as it was. */
     fun add(link: String, title: String?): Video {
         val before = find(keyOf(link))
-        val video = before?.copy(link = link, title = before.title ?: title) ?: Video(link, title, false, listOfNotNull(lastCategory), false)
+        val video = before?.copy(link = link, title = before.title ?: title) ?: Video(link, title, false, lastCategory, false)
         save(listOf(video) + all.filter { it.key != video.key })
         return video
     }
 
-    fun setCategories(key: String, categories: List<String>) = change(key) { it.copy(categories = categories) }
+    fun setCategory(key: String, category: String?) = change(key) { it.copy(category = category) }
+
+    /** Of all of them, or only of those in [keys]. The rest stay where they are. */
+    fun setOrder(keys: List<String>) = save(all.inOrder(keys) { it.key })
+
+    fun setCategoryOrder(names: List<String>) = saveCategories(categories.inOrder(names) { it })
 
     fun setSeen(key: String, isSeen: Boolean) = change(key) { it.copy(isSeen = isSeen) }
 
@@ -81,14 +95,14 @@ class Videos(context: Context) {
         val name = categories.find { it != from && it.equals(to, ignoreCase = true) } ?: to
         val last = lastCategory
         saveCategories(categories.map { if (it == from) name else it }.distinct())
-        save(all.map { video -> video.copy(categories = video.categories.map { if (it == from) name else it }.distinct()) })
+        save(all.map { if (it.category == from) it.copy(category = name) else it })
         if (last == from) lastCategory = name
     }
 
     /** Its videos stay. */
     fun removeCategory(name: String) {
         saveCategories(categories - name)
-        save(all.map { it.copy(categories = it.categories - name) })
+        save(all.map { if (it.category == name) it.copy(category = null) else it })
     }
 
     /** Up is a [by] of -1, and down 1. */
@@ -106,7 +120,7 @@ class Videos(context: Context) {
 
     private fun save(videos: List<Video>) = prefs.edit {
         putString("all", JSONArray(videos.map {
-            JSONObject().put("link", it.link).put("title", it.title).put("named", it.isNamed).put("categories", JSONArray(it.categories)).put("seen", it.isSeen)
+            JSONObject().put("link", it.link).put("title", it.title).put("named", it.isNamed).put("category", it.category).put("seen", it.isSeen)
         }).toString())
     }
 

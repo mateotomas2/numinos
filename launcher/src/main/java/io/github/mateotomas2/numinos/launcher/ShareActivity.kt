@@ -1,6 +1,7 @@
 package io.github.mateotomas2.numinos.launcher
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -8,6 +9,7 @@ import java.io.IOException
 
 /** Gets the text that other apps share with NuminOS. A YouTube link is for the videos, and anything else is a new note, also a long text with such a link. */
 class ShareActivity : Activity() {
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(LetterSize.wrap(base))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

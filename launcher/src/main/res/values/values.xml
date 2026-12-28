@@ -142,7 +142,7 @@
     <string name="add_shortcut">Add %1$s to your pinned apps?</string>
     <string name="add">Add</string>
     <string name="pinned">Pinned</string>
-    <string name="categories">Categories…</string>
+    <string name="category">Category…</string>
     <string name="all_categories">All</string>
 
     <string name="minutes">%1$d min</string>

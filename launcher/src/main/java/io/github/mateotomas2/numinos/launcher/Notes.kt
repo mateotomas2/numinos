@@ -31,8 +31,8 @@ class Notes(context: Context) {
             return new.map { Note(it, Markdown.titleOf(textOf(it)), fileOf(it).lastModified(), false, 0) } + known
         }
 
-    /** The last changed first. */
-    val all get() = index.filter { it.deleted == 0L }.sortedByDescending { it.changed }
+    /** In your order. New ones go first. */
+    val all get() = index.filter { it.deleted == 0L }
 
     val inMenu get() = index.filter { it.inMenu && it.deleted == 0L }
 
@@ -68,6 +68,9 @@ class Notes(context: Context) {
         save(if (isKnown) notes.map { if (it.id == name) it.copy(title = title, changed = changed) else it } else listOf(Note(name, title, changed, false, 0)) + notes)
         return name
     }
+
+    /** Of all of them, or only of those in [ids]. The rest stay where they are. */
+    fun setOrder(ids: List<String>) = save(index.inOrder(ids) { it.id })
 
     fun setInMenu(id: String, isIn: Boolean) = change(id) { it.copy(inMenu = isIn) }
 

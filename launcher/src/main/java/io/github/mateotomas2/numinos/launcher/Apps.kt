@@ -118,9 +118,9 @@ private fun Context.launch(action: (LauncherApps) -> Unit) = try {
  * Matches anywhere in the name, but names that start with the query come first. The apps in a category with a word that
  * starts with it go last. One letter is too little for that, as it would bring in whole categories.
  */
-fun List<App>.search(query: String, categoriesOf: (App) -> List<String>): List<App> {
+fun List<App>.search(query: String, categoryOf: (App) -> String?): List<App> {
     val wanted = query.trim().searchable()
-    fun isInCategory(app: App) = wanted.length > 1 && categoriesOf(app).any { " $wanted" in " ${it.searchable()}" }
+    fun isInCategory(app: App) = wanted.length > 1 && " $wanted" in " ${categoryOf(app).orEmpty().searchable()}"
     val (named, others) = partition { wanted in it.searchable }
     return named.sortedBy { !it.searchable.startsWith(wanted) } + others.filter(::isInCategory)
 }

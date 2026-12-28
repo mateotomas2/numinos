@@ -6,7 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Remembers which apps are pinned and which categories each app is in. One doesn't depend on the other.
+ * Remembers which apps are pinned and the category of each app, if any. One doesn't depend on the other.
  * New categories go last, and they vanish when empty. Apps that are missing right now are left out of
  * what it returns, but it remembers them in case they come back.
  */
@@ -35,24 +35,24 @@ class Organizer(private val prefs: SharedPreferences) {
     /** Also those whose apps are missing right now. */
     val allCategories get() = byCategory.keys.toList()
 
-    fun categoriesOf(app: App) = categoriesIn(listOf(app))
+    fun categoryOf(app: App) = byCategory.keys.find { isIn(app, it) }
 
     fun isIn(app: App, category: String) = byCategory[category]?.contains(app.key) == true
 
-    /** Replaces the app's categories. A name that only differs in case from an existing category means that one. */
-    fun setCategories(app: App, categories: List<String>) {
+    /** Moves the app to [category], or out of any. A name that only differs in case from an existing category means that one. */
+    fun setCategory(app: App, category: String?) {
         prefs.edit().remove("categories_before").apply() // Undoing would lose this change.
-        put(app, categories)
+        put(app, category)
         save()
     }
 
     /**
-     * Replaces the categories of these apps and leaves the others alone. [isNewChange] starts what [undo] reverts;
+     * Replaces the category of these apps and leaves the others alone. [isNewChange] starts what [undo] reverts;
      * without it, this adds to the change before. [by] is the chat that asks for it.
      */
-    fun arrange(categories: Map<App, List<String>>, isNewChange: Boolean, by: String) {
+    fun arrange(categories: Map<App, String?>, isNewChange: Boolean, by: String) {
         rememberForUndo(isNewChange, by)
-        categories.forEach { (app, names) -> put(app, names) }
+        categories.forEach { (app, name) -> put(app, name) }
         save()
     }
 
@@ -107,17 +107,16 @@ class Organizer(private val prefs: SharedPreferences) {
         save()
     }
 
-    private fun put(app: App, categories: List<String>) {
+    private fun put(app: App, category: String?) {
         byCategory.values.forEach { it -= app.key }
-        for (category in categories) {
-            val name = byCategory.keys.find { it.equals(category, ignoreCase = true) } ?: category
-            byCategory.getOrPut(name) { mutableSetOf() } += app.key
-        }
+        if (category == null) return
+        val name = byCategory.keys.find { it.equals(category, ignoreCase = true) } ?: category
+        byCategory.getOrPut(name) { mutableSetOf() } += app.key
     }
 
-    /** Pinned apps without a category come first, under null. An app in several categories shows once, in the first. */
+    /** Pinned apps without a category come first, under null. */
     fun pinnedGroups(all: List<App>): List<Pair<String?, List<App>>> {
-        val groups = all.filter(::isPinned).groupBy { app -> byCategory.keys.find { isIn(app, it) } }
+        val groups = all.filter(::isPinned).groupBy(::categoryOf)
         return (listOf(null) + byCategory.keys).mapNotNull { category -> groups[category]?.let { category to it } }
     }
 
@@ -130,9 +129,13 @@ class Organizer(private val prefs: SharedPreferences) {
         JSONObject().put("category", category).put("apps", JSONArray(apps))
     }).toString()
 
-    private fun parse(json: String) = JSONArray(json).objects().associateTo(LinkedHashMap()) { saved ->
-        val apps = saved.getJSONArray("apps")
-        saved.getString("category") to List(apps.length()) { apps.getString(it) }.toMutableSet()
+    /** Until version 0.20.0 an app could be in several categories. It stays in the first. */
+    private fun parse(json: String): LinkedHashMap<String, MutableSet<String>> {
+        val seen = mutableSetOf<String>()
+        return JSONArray(json).objects().associateTo(LinkedHashMap()) { saved ->
+            val apps = saved.getJSONArray("apps")
+            saved.getString("category") to List(apps.length()) { apps.getString(it) }.filter(seen::add).toMutableSet()
+        }
     }
 
     companion object {

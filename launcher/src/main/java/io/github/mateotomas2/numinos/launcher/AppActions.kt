@@ -39,7 +39,7 @@ class AppActions(
         val isPinned = organizer.isPinned(app)
         add(R.string.open) { open(app) }
         add(if (isPinned) R.string.unpin else R.string.pin) { setPinned(app, !isPinned) }
-        add(R.string.categories) { chooseCategories(app) }
+        add(R.string.category) { chooseCategory(app) }
         if (app.isMeasured) add(R.string.daily_limit) { chooseLimit(app) }
         if (app.shortcut != null) {
             add(R.string.delete) {
@@ -142,25 +142,23 @@ class AppActions(
         }
     }
 
-    private fun chooseCategories(app: App) {
+    private fun chooseCategory(app: App) {
         val names = organizer.allCategories
-        if (names.isEmpty()) return nameCategory(app, emptyList())
-        val chosen = organizer.categoriesOf(app).toMutableSet()
+        if (names.isEmpty()) return nameCategory(app)
+        val current = organizer.categoryOf(app)
         show(app.label) {
-            for (name in names) choice(name, name in chosen) { row ->
-                if (!chosen.remove(name)) chosen += name
-                mark(row, name in chosen)
+            for (name in names + null) choice(name ?: activity.getString(R.string.no_category), name == current) {
+                dismiss()
+                setCategory(app, name)
             }
-            action(activity.getString(R.string.new_category)) { nameCategory(app, chosen.toList()) }
-            button(activity.getString(R.string.save)) { setCategories(app, chosen.toList()) }
+            action(activity.getString(R.string.new_category)) { nameCategory(app) }
         }
     }
 
-    /** Adds the app to a new category, besides the [others] already chosen for it. */
-    private fun nameCategory(app: App, others: List<String>) = show(activity.getString(R.string.new_category)) {
+    private fun nameCategory(app: App) = show(activity.getString(R.string.new_category)) {
         val name = add<EditText>(R.layout.category_name)
         fun save() {
-            if (name.text.isNotBlank()) setCategories(app, others + name.text.toString().trim())
+            if (name.text.isNotBlank()) setCategory(app, name.text.toString().trim())
         }
         name.setOnEditorActionListener { _, _, _ -> save(); dismiss(); true }
         button(activity.getString(R.string.save), ::save)
@@ -169,8 +167,8 @@ class AppActions(
         name.requestFocus()
     }
 
-    private fun setCategories(app: App, categories: List<String>) {
-        organizer.setCategories(app, categories)
+    private fun setCategory(app: App, category: String?) {
+        organizer.setCategory(app, category)
         onOrganized()
     }
 

@@ -22,7 +22,7 @@ class Books(context: Context) {
     private val readerPrefs = context.getSharedPreferences("reader", Context.MODE_PRIVATE) // ...and only the reader these.
     private val places = File(context.filesDir, "places")
 
-    /** By title. */
+    /** In your order. New ones go last, by title. */
     val all: List<Book>
         get() {
             val saved = JSONArray(prefs.getString("all", "[]"))
@@ -50,14 +50,17 @@ class Books(context: Context) {
             Book(one.path, one.title, one.author, before?.inMenu ?: false)
         }
         val paths = readable.map { it.path }.toSet()
-        save(readable + known.values.filter { it.path !in paths && (it.isThere || it.inMenu && it in gone) })
+        val kept = known.values.map { old -> readable.find { it.path == old.path } ?: old }.filter { it.path in paths || it.isThere || it.inMenu && it in gone }
+        save(kept + readable.filter { it.path !in known }.sortedBy { it.title.lowercase() })
     }
+
+    /** Of all of them, or only of those in [paths]. The rest stay where they are. */
+    fun setOrder(paths: List<String>) = save(all.inOrder(paths) { it.path })
 
     fun setInMenu(path: String, isIn: Boolean) = save(all.map { if (it.path == path) it.copy(inMenu = isIn) else it })
 
     private fun save(books: List<Book>) = prefs.edit {
-        val sorted = books.sortedBy { it.title.lowercase() }
-        putString("all", JSONArray(sorted.map { JSONObject().put("path", it.path).put("title", it.title).put("author", it.author).put("in_menu", it.inMenu) }).toString())
+        putString("all", JSONArray(books.map { JSONObject().put("path", it.path).put("title", it.title).put("author", it.author).put("in_menu", it.inMenu) }).toString())
     }
 
     /** Where you left it, in the reader's own format. The reader is another process, so settings would not arrive here in time. */

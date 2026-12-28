@@ -39,7 +39,7 @@ class CategoryTools(private val context: Context, private val chatId: String) {
             .put("package", app.packageName)
             .put("work", app.isWork)
             .put("shortcut", app.shortcut != null)
-            .put("categories", JSONArray(organizer.categoriesOf(app)))
+            .put("category", organizer.categoryOf(app) ?: JSONObject.NULL)
     })).toString()
 
     var sharesUsage = false
@@ -94,13 +94,13 @@ class CategoryTools(private val context: Context, private val chatId: String) {
     }
 
     private fun setCategories(categories: JSONArray): Outcome {
-        val chosen = LinkedHashMap<App, List<String>>()
+        val chosen = LinkedHashMap<App, String?>()
         val unknown = mutableListOf<Any>()
         val lines = mutableListOf<String>()
         for (category in categories.objects()) {
             val name = clean(category.getString("name")) ?: return failure("a category has no name")
             val members = find(category.getJSONArray("apps"), unknown)
-            for (app in members) chosen[app] = chosen[app].orEmpty() + name
+            for (app in members) chosen[app] = name
             if (members.isNotEmpty()) lines += "$name: ${members.joinToString { it.label }}"
         }
         return apply(chosen, unknown, R.string.tool_set_done, lines)
@@ -119,7 +119,7 @@ class CategoryTools(private val context: Context, private val chatId: String) {
     private fun clear(appIds: JSONArray): Outcome {
         val unknown = mutableListOf<Any>()
         val members = find(appIds, unknown)
-        return apply(members.associateWith { emptyList() }, unknown, R.string.tool_clear_done, listOf(members.joinToString { it.label }))
+        return apply(members.associateWith { null }, unknown, R.string.tool_clear_done, listOf(members.joinToString { it.label }))
     }
 
     /** The ones it leaves out go after, as they were. */
@@ -144,7 +144,7 @@ class CategoryTools(private val context: Context, private val chatId: String) {
         return Outcome("The person sees them.$warning", context.getString(R.string.tool_show_done), cards.map { it.name }, false, cards)
     }
 
-    private fun apply(categories: Map<App, List<String>>, unknown: List<Any>, title: Int, lines: List<String>): Outcome {
+    private fun apply(categories: Map<App, String?>, unknown: List<Any>, title: Int, lines: List<String>): Outcome {
         val warning = if (unknown.isEmpty()) "" else " These ids don't exist: $unknown"
         if (categories.isEmpty()) return failure("no apps were changed.$warning")
         organizer.arrange(categories, isNewChange = !hasChanged, by = chatId)
@@ -192,13 +192,13 @@ class CategoryTools(private val context: Context, private val chatId: String) {
         val DEFINITIONS = JSONArray(
             """
             [{"type":"function","function":{"name":"list_apps",
-              "description":"The apps on the phone, with their ids and current categories, and the order of the categories.",
+              "description":"The apps on the phone, with their ids and current category, and the order of the categories.",
               "parameters":{"type":"object","additionalProperties":false,"properties":{}}}},
              {"type":"function","function":{"name":"app_usage",
               "description":"How long the person used each app in about the last 30 days, and when they last used it. A null last_used means that the phone has no record. Work apps are unknown, not unused.",
               "parameters":{"type":"object","additionalProperties":false,"properties":{}}}},
              {"type":"function","function":{"name":"set_categories",
-              "description":"Puts apps in categories, creating them if needed. Each app listed leaves the categories it was in. Apps not listed stay as they are.",
+              "description":"Puts apps in categories, creating them if needed. An app can only be in one, so each app listed leaves the one it was in. Apps not listed stay as they are.",
               "parameters":{"type":"object","additionalProperties":false,"required":["categories"],"properties":{
                 "categories":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["name","apps"],"properties":{
                   "name":{"type":"string"},"apps":{"type":"array","items":{"type":"integer"},"description":"App ids"}}}}}}}},
@@ -216,7 +216,7 @@ class CategoryTools(private val context: Context, private val chatId: String) {
                 "apps":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id"],"properties":{
                   "id":{"type":"integer"},"note":{"type":"string","description":"Why it is here, in a few words of the person's language, such as: not opened since May"}}}}}}}},
              {"type":"function","function":{"name":"clear_categories",
-              "description":"Leaves apps without any category. A category with no apps left disappears.",
+              "description":"Leaves apps without a category. A category with no apps left disappears.",
               "parameters":{"type":"object","additionalProperties":false,"required":["apps"],"properties":{
                 "apps":{"type":"array","items":{"type":"integer"},"description":"App ids"}}}}}]
             """,

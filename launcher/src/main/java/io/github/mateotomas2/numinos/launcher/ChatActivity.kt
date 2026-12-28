@@ -1,6 +1,7 @@
 package io.github.mateotomas2.numinos.launcher
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.sp
 
 /** A chat that can also make images and videos and arrange the apps into categories, with a model of your choice through your own OpenRouter account. */
 class ChatActivity : ComponentActivity() {
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(LetterSize.wrap(base))
 
     private val chat by viewModels<ChatViewModel>()
     private val changes by lazy { AppChanges(this, chat::refreshApps) }

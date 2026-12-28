@@ -143,7 +143,7 @@
     <string name="add_shortcut">¿Añadir %1$s a tus apps fijadas?</string>
     <string name="add">Añadir</string>
     <string name="pinned">Fijada</string>
-    <string name="categories">Categorías…</string>
+    <string name="category">Categoría…</string>
     <string name="all_categories">Todas</string>
     <string name="minutes">%1$d min</string>
     <string name="hours">%1$d h</string>

@@ -55,7 +55,7 @@ class VideoMenu(
     /** Opening it is always the first. */
     private fun actionsOf(video: Video) = listOf(
         Action(string(R.string.open)) { allow { open(video) } },
-        Action(string(R.string.categories)) { chooseCategories(video.key) },
+        Action(string(R.string.category)) { chooseCategory(video) },
         Action(string(if (video.isSeen) R.string.mark_unseen else R.string.mark_seen)) { videos.setSeen(video.key, !video.isSeen) },
         Action(string(R.string.share)) { share(video) },
         Action(string(R.string.delete)) { delete(video) },
@@ -99,9 +99,8 @@ class VideoMenu(
     /** Saves the link in a [text] and asks where. False if there is none. */
     fun add(text: String, subject: String? = null): Boolean {
         val link = Videos.linkIn(text) ?: return false
-        val isNew = videos.find(Videos.keyOf(link)) == null
         val video = videos.add(link, Videos.titleIn(text, subject))
-        if (isNew) chooseFirst(video) else chooseCategories(video.key)
+        chooseCategory(video)
         val asked = sheet
         videos.findTitles(isUrgent = true) {
             if (it.key == video.key && asked == sheet) asked?.findViewById<TextView>(R.id.title)?.text = it.name
@@ -110,9 +109,9 @@ class VideoMenu(
     }
 
     /** It is already saved, so to leave it there is nothing to do, and to move it, a tap. */
-    private fun chooseFirst(video: Video) = show(video.name) {
+    private fun chooseCategory(video: Video) = show(video.name) {
         heading(string(R.string.saved_in))
-        val chosen = video.categories.firstOrNull()
+        val chosen = video.category
         for (category in videos.categories + null) choice(category ?: string(R.string.no_category), category == chosen) {
             putIn(video.key, category)
             dismiss()
@@ -122,24 +121,8 @@ class VideoMenu(
     }
 
     private fun putIn(key: String, category: String?) {
-        videos.setCategories(key, listOfNotNull(category))
+        videos.setCategory(key, category)
         videos.lastCategory = category
-    }
-
-    /** As many as you want. */
-    private fun chooseCategories(key: String) {
-        val video = videos.find(key) ?: return
-        val chosen = video.categories.toMutableList()
-        show(video.name) {
-            heading(string(R.string.saved_in))
-            for (category in videos.categories) choice(category, category in chosen) { row ->
-                if (!chosen.remove(category)) chosen += category
-                videos.setCategories(key, chosen)
-                mark(row, category in chosen)
-            }
-            action(string(R.string.new_category)) { askName(R.string.new_category) { videos.setCategories(key, (chosen + videos.addCategory(it)).distinct()) } }
-            button(string(R.string.done)) {}
-        }
     }
 
     private fun showSettings(): Unit = show(string(R.string.videos)) {

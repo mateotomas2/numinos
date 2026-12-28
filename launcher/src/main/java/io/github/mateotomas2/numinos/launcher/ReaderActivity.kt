@@ -45,6 +45,7 @@ import kotlin.math.roundToInt
 /** A book, page by page, for one thumb: tap a side to turn the page, the middle for the menu, and drag the line below to go far. */
 @OptIn(ExperimentalReadiumApi::class)
 class ReaderActivity : FragmentActivity() {
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(LetterSize.wrap(base))
 
     private val books by lazy { Books(this) }
     private lateinit var path: String

@@ -39,6 +39,7 @@ import kotlin.math.roundToInt
 
 /** The home screen: a clock and the latest apps. Drag down for the categories and their apps or, further, the search, left for the pinned apps, and up for the books. */
 class HomeActivity : Activity() {
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(LetterSize.wrap(base))
 
     private val prefs by lazy { getSharedPreferences("launcher", MODE_PRIVATE) }
     private val keyboard by lazy { getSystemService(InputMethodManager::class.java) }
@@ -247,7 +248,7 @@ class HomeActivity : Activity() {
     private data class Section(val name: String, val category: String?, val isWork: Boolean) {
         fun holds(app: App, organizer: Organizer) = app.isWork == isWork && when (category) {
             null -> true
-            OTHERS -> organizer.categoriesOf(app).isEmpty()
+            OTHERS -> organizer.categoryOf(app) == null
             else -> organizer.isIn(app, category)
         }
     }
@@ -257,7 +258,7 @@ class HomeActivity : Activity() {
         val (atWork, own) = apps.all.partition { it.isWork }
         val personal = organizer.categoriesIn(own)
         val work = organizer.categoriesIn(atWork)
-        fun hasOthers(all: List<App>) = all.any { organizer.categoriesOf(it).isEmpty() }
+        fun hasOthers(all: List<App>) = all.any { organizer.categoryOf(it) == null }
         return buildList {
             add(Section(getString(R.string.all_categories), null, false))
             personal.forEach { add(Section(it, it, false)) }
@@ -396,7 +397,7 @@ class HomeActivity : Activity() {
         val section = sections.find { it.category == category && it.isWork == onWorkTab } ?: sections.first { it.category == null && it.isWork == onWorkTab }
         category = section.category
         val inSection = apps.all.filter { section.holds(it, organizer) }
-        val results = if (field.text.isBlank()) inSection else inSection.search(field.text.toString(), organizer::categoriesOf)
+        val results = if (field.text.isBlank()) inSection else inSection.search(field.text.toString(), organizer::categoryOf)
         adapter.setNotifyOnChange(false)
         adapter.clear()
         adapter.addAll(results)

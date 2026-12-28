@@ -1,6 +1,7 @@
 package io.github.mateotomas2.numinos.launcher
 
 import android.app.Activity
+import android.content.Context
 import android.content.pm.LauncherApps
 import android.os.Bundle
 import android.os.Process
@@ -8,6 +9,7 @@ import android.widget.Toast
 
 /** Android opens it when an app wants to add something to the home screen, such as a browser with a web app. */
 class AddShortcutActivity : Activity() {
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(LetterSize.wrap(base))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
