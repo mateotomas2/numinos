@@ -26,7 +26,7 @@
     <string name="per_day">%1$s a day</string>
     <string name="work_not_measured">Android doesn\'t measure work apps, so the most used leave them out.</string>
     <string name="gestures">Gestures</string>
-    <string name="gestures_about">Drag down: categories, and further down the search.\nDrag left: your pinned apps.\nDrag up: your books.\n\nWithout lifting, up and down choose. Left enters the category and, after stopping on an app, shows what you can do with it. Right goes back. Lift to open.</string>
+    <string name="gestures_about">Drag down: categories, and further down the search.\nDrag left: your pinned apps.\nDrag up: your notes and books.\n\nWithout lifting, up and down choose. Left enters the category and, after stopping on an app, shows what you can do with it. Right goes back. Lift to open.</string>
     <string name="version">NuminOS %1$s (%2$d)</string>
     <string name="update_available">New version available</string>
     <string name="update_title">NuminOS %1$s</string>
@@ -71,6 +71,38 @@
     <plurals name="books_locked">
         <item quantity="one">%1$d book is copy-protected and can\'t be opened here.</item>
         <item quantity="other">%1$d books are copy-protected and can\'t be opened here.</item>
+    </plurals>
+    <string name="notes">Notes</string>
+    <string name="note_new">New note</string>
+    <string name="note_new_row">+ New note</string>
+    <string name="notes_none">No notes yet. You can also share text from other apps with NuminOS.</string>
+    <string name="notes_about">Drag up on the home screen to open the ones you tick.</string>
+    <string name="notes_all">All notes</string>
+    <string name="notes_export">Save copies as files…</string>
+    <string name="notes_not_exported">The notes could not be saved there</string>
+    <string name="notes_trash">Trash</string>
+    <string name="notes_trash_about">Each note is deleted for good after 30 days.</string>
+    <string name="note_restore">Restore</string>
+    <string name="note_forget">Delete now</string>
+    <string name="note_deleted">In the trash for 30 days</string>
+    <string name="note_untitled">Untitled</string>
+    <string name="note_saved">Saved in your notes</string>
+    <string name="note_not_saved">The note could not be saved</string>
+    <string name="note_hint">Write…</string>
+    <string name="redo">Redo</string>
+    <string name="note_quote">Quote</string>
+    <string name="note_title">Title</string>
+    <string name="note_list">List</string>
+    <string name="note_todo">Checkbox</string>
+    <string name="note_italic">Italic</string>
+    <string name="note_bold">Bold</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <plurals name="notes_exported">
+        <item quantity="one">%1$d note saved</item>
+        <item quantity="other">%1$d notes saved</item>
     </plurals>
     <string name="close">Close</string>
     <string name="nothing_pinned">Nothing pinned yet.\nTo pin an app, hold it\nin the search.</string>
@@ -288,6 +320,15 @@
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:backgroundDimAmount">0.5</item>
+    </style>
+
+    <style name="NoteButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:tint">@color/tab</item>
     </style>
 
     <style name="Tab">

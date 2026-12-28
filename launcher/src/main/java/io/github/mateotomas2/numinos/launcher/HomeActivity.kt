@@ -80,6 +80,7 @@ class HomeActivity : Activity() {
     private val limits by lazy { Limits(this) }
     private val books by lazy { Books(this) }
     private val bookSettings by lazy { BookSettings(this, actions) }
+    private val noteMenu by lazy { NoteMenu(this, actions) { things.close() } }
     private val updater by lazy { Updater(this, actions, ::showUpdate) }
     private val changes by lazy { AppChanges(this, ::refreshApps) }
     private var closeSearchOnStop = false
@@ -134,7 +135,7 @@ class HomeActivity : Activity() {
         home.canSwipeUp = { !scroll.canScrollVertically(1) }
         things.onSearch = null
         things.onOpening = {
-            things.groups = listOf(AppCarousel.Group(getString(R.string.books), null, false, bookItems()))
+            things.groups = listOf(noteMenu.group(), AppCarousel.Group(getString(R.string.books), null, false, bookItems()))
             true
         }
         things.onShown = { content.alpha = 1 - it }
@@ -308,7 +309,10 @@ class HomeActivity : Activity() {
     }
 
     @Suppress("OVERRIDE_DEPRECATION")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) = bookSettings.onResult(requestCode, data)
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        bookSettings.onResult(requestCode, data)
+        noteMenu.onResult(requestCode, data)
+    }
 
     override fun onStop() {
         super.onStop()

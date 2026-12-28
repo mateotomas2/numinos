@@ -26,7 +26,7 @@
     <string name="per_day">%1$s al día</string>
     <string name="work_not_measured">Android no mide las apps de trabajo, así que no salen entre las más usadas.</string>
     <string name="gestures">Gestos</string>
-    <string name="gestures_about">Arrastra hacia abajo: categorías y, más abajo, el buscador.\nArrastra a la izquierda: tus fijadas.\nArrastra hacia arriba: tus libros.\n\nSin soltar, arriba y abajo eliges. A la izquierda entras en la categoría y, tras pararte en una app, salen sus opciones. A la derecha vuelves. Suelta para abrir.</string>
+    <string name="gestures_about">Arrastra hacia abajo: categorías y, más abajo, el buscador.\nArrastra a la izquierda: tus fijadas.\nArrastra hacia arriba: tus notas y libros.\n\nSin soltar, arriba y abajo eliges. A la izquierda entras en la categoría y, tras pararte en una app, salen sus opciones. A la derecha vuelves. Suelta para abrir.</string>
     <string name="version">NuminOS %1$s (%2$d)</string>
     <string name="update_available">Nueva versión disponible</string>
     <string name="update_title">NuminOS %1$s</string>
@@ -72,6 +72,38 @@
         <item quantity="one">%1$d libro tiene protección anticopia y no se puede abrir aquí.</item>
         <item quantity="many">%1$d libros tienen protección anticopia y no se pueden abrir aquí.</item>
         <item quantity="other">%1$d libros tienen protección anticopia y no se pueden abrir aquí.</item>
+    </plurals>
+    <string name="notes">Notas</string>
+    <string name="note_new">Nueva nota</string>
+    <string name="note_new_row">+ Nueva nota</string>
+    <string name="notes_none">Aún no hay notas. También puedes compartir texto de otras apps con NuminOS.</string>
+    <string name="notes_about">Arrastra hacia arriba en el inicio para abrir las que marques.</string>
+    <string name="notes_all">Todas las notas</string>
+    <string name="notes_export">Guardar copias como archivos…</string>
+    <string name="notes_not_exported">No se han podido guardar las notas ahí</string>
+    <string name="notes_trash">Papelera</string>
+    <string name="notes_trash_about">Cada nota se borra del todo a los 30 días.</string>
+    <string name="note_restore">Recuperar</string>
+    <string name="note_forget">Eliminar ya</string>
+    <string name="note_deleted">En la papelera durante 30 días</string>
+    <string name="note_untitled">Sin título</string>
+    <string name="note_saved">Guardado en tus notas</string>
+    <string name="note_not_saved">No se ha podido guardar la nota</string>
+    <string name="note_hint">Escribe…</string>
+    <string name="redo">Rehacer</string>
+    <string name="note_quote">Cita</string>
+    <string name="note_title">Título</string>
+    <string name="note_list">Lista</string>
+    <string name="note_todo">Casilla</string>
+    <string name="note_italic">Cursiva</string>
+    <string name="note_bold">Negrita</string>
+    <plurals name="days_left">
+        <item quantity="one">queda %1$d día</item>
+        <item quantity="other">quedan %1$d días</item>
+    </plurals>
+    <plurals name="notes_exported">
+        <item quantity="one">%1$d nota guardada</item>
+        <item quantity="other">%1$d notas guardadas</item>
     </plurals>
     <string name="close">Cerrar</string>
     <string name="nothing_pinned">Aún no has fijado nada.\nPara fijar una app, mantenla pulsada\nen el buscador.</string>

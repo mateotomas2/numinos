@@ -98,6 +98,31 @@
             android:process=":reader"
             android:taskAffinity=".reader" />
 
+        <!-- Another task of its own. -->
+        <activity
+            android:name=".NoteActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/notes"
+            android:launchMode="singleTask"
+            android:taskAffinity=".notes"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+
+        <!-- For the notes and the videos. -->
+        <activity
+            android:name=".ShareActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Launcher.Clear">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".LimitWatch"
             android:exported="false" />
