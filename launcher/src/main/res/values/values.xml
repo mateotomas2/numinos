@@ -2,7 +2,18 @@
 <resources>
     <string name="app_name">NuminOS Launcher</string>
     <string name="choose_home">Use as home screen</string>
-    <string name="hint">Drag down and hold to choose an app, or further to search.\nDrag left for your pinned apps.</string>
+    <string name="hint">Drag down without lifting to choose a category, and left to enter it. Further down, the search.\nDrag left for your pinned apps.</string>
+    <string name="enter_hint">Move left to enter</string>
+    <string name="others">Others</string>
+    <string name="others_work">Others · work</string>
+    <string name="gesture_steps">Choosing by category</string>
+    <string name="gesture_pinned">Choosing a pinned app</string>
+    <string name="gesture_opened">Apps opened</string>
+    <string name="gesture_time">Average time</string>
+    <string name="gesture_mistaken">Left right away</string>
+    <string name="gesture_cancelled">Cancelled</string>
+    <string name="gesture_searched">Ended in the search</string>
+    <string name="gesture_seconds">%.1f s</string>
     <string name="close">Close</string>
     <string name="nothing_pinned">Nothing pinned yet.\nTo pin an app, hold it\nin the search.</string>
     <string name="search">Search…</string>

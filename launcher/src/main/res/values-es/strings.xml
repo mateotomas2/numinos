@@ -2,7 +2,18 @@
 <resources>
     <string name="app_name">NuminOS Launcher</string>
     <string name="choose_home">Usar como pantalla de inicio</string>
-    <string name="hint">Arrastra hacia abajo sin soltar para elegir una app, o más abajo para buscar.\nHacia la izquierda, tus fijadas.</string>
+    <string name="hint">Arrastra hacia abajo sin soltar para elegir una categoría, y a la izquierda para entrar. Más abajo, buscar.\nHacia la izquierda, tus fijadas.</string>
+    <string name="enter_hint">Mueve a la izquierda para entrar</string>
+    <string name="others">Otras</string>
+    <string name="others_work">Otras · trabajo</string>
+    <string name="gesture_steps">Elegir por categoría</string>
+    <string name="gesture_pinned">Elegir una fijada</string>
+    <string name="gesture_opened">Apps abiertas</string>
+    <string name="gesture_time">Tiempo medio</string>
+    <string name="gesture_mistaken">Cerradas enseguida</string>
+    <string name="gesture_cancelled">Canceladas</string>
+    <string name="gesture_searched">Acabaron en el buscador</string>
+    <string name="gesture_seconds">%.1f s</string>
     <string name="close">Cerrar</string>
     <string name="nothing_pinned">Aún no has fijado nada.\nPara fijar una app, mantenla pulsada\nen el buscador.</string>
     <string name="search">Buscar…</string>
