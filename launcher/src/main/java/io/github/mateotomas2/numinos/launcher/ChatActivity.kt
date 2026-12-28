@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.sp
 class ChatActivity : ComponentActivity() {
 
     private val chat by viewModels<ChatViewModel>()
+    private val changes by lazy { AppChanges(this, chat::refreshApps) }
+    private val appActions by lazy { AppActions(this, ::open, chat::refreshApps, chat::refreshApps) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,7 +39,7 @@ class ChatActivity : ComponentActivity() {
             ChatTheme {
                 // Going back only hides the chat, so an answer can go on.
                 BackHandler { moveTaskToBack(true) }
-                ChatScreen(chat, onOpenPage = ::openPage)
+                ChatScreen(chat, onOpenPage = ::openPage, onShowActions = appActions::show)
             }
         }
     }
@@ -45,16 +47,22 @@ class ChatActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         chat.onShown()
+        changes.start()
     }
 
     override fun onStop() {
         super.onStop()
         chat.onHidden()
+        changes.stop()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         chat.enter()
+    }
+
+    private fun open(app: App) {
+        if (start(app)) Recents(getSharedPreferences("launcher", MODE_PRIVATE)).add(app) else chat.refreshApps()
     }
 
     private fun openPage(page: Uri) {

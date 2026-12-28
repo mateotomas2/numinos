@@ -22,13 +22,15 @@ import kotlin.math.sign
  * With [groups] it goes in steps: first the column has the groups, moving the finger to the left enters the one under the
  * lens, whose apps take the column, and moving it to the right goes back. Going on down below the column leads to the
  * search, and going up above it closes it.
+ *
+ * Either way, stopping on an app and moving to the left goes one step further, to what you can do with it.
  */
 class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs) {
 
-    /** A row: an [app] or, without one, a group. [category] is only set on the first app of each. [strength] is how visible the name is, up to 1. */
+    /** A row: an [app] or, without one, a group or an action. [category] is only set on the first app of each. [strength] is how visible the name is, up to 1. */
     class Item(val app: App?, val name: String, val category: String?, val time: String?, val strength: Float)
 
-    /** Apps that show together. Without a [category] they are those that have none. */
+    /** Apps that show together. */
     class Group(val name: String, val category: String?, val isWork: Boolean, val items: List<Item>)
 
     /** How a gesture ends. */
@@ -38,10 +40,22 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
         set(value) {
             field = value
             group = value.singleOrNull() // With nothing to choose from, it goes straight to the apps.
-            showStep()
+            step(if (group == null) Step.GROUPS else Step.APPS)
         }
 
+    /** The apps, when there are no [groups]. */
     var items = emptyList<Item>()
+        set(value) {
+            field = value
+            if (at == Step.APPS) step(at)
+        }
+
+    private enum class Step { GROUPS, APPS, ACTIONS }
+
+    private var at = Step.APPS
+
+    /** What the column has now. */
+    private var column = emptyList<Item>()
         set(value) {
             field = value
             var place = 0f
@@ -55,6 +69,9 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
 
     /** Asked before it opens. False stays closed. */
     var onOpening: () -> Boolean = { true }
+
+    /** What you can do with an app. The first is always to open it, which goes to [onChosen]. */
+    var actionsOf: (App) -> List<Action> = { emptyList() }
 
     /** The app to open. */
     var onChosen: (App) -> Unit = {}
@@ -81,7 +98,10 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
     private var focus = 0f // The place under the lens, which rests on an app and hurries between two.
 
     private var group: Group? = null // The one entered.
+    private var app: App? = null // The one whose actions show...
+    private var actions = emptyList<Action>() // ...which are these.
     private var sideways = 0f // How far the finger has gone straight to a side: to the left below 0.
+    private var spent = 0 // The side of the stroke that made the last step, as it may still be going on. It makes no more, until the finger stops or turns.
     private var heldY = 0f // Where it was before that. The lens stays there meanwhile.
     private var arrival = 1f // The column of the next step comes in from a side, until this is 1.
     private var arrivalSide = 1 // From the right, or from the left below 0.
@@ -96,6 +116,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
     private var downTime = 0L
     private var fromX = 0f // Sideways moves are measured from here.
     private var fromY = 0f
+    private var fromTime = 0L
     private var fingerX = 0f
     private var fingerY = 0f
     private var shown = 0f
@@ -109,6 +130,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
 
     private val namePaint = paint(SIZES[0], R.color.text)
     private val quietPaint = paint(16f, R.color.text_quiet)
+    private val timePaint = paint(TIME, R.color.text_quiet)
     private val titlePaint = paint(TITLE, R.color.text_quiet)
     private val groupPaint = paint(18f, R.color.text)
     private val closePaint = paint(16f, R.color.text)
@@ -129,33 +151,30 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
                 fingerX = event.x
                 fingerY = event.y
                 if (isOpen) {
-                    if (groups.isNotEmpty()) return browse(event)
-                    // A thumb going up also goes to the right, in an arc. Only a sideways move closes.
-                    if (abs(event.y - fromY) > STRAIGHT.dp || event.x < fromX) from(event)
-                    if (event.x - fromX > CLOSE_AFTER.dp) {
-                        from(event)
-                        close()
-                    } else {
-                        update()
-                    }
+                    browse(event)
                 } else if (groups.isEmpty()) {
                     fromX = maxOf(fromX, event.x)
                     if (fromX - event.x > OPEN_AFTER.dp) open(event)
                 }
             }
             MotionEvent.ACTION_UP -> {
-                val item = items.getOrNull(chosen)
+                val item = column.getOrNull(chosen)
                 val isFlick = event.eventTime - openedAt <= FLICK // It had no time to choose anything.
                 when {
                     !isOpen -> end(End.CANCELLED, event)
-                    groups.isNotEmpty() && (isFlick || !hasEntered) -> search(group, event)
+                    groups.isNotEmpty() && (!hasEntered || isFlick && at != Step.ACTIONS) -> search(group, event)
                     item == null || isFlick -> {
                         close()
                         end(End.CANCELLED, event)
                     }
-                    item.app == null -> search(groups[chosen], event)
+                    at == Step.GROUPS -> search(groups[chosen], event)
+                    at == Step.ACTIONS && chosen > 0 -> {
+                        hasToEnd = false // It neither opened anything nor changed its mind.
+                        close()
+                        actions[chosen].run()
+                    }
                     else -> {
-                        onChosen(item.app)
+                        onChosen(item.app ?: app!!)
                         end(End.OPENED, event)
                     }
                 }
@@ -190,23 +209,45 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
         val across = event.x - fromX
         val along = event.y - fromY
         if (hypot(across, along) > SEGMENT.dp) {
-            // A right thumb going up also goes to the right, and going down to the left. That is not a move to a side.
+            // A right thumb going up also goes to the right, and going down to the left, more so near the top. That is not a move to a side.
             val isArc = across * along < 0
-            if (abs(across) > abs(along) * (if (isArc) 1.8f else 1.2f)) {
+            val limit = if (!isArc) 1.2f else if (event.y < heightOnScreen(STEEP_ABOVE)) 3.5f else 1.8f
+            val isSideways = abs(across) > abs(along) * limit
+            if (spent != 0 && (!isSideways || event.eventTime - fromTime > REST)) {
+                spent = 0
+                sideways = 0f
+            }
+            if (isSideways) {
                 sideways = if (across * sideways < 0) across else sideways + across
             } else {
                 hold(event)
             }
             from(event)
         }
-        val isInside = group != null
-        if (!isInside && chosen != NONE && sideways < -STEP_AFTER.dp) {
-            goTo(groups[chosen], event)
-            onEntered()
-        } else if (isInside && groups.size > 1 && sideways > STEP_AFTER.dp) {
-            goTo(null, event)
+        val goesLeft = spent >= 0 && chosen != NONE
+        val goesRight = spent <= 0
+        val canGoBack = at == Step.ACTIONS || at == Step.APPS && groups.size > 1
+        when {
+            goesLeft && at == Step.GROUPS && -sideways > STEP_AFTER.dp -> {
+                group = groups[chosen]
+                goTo(Step.APPS, event)
+                onEntered()
+            }
+            goesLeft && at == Step.APPS && -sideways > ACTIONS_AFTER.dp && chosen in column.indices -> {
+                app = column[chosen].app
+                actions = actionsOf(app!!)
+                if (actions.isNotEmpty()) goTo(Step.ACTIONS, event)
+            }
+            goesRight && canGoBack && sideways > STEP_AFTER.dp -> {
+                if (at == Step.APPS) group = null
+                goTo(if (at == Step.APPS) Step.GROUPS else Step.APPS, event)
+            }
+            goesRight && groups.isEmpty() && at == Step.APPS && sideways > CLOSE_AFTER.dp -> {
+                from(event)
+                return close()
+            }
         }
-        if (event.y > heightOnScreen(SEARCH_AT)) return search(group, event)
+        if (groups.isNotEmpty() && at != Step.ACTIONS && event.y > heightOnScreen(SEARCH_AT)) return search(group, event)
         if (sideways != 0f) fingerY = heldY
         update()
     }
@@ -216,14 +257,15 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
         heldY = event.y
     }
 
-    private fun goTo(next: Group?, event: MotionEvent) {
-        group = next
-        openedAt = event.eventTime
+    private fun goTo(next: Step, event: MotionEvent) {
+        val isBack = next < at
+        spent = if (isBack) 1 else -1
+        if (!isBack) openedAt = event.eventTime
         hold(event)
         fingerY = event.y
-        showStep()
+        step(next)
         performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-        arrivalSide = if (next == null) -1 else 1
+        arrivalSide = if (isBack) -1 else 1
         arrivalAnimator?.cancel()
         arrivalAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 140
@@ -235,8 +277,13 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
         }
     }
 
-    private fun showStep() {
-        items = group?.items ?: groups.map { Item(null, it.name, null, null, 1f) }
+    private fun step(next: Step) {
+        at = next
+        column = when (next) {
+            Step.GROUPS -> groups.map { Item(null, it.name, null, null, 1f) }
+            Step.APPS -> group?.items ?: items
+            Step.ACTIONS -> actions.map { Item(null, it.name, null, null, 1f) }
+        }
     }
 
     /** Looks through [inside], or types if there is none. */
@@ -250,6 +297,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
     private fun from(event: MotionEvent) {
         fromX = event.x
         fromY = event.y
+        fromTime = event.eventTime
     }
 
     private fun open(event: MotionEvent) {
@@ -262,6 +310,8 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
         hasEntered = false
         arrivalAnimator?.cancel()
         arrival = 1f
+        if (groups.isEmpty()) step(Step.APPS) // It may have been left at some actions.
+        spent = if (groups.isEmpty()) -1 else 0 // A stroke to the left or one down.
         lensAnimator?.cancel()
         lens = if (groups.isEmpty()) 1f else 0f
         chosen = NONE
@@ -291,7 +341,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
     }
 
     private fun focusOnFinger() {
-        if (items.isEmpty()) return
+        if (column.isEmpty()) return
         val exact = ((fingerY - top) / step).coerceIn(0f, places.last())
         val nearest = places.indices.minBy { abs(places[it] - exact) }
         val away = exact - places[nearest]
@@ -363,12 +413,18 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
 
     override fun onDraw(canvas: Canvas) {
         val x = SIDE.dp
-        if (items.isEmpty()) {
+        if (column.isEmpty()) {
             val lines = resources.getString(R.string.nothing_pinned).lines()
             lines.forEachIndexed { i, line -> canvas.drawText(line, x, height / 2f + i * quietPaint.fontSpacing, quietPaint) }
             return
         }
         var center = top + focus * step
+        val header = when (at) {
+            Step.GROUPS -> resources.getString(R.string.enter_hint).takeIf { showsHint }
+            Step.APPS -> group?.name.takeIf { groups.size > 1 }
+            Step.ACTIONS -> app?.label
+        }
+        if (header != null) canvas.drawText(header, x, heightOnScreen(HEADER_PLACE), if (at == Step.GROUPS) quietPaint else groupPaint)
         val end = if (groups.isEmpty()) height - BOTTOM.dp else drawBrowser(canvas)
         val start = if (groups.isEmpty()) -Float.MAX_VALUE else heightOnScreen(CLOSE_PLACE) + CLOSE_GAP.dp
         // What the lens pushes aside must still fit before what comes next. The lens gives way a little, mostly to the nearer
@@ -388,7 +444,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
         fun heightOf(place: Float) = center + spread(place - focus).let { it * if (it > 0) below else above }
 
         val showsAll = step >= READABLE.dp // Otherwise the names only fit under the lens, and initials show the way.
-        val hasCategories = items.any { it.category != null }
+        val hasCategories = column.any { it.category != null }
         var lastSign = -Float.MAX_VALUE
         fun drawSign(text: String, place: Float) {
             val y = heightOf(place)
@@ -396,48 +452,46 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
             lastSign = y
             canvas.drawText(text, x, y - (titlePaint.ascent() + titlePaint.descent()) / 2, titlePaint)
         }
-        items.forEachIndexed { i, item ->
+        column.forEachIndexed { i, item ->
             val distance = abs(places[i] - focus)
             if (item.category != null) drawSign(item.category, places[i] - TITLE_PLACE)
             val inLens = (GAPS.size - distance).coerceIn(0f, 1f) * lens // Gone just outside it.
-            if (!showsAll && !hasCategories && inLens == 0f && item.initial != items.getOrNull(i - 1)?.initial) drawSign(item.initial, places[i])
+            if (!showsAll && !hasCategories && inLens == 0f && item.initial != column.getOrNull(i - 1)?.initial) drawSign(item.initial, places[i])
             if (showsAll || inLens > 0) drawName(canvas, item, x, heightOf(places[i]), distance, (if (showsAll) 1f else inLens) * arrival)
         }
         canvas.restore()
     }
 
-    /** The group entered above its apps, and what the finger finds beyond them. Returns where the apps must end. */
+    /** What the finger finds beyond the column. Returns where it must end. */
     private fun drawBrowser(canvas: Canvas): Float {
         val x = SIDE.dp
-        val header = if (groups.size == 1) null else group?.name ?: resources.getString(R.string.enter_hint).takeIf { showsHint }
-        if (header != null) canvas.drawText(header, x, heightOnScreen(HEADER_PLACE), if (group == null) quietPaint else groupPaint)
         if (hasEntered) {
             closePaint.alpha = (255 * (0.55f + 0.45f * (1 - lens))).toInt()
             closePaint.textSize = (16 + 10 * (1 - lens)).sp
             canvas.drawText(resources.getString(R.string.close), x, heightOnScreen(CLOSE_PLACE), closePaint)
         }
         val searchY = minOf(heightOnScreen(SEARCH_AT), height - BOTTOM.dp)
-        canvas.drawText(resources.getString(R.string.search), x, searchY, quietPaint)
+        if (at != Step.ACTIONS) canvas.drawText(resources.getString(R.string.search), x, searchY, quietPaint)
         return searchY - quietPaint.fontSpacing * 1.4f
     }
 
     private fun drawName(canvas: Canvas, item: Item, x: Float, y: Float, distance: Float, visible: Float) {
         val near = (1 - distance).coerceAtLeast(0f) * lens
-        val scale = sizeAt(distance) / namePaint.textSize
-        canvas.save()
-        canvas.scale(scale, scale, x, y)
-        val timeRoom = if (item.time == null) 0f else quietPaint.measureText(item.time) + TIME_GAP.dp
-        val name = TextUtils.ellipsize(item.name, namePaint, (width - 2 * x) / scale - timeRoom, TextUtils.TruncateAt.END).toString()
+        val size = sizeAt(distance)
+        val scale = size / namePaint.textSize
+        timePaint.textSize = (size * 0.8f).coerceAtMost(TIME.sp)
+        val timeRoom = if (item.time == null) 0f else timePaint.measureText(item.time) + TIME_GAP.dp
+        val name = TextUtils.ellipsize(item.name, namePaint, (width - 2 * x - timeRoom) / scale, TextUtils.TruncateAt.END).toString()
         val strength = item.strength + (1 - item.strength) * near
         namePaint.alpha = (255 * visible * strength * (FAINT + (1 - FAINT) * (1 - distance / GAPS.size).coerceAtLeast(0f) * lens)).toInt()
-        val baseline = y - (namePaint.ascent() + namePaint.descent()) / 2
-        canvas.drawText(name, x, baseline, namePaint)
-        if (item.time != null && near > 0) {
-            quietPaint.alpha = (255 * near).toInt()
-            canvas.drawText(item.time, x + namePaint.measureText(name) + TIME_GAP.dp, baseline, quietPaint)
-            quietPaint.alpha = 255
-        }
+        val below = -(namePaint.ascent() + namePaint.descent()) / 2 // From the middle of the letters to their base.
+        canvas.save()
+        canvas.scale(scale, scale, x, y)
+        canvas.drawText(name, x, y + below, namePaint)
         canvas.restore()
+        if (item.time == null) return
+        timePaint.alpha = (255 * visible).toInt()
+        canvas.drawText(item.time, x + namePaint.measureText(name) * scale + TIME_GAP.dp, y + below * scale, timePaint)
     }
 
     private val Item.initial get() = (app?.searchable ?: name).take(1).uppercase()
@@ -449,10 +503,12 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
     private companion object {
         const val NONE = -1
         const val OPEN_AFTER = 40
-        const val CLOSE_AFTER = 56 // To the right...
-        const val STRAIGHT = 16 // ...without going up or down more than this.
+        const val CLOSE_AFTER = 56 // To the right.
         const val SEGMENT = 6 // How much of a move tells its direction.
         const val STEP_AFTER = 36 // To a side, to enter a group or go back.
+        const val ACTIONS_AFTER = 48
+        const val STEEP_ABOVE = 0.62f // Of the screen. Further up, the arc of a thumb is almost level.
+        const val REST = 150L // For a move of a segment: the finger had stopped.
         const val FLICK = 200L
 
         const val REACH_TOP = 0.52f // Of the screen.
@@ -472,6 +528,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
         val GAPS = intArrayOf(42, 30, 24, 20) // Between the names under the lens, from its center.
         val SIZES = floatArrayOf(36f, 24f, 20f, 18f, 17f)
         const val TITLE = 12f
+        const val TIME = 16f
         const val FAINT = 0.8f
         const val TIME_GAP = 12
         const val SIDE = 32

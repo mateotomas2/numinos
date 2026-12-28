@@ -13,15 +13,5 @@
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text_quiet</item>
         <item name="android:fontFamily">@font/nunito</item>
-        <item name="android:alertDialogTheme">@style/Dialog</item>
-    </style>
-
-    <style name="Dialog" parent="android:Theme.Material.Dialog.Alert">
-        <item name="android:colorBackgroundFloating">@color/background_raised</item>
-        <item name="android:colorAccent">@color/text</item>
-        <item name="android:textColorPrimary">@color/text</item>
-        <item name="android:textColorSecondary">@color/text_quiet</item>
-        <item name="android:textColorAlertDialogListItem">@color/text</item>
-        <item name="android:fontFamily">@font/nunito</item>
     </style>
 </resources>

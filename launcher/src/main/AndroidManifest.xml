@@ -13,6 +13,9 @@
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- Asks Android to uninstall an app, which asks you first. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
     <!-- Lets the launcher see every app that has an icon. -->
     <queries>
         <intent>

@@ -114,7 +114,7 @@ import java.io.File
 import java.io.IOException
 
 @Composable
-fun ChatScreen(chat: ChatViewModel, onOpenPage: (Uri) -> Unit) {
+fun ChatScreen(chat: ChatViewModel, onOpenPage: (Uri) -> Unit, onShowActions: (App) -> Unit) {
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -140,7 +140,7 @@ fun ChatScreen(chat: ChatViewModel, onOpenPage: (Uri) -> Unit) {
                 if (!chat.isConnected) {
                     Connect(chat, onOpenPage)
                 } else {
-                    Conversation(chat, Modifier.weight(1f))
+                    Conversation(chat, onShowActions, Modifier.weight(1f))
                     Composer(chat, onChooseModel = { sheet = "model" })
                 }
             }
@@ -244,7 +244,7 @@ private fun Connect(chat: ChatViewModel, onOpenPage: (Uri) -> Unit) {
 }
 
 @Composable
-private fun Conversation(chat: ChatViewModel, modifier: Modifier) {
+private fun Conversation(chat: ChatViewModel, onShowActions: (App) -> Unit, modifier: Modifier) {
     val items by remember { derivedStateOf { chatItems(chat.messages, chat.partial, chat.making, chat.isWorking) } }
     if (items.isEmpty() && chat.error == null) return Welcome(chat, modifier)
     val list = key(chat.chatId) { rememberLazyListState() }
@@ -258,7 +258,7 @@ private fun Conversation(chat: ChatViewModel, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Top),
     ) {
         chat.error?.let { item("error") { Failed(it, chat::retry) } }
-        items(items.size, key = { items.lastIndex - it }) { Item(items[items.lastIndex - it], chat) }
+        items(items.size, key = { items.lastIndex - it }) { Item(items[items.lastIndex - it], chat, onShowActions) }
     }
 }
 
@@ -287,7 +287,7 @@ private fun Welcome(chat: ChatViewModel, modifier: Modifier) = Column(
 }
 
 @Composable
-private fun Item(item: ChatItem, chat: ChatViewModel) = when (item) {
+private fun Item(item: ChatItem, chat: ChatViewModel, onShowActions: (App) -> Unit) = when (item) {
     is ChatItem.Mine -> Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.End) {
         if (item.media.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
@@ -326,7 +326,7 @@ private fun Item(item: ChatItem, chat: ChatViewModel) = when (item) {
         details = listOf(item.text).filter { it.isNotEmpty() },
         isRunning = item.isRunning,
     )
-    is ChatItem.Cards -> Cards(item.apps, chat)
+    is ChatItem.Cards -> Cards(item.apps, chat, onShowActions)
     is ChatItem.Step -> Expandable(
         title = item.title ?: stringResource(
             when (item.tool) {
@@ -357,7 +357,7 @@ private fun Item(item: ChatItem, chat: ChatViewModel) = when (item) {
 
 /** Tap an app to open its Android page, where you can uninstall it. */
 @Composable
-private fun Cards(cards: List<AppCard>, chat: ChatViewModel) = Surface(
+private fun Cards(cards: List<AppCard>, chat: ChatViewModel, onShowActions: (App) -> Unit) = Surface(
     Modifier.fillMaxWidth(), RoundedCornerShape(22.dp), MaterialTheme.colorScheme.surfaceContainer,
 ) {
     val context = LocalContext.current
@@ -366,7 +366,7 @@ private fun Cards(cards: List<AppCard>, chat: ChatViewModel) = Surface(
             val app = chat.apps.all.find { it.key == card.key }
             val isGone = app == null && chat.apps.all.isNotEmpty()
             Row(
-                Modifier.fillMaxWidth().clickable(enabled = app != null) { if (app != null && !context.showInfo(app)) chat.refreshApps() }
+                Modifier.fillMaxWidth().clickable(enabled = app != null) { app?.let(onShowActions) }
                     .heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
                 Arrangement.spacedBy(16.dp),
                 Alignment.CenterVertically,

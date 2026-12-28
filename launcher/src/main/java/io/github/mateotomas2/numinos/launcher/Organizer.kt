@@ -32,6 +32,9 @@ class Organizer(private val prefs: SharedPreferences) {
     /** The categories that hold at least one of these apps. */
     fun categoriesIn(apps: List<App>) = byCategory.keys.filter { category -> apps.any { isIn(it, category) } }
 
+    /** Also those whose apps are missing right now. */
+    val allCategories get() = byCategory.keys.toList()
+
     fun categoriesOf(app: App) = categoriesIn(listOf(app))
 
     fun isIn(app: App, category: String) = byCategory[category]?.contains(app.key) == true

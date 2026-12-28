@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<EditText xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/name"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingHorizontal="20dp"
-    android:paddingTop="12dp">
-
-    <EditText
-        android:id="@+id/name"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/category_hint"
-        android:imeOptions="actionDone"
-        android:importantForAutofill="no"
-        android:inputType="textCapSentences"
-        android:maxLength="30" />
-</FrameLayout>
+    android:layout_marginHorizontal="20dp"
+    android:hint="@string/category_hint"
+    android:imeOptions="actionDone"
+    android:importantForAutofill="no"
+    android:inputType="textCapSentences"
+    android:maxLength="30"
+    android:minHeight="56dp" />

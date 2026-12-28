@@ -14,6 +14,19 @@
     <string name="gesture_cancelled">Cancelled</string>
     <string name="gesture_searched">Ended in the search</string>
     <string name="gesture_seconds">%.1f s</string>
+    <string name="open">Open</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="settings">Settings</string>
+    <string name="on_home">On the home screen</string>
+    <string name="show_recent">Recent apps</string>
+    <string name="show_most_first">Most used, the first on top</string>
+    <string name="show_most_last">Most used, the first at the bottom</string>
+    <string name="show_none">None</string>
+    <string name="how_many">How many apps</string>
+    <string name="per_day">%1$s a day</string>
+    <string name="work_not_measured">Android doesn\'t measure work apps, so the most used leave them out.</string>
+    <string name="gestures">Gestures</string>
+    <string name="gestures_about">Drag down: categories, and further down the search.\nDrag left: your pinned apps.\n\nWithout lifting, up and down choose. Left enters the category and, after stopping on an app, shows what you can do with it. Right goes back. Lift to open.</string>
     <string name="close">Close</string>
     <string name="nothing_pinned">Nothing pinned yet.\nTo pin an app, hold it\nin the search.</string>
     <string name="search">Search…</string>
@@ -218,12 +231,18 @@
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text_quiet</item>
         <item name="android:fontFamily">@font/nunito</item>
-        <item name="android:alertDialogTheme">@style/Dialog</item>
     </style>
 
     <style name="Launcher.Clear">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>
+    </style>
+
+    <style name="Launcher.Sheet">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.5</item>
     </style>
 
     <style name="Tab">
@@ -235,14 +254,5 @@
         <item name="android:paddingHorizontal">12dp</item>
         <item name="android:textColor">@color/tab</item>
         <item name="android:textSize">18sp</item>
-    </style>
-
-    <style name="Dialog" parent="android:Theme.Material.Light.Dialog.Alert">
-        <item name="android:colorBackgroundFloating">@color/background_raised</item>
-        <item name="android:colorAccent">@color/text</item>
-        <item name="android:textColorPrimary">@color/text</item>
-        <item name="android:textColorSecondary">@color/text_quiet</item>
-        <item name="android:textColorAlertDialogListItem">@color/text</item>
-        <item name="android:fontFamily">@font/nunito</item>
     </style>
 </resources>

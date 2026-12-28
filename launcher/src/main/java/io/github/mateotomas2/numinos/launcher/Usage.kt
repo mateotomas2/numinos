@@ -123,6 +123,12 @@ fun Map<String, Long>.of(app: App): Long = if (app.isMeasured) this[app.packageN
 /** The time in these apps together. Some have more than one icon, but their time only counts once. */
 fun Map<String, Long>.inAll(apps: List<App>) = apps.filter { it.isMeasured }.map { it.packageName }.distinct().sumOf { this[it] ?: 0 }
 
+/** How long each app takes on an average day. Android may have forgotten the first days, which then don't count. */
+fun Collection<Map<String, Long>>.average(apps: List<App>): Map<String, Long> {
+    val days = count { it.inAll(apps) > 0 }.coerceAtLeast(1)
+    return apps.filter { it.isMeasured }.map { it.packageName }.distinct().associateWith { app -> sumOf { it[app] ?: 0 } / days }
+}
+
 /** As in "2 h 10 min". */
 fun Context.duration(millis: Long): String {
     val minutes = (millis / 60_000).toInt()
