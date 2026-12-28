@@ -52,7 +52,7 @@ class Release(text: String) {
 class Updater(private val activity: Activity, private val actions: AppActions, private val onChange: () -> Unit) {
     private val prefs = activity.getSharedPreferences("updates", Context.MODE_PRIVATE)
     private val installed = activity.packageManager.getPackageInfo(activity.packageName, 0)
-    private val version = installed.versionName.orEmpty().substringBefore('-')
+    val version = installed.versionName.orEmpty().substringBefore('-')
     private val file = File(activity.cacheDir, "updates/numinos.apk")
     private var latest = prefs.getString("latest", null)?.let { runCatching { Release(it) }.getOrNull() }
     private var isChecking = false
@@ -92,13 +92,7 @@ class Updater(private val activity: Activity, private val actions: AppActions, p
         }
     }
 
-    /** The part of the settings about this. */
-    fun fill(sheet: Sheet) = sheet.run {
-        heading(activity.getString(R.string.version, version, installed.longVersionCode))
-        action(activity.getString(R.string.update_search), ::search)
-    }
-
-    private fun search() {
+    fun search() {
         val waiting = show { text(activity.getString(R.string.update_searching)) }
         check { answer ->
             if (!waiting.isShowing) return@check

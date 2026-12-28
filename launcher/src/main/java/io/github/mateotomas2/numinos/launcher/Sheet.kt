@@ -55,6 +55,16 @@ class Sheet(context: Context, title: String) : Dialog(context, R.style.Launcher_
         run()
     }
 
+    /** A setting, with what it is [now]. */
+    fun value(name: String, now: String, onTap: () -> Unit) = add<View>(R.layout.sheet_value).run {
+        findViewById<TextView>(R.id.label).text = name
+        findViewById<TextView>(R.id.value).text = now
+        setOnClickListener {
+            dismiss()
+            onTap()
+        }
+    }
+
     /** Something to choose. [mark] it when it is chosen. */
     fun choice(name: String, isChosen: Boolean, onTap: (View) -> Unit) = row(name).also { row ->
         mark(row, isChosen)

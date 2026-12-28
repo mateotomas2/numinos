@@ -20,6 +20,7 @@ import android.text.format.DateFormat
 import android.transition.ChangeBounds
 import android.transition.TransitionManager
 import android.view.DragEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.AbsListView
@@ -59,6 +60,8 @@ class HomeActivity : Activity() {
     private lateinit var categoryBar: HorizontalScrollView
     private lateinit var categoryTabs: LinearLayout
     private lateinit var update: View
+    private lateinit var phrase: TextView
+    private lateinit var wallpaper: WallpaperView
     private lateinit var workPaused: View
     private lateinit var nothingFound: View
     private lateinit var listArea: View
@@ -82,6 +85,9 @@ class HomeActivity : Activity() {
     private val videoMenu by lazy { VideoMenu(this, allow = ::allowVideo) }
     private val noteMenu by lazy { NoteMenu(this, actions) }
     private val updater by lazy { Updater(this, actions, ::showUpdate) }
+    private val settingsMenu by lazy {
+        SettingsMenu(this, actions, settings, updater, onShown = ::showWhatWasChosen, onCount = ::showRecent, onLook = ::showLook, onLetters = ::changeLetters)
+    }
     private val changes by lazy { AppChanges(this, ::refreshApps) }
     private var closeSearchOnStop = false
     private var refreshes = 0
@@ -123,7 +129,7 @@ class HomeActivity : Activity() {
             if (apps.all.isEmpty()) openSearch() // They are still loading.
             apps.all.isNotEmpty()
         }
-        browser.onShown = { content.alpha = 1 - it }
+        browser.onShown = { cover(content, it) }
         browser.onChosen = { app -> if (!open(app)) browser.close() }
         browser.onSearch = { from ->
             if (from != null) onWorkTab = from.isWork
@@ -144,7 +150,7 @@ class HomeActivity : Activity() {
             }
             true
         }
-        things.onShown = { content.alpha = 1 - it }
+        things.onShown = { cover(content, it) }
         browser.onEntered = { prefs.edit().putBoolean("steps_used", true).apply() }
         browser.onEnd = { end, millis -> log(stepsLog, end, millis) }
         menu.onEnd = { end, millis -> log(pinnedLog, end, millis) }
@@ -157,9 +163,12 @@ class HomeActivity : Activity() {
         usageToday.setOnClickListener { if (today == null) offerUsage() else showWeek() }
         clock.setOnClickListener { openAlarms() }
         findViewById<View>(R.id.open_chat).setOnClickListener { startActivity(Intent(this, ChatActivity::class.java)) }
+        phrase = findViewById(R.id.phrase)
+        phrase.setOnClickListener { settingsMenu.showPhrases() }
+        wallpaper = findViewById(R.id.wallpaper)
         update = findViewById(R.id.update)
         update.setOnClickListener { updater.offered?.let(updater::show) }
-        findViewById<View>(R.id.open_settings).setOnClickListener { showSettings() }
+        findViewById<View>(R.id.open_settings).setOnClickListener { settingsMenu.show() }
         val datePattern = DateFormat.getBestDateTimePattern(resources.configuration.locales[0], "EEEEdMMMM")
         findViewById<TextClock>(R.id.date).run {
             format12Hour = datePattern
@@ -209,13 +218,23 @@ class HomeActivity : Activity() {
                 if (state == AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL) hideKeyboard()
             }
         })
-        if (savedInstanceState?.getBoolean("settings") == true) home.post(::showSettings)
+        if (savedInstanceState?.getBoolean("settings") == true) home.post { settingsMenu.showLetters() }
     }
 
     /** The [content] gives way to the carousel. */
     private fun connect(layout: GestureLayout, carousel: AppCarousel, content: View) {
         layout.carousel = carousel
-        carousel.onShown = { content.alpha = 1 - it }
+        carousel.onShown = { cover(content, it) }
+    }
+
+    private fun cover(content: View, shown: Float) {
+        content.alpha = 1 - shown
+        wallpaper.menu = shown
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        wallpaper.touch(event)
+        return super.dispatchTouchEvent(event)
     }
 
     /** The carousel takes what the list shows. */
@@ -294,6 +313,7 @@ class HomeActivity : Activity() {
         changes.start()
         refreshApps()
         showUpdate()
+        showLook()
         updater.refresh()
     }
 
@@ -321,6 +341,7 @@ class HomeActivity : Activity() {
         results.close(animate = false)
         showRecent() // With the app just opened, so little moves on the way back.
         scroll.scrollTo(0, 0)
+        wallpaper.stop()
         unregisterReceiver(profileChanges)
         changes.stop()
         if (closeSearchOnStop) closeSearch()
@@ -341,6 +362,7 @@ class HomeActivity : Activity() {
 
     private fun openSearch(toType: Boolean = true) {
         home.visibility = View.GONE
+        wallpaper.visibility = View.GONE // The list is easier to read on plain paper.
         search.visibility = View.VISIBLE
         showResults()
         if (!toType) return
@@ -356,6 +378,7 @@ class HomeActivity : Activity() {
         field.text.clear()
         search.visibility = View.GONE
         home.visibility = View.VISIBLE
+        wallpaper.start()
     }
 
     private fun hideKeyboard() {
@@ -487,15 +510,18 @@ class HomeActivity : Activity() {
         return if (settings.shown == HomeSettings.Shown.MOST_USED_LAST) most.reversed() else most
     }
 
-    private fun showSettings() = actions.show(getString(R.string.settings)) {
-        settings.fill(this, onCount = ::showRecent, onLetters = ::changeLetters, onShown = {
-            when {
-                !settings.shown.isByUse || averages != null -> showRecent()
-                usage.isAllowed -> refreshApps()
-                else -> offerUsage()
-            }
-        })
-        updater.fill(this)
+    private fun showWhatWasChosen() = when {
+        !settings.shown.isByUse || averages != null -> showRecent()
+        usage.isAllowed -> refreshApps()
+        else -> offerUsage()
+    }
+
+    /** The phrase and the background. */
+    private fun showLook() {
+        phrase.text = settings.phrase
+        phrase.textSize = settings.phraseSize.toFloat()
+        phrase.visibility = visibleIf(settings.phrase != null)
+        if (search.visibility != View.VISIBLE) wallpaper.start()
     }
 
     /** The settings stay open, to try another size. */
@@ -547,6 +573,7 @@ class HomeActivity : Activity() {
 
     private fun showUsageToday() {
         val total = today?.inAll(apps.all)
+        wallpaper.screenTime = ((total ?: 0).toFloat() / MUCH_USE).coerceAtMost(1f)
         usageToday.text = if (total == null) getString(R.string.see_usage) else getString(R.string.usage_today, duration(total))
         usageToday.visibility = visibleIf(if (total == null) !prefs.getBoolean("usage_refused", false) else total >= 60_000)
     }
@@ -646,6 +673,7 @@ class HomeActivity : Activity() {
         const val TOO_SOON = 5_000L // To have wanted that app.
         const val WORTH_SHOWING = 60_000L
         const val LONG_USE = 60 * 60_000L // A day's use that fades the name completely...
+        const val MUCH_USE = 4 * 3_600_000L // Of all the apps, in a day.
         const val FADE = 0.6f // ...which still leaves it readable.
     }
 }
