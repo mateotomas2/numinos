@@ -145,6 +145,44 @@
     <string name="move_after">Move after</string>
     <string name="books_choose">Choose which to see…</string>
     <string name="book_hide">Remove from here</string>
+    <string name="share_sections">The model can also see and change these if you turn them on. The text of your notes goes to it when it reads them.</string>
+    <string name="tool_section_off">%1$s: not shared</string>
+    <string name="tool_notes_looking">Looking at your notes…</string>
+    <string name="tool_notes_changing">Changing your notes…</string>
+    <string name="tool_notes_looked">Looked at your notes</string>
+    <string name="tool_notes_searched">Searched your notes for “%1$s”</string>
+    <string name="tool_note_read">Read “%1$s”</string>
+    <string name="tool_note_added">New note: “%1$s”</string>
+    <string name="tool_note_edited">Changed “%1$s”</string>
+    <string name="tool_note_appended">Added to “%1$s”</string>
+    <string name="tool_notes_deleted">Moved notes to the trash</string>
+    <string name="tool_notes_ordered">Ordered your notes</string>
+    <string name="notes_changed">Notes changed</string>
+    <string name="tool_books_looking">Looking at your books…</string>
+    <string name="tool_books_changing">Changing your books…</string>
+    <string name="tool_books_looked">Looked at your books</string>
+    <string name="tool_books_shown">Added books to those you see</string>
+    <string name="tool_books_hidden">Took books out of those you see</string>
+    <string name="tool_books_ordered">Ordered your books</string>
+    <string name="books_changed">Books changed</string>
+    <string name="tool_videos_looking">Looking at your videos…</string>
+    <string name="tool_videos_changing">Changing your videos…</string>
+    <string name="tool_videos_looked">Looked at your videos</string>
+    <string name="tool_videos_added">Saved videos</string>
+    <string name="tool_videos_changed">Changed videos</string>
+    <string name="tool_videos_removed">Removed videos</string>
+    <string name="tool_videos_ordered">Ordered your videos</string>
+    <string name="videos_changed">Videos changed</string>
+    <string name="home_look">Phrase and background</string>
+    <string name="tool_home_looking">Looking at your home screen…</string>
+    <string name="tool_home_changing">Changing your home screen…</string>
+    <string name="tool_home_looked">Looked at your phrase and background</string>
+    <string name="tool_home_phrases">Changed the phrase on the home screen</string>
+    <string name="tool_home_made">New background: “%1$s”</string>
+    <string name="tool_home_chosen">Background: %1$s</string>
+    <string name="tool_home_removed">Deleted the background “%1$s”</string>
+    <string name="home_changed">Home screen changed</string>
+    <string name="undone_partly">Undone, except what you changed later</string>
     <string name="done">Done</string>
     <string name="all_videos">All</string>
     <string name="mark_seen">Mark as watched</string>
@@ -195,12 +233,13 @@
     <string name="use_code">Connect</string>
     <string name="connecting">Connecting…</string>
     <string name="disconnect">Disconnect</string>
-    <string name="organize_about">Chat with any model, make images and videos and ask it to sort your apps. What you write and attach goes to OpenRouter and the model you choose. The names of your apps, only when you ask about them.</string>
+    <string name="organize_about">Chat with any model, make images and videos and ask it to sort your apps. What you write and attach goes to OpenRouter and the model you choose. The names of your apps, only when you ask about them. Your notes, books and videos, only if you turn it on.</string>
     <string name="chat_welcome">What can I help you with?</string>
     <string-array name="chat_suggestions">
         <item>Organize all my apps</item>
         <item>Which apps don\'t I use?</item>
         <item>Which apps have no category?</item>
+        <item>Make a background of a calm sea</item>
     </string-array>
     <string name="message_hint">Write a message</string>
     <string name="send">Send</string>

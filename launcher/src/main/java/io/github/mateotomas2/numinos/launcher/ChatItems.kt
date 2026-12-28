@@ -18,7 +18,9 @@ sealed interface ChatItem {
     /** Photos or a video that a model made. */
     data class Made(val media: List<String>) : ChatItem
     data class Making(val kind: Model.Kind) : ChatItem
-    data class Changed(val count: Int, val wasUndone: Boolean, val isLast: Boolean) : ChatItem
+
+    /** [apps] is how many changed, 0 if only the order of their categories did, or null if nothing about them. */
+    data class Changed(val apps: Int?, val sections: List<Section>, val wasUndone: Boolean, val isPartly: Boolean, val isLast: Boolean) : ChatItem
     data object Waiting : ChatItem
 }
 
@@ -67,7 +69,9 @@ fun chatItems(messages: List<JSONObject>, partial: JSONObject?, making: Model.Ki
         }
         val local = message.optJSONObject(LOCAL)
         if (local?.has("changed") == true) {
-            add(ChatItem.Changed(local.getInt("changed"), local.optBoolean("undone"), i == lastChange))
+            val sections = local.optJSONArray("changed_sections")?.let { keys -> Section.entries.filter { it.key in List(keys.length(), keys::getString) } }.orEmpty()
+            val apps = local.getInt("changed").takeIf { local.optBoolean("changed_apps", true) } // Older chats only have apps.
+            add(ChatItem.Changed(apps, sections, local.optBoolean("undone"), local.optBoolean("undone_partly"), i == lastChange))
         }
     }
     val before = size

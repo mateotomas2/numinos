@@ -50,6 +50,9 @@ class Notes(context: Context) {
         AtomicFile(fileOf(note.id)).openRead().bufferedReader().useLines { lines -> lines.take(30).joinToString("\n") { it.take(500) } }
     }.getOrDefault("")
 
+    /** The Markdown of all of them by id, in your order. */
+    fun texts() = all.associate { it.id to textOf(it.id) }
+
     /** Returns its id, a new one if it had none. */
     @Throws(IOException::class)
     fun save(id: String?, markdown: String): String {

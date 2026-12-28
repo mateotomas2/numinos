@@ -93,6 +93,9 @@ float noise(float2 p) {
 float fbm(float2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 17.0; a *= 0.5; } return v; }
 """
 
+        /** What the compiler counts before the first line of the code. */
+        val LINES_BEFORE = SHARED.count { it == '\n' }
+
         /** For the AI, which has to know the same. */
         const val GUIDE = """
 The code is AGSL (Android's shading language, like GLSL). Write helper functions if needed and `half4 main(float2 p)`, where p is the pixel, from (0,0) at the top left to size. Return an opaque color (alpha 1).

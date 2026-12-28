@@ -84,6 +84,9 @@ class Videos(context: Context) {
         Thumbnails.forget(context, key)
     }
 
+    /** For several changes at once. */
+    fun edit(how: (List<Video>) -> List<Video>) = save(how(all))
+
     /** Returns its name, which is that of the one you had if only the capitals change. */
     fun addCategory(name: String): String {
         val names = categories
@@ -105,6 +108,9 @@ class Videos(context: Context) {
         saveCategories(categories - name)
         save(all.map { if (it.category == name) it.copy(category = null) else it })
     }
+
+    /** Be careful with those that have videos. */
+    fun setCategories(names: List<String>) = saveCategories(names)
 
     /** Up is a [by] of -1, and down 1. */
     fun move(name: String, by: Int) {

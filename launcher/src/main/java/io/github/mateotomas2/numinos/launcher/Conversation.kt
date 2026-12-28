@@ -25,7 +25,7 @@ import kotlin.concurrent.thread
 class Conversation(private val shared: ChatViewModel, val id: String) {
 
     private val app = shared.getApplication<Application>()
-    private val tools = CategoryTools(app, id)
+    private val tools = ChatTools(app, id)
     private val usage = Usage(app)
     private var model = Model.DEFAULT
     private var effort: String? = null
@@ -80,10 +80,14 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
     }
 
     fun undo() {
-        Organizer.of(app).undo()
+        val isWhole = tools.undo.undo()
         shared.changedBy = null
         val last = messages.indexOfLast { it.optJSONObject(LOCAL)?.has("changed") == true }
-        if (last >= 0) messages[last] = messages[last].withLocal("undone", true)
+        if (last >= 0) messages[last] = messages[last].withLocal("undone", true).withLocal("undone_partly", !isWhole)
+        // Those of that turn, so that the model knows it too.
+        for (i in last downTo messages.take(last + 1).indexOfLast { it.text("role") == "user" } + 1) {
+            if (messages[i].optJSONObject(LOCAL)?.has("isChange") == true) messages[i] = messages[i].withLocal("undone", true)
+        }
         save()
     }
 
@@ -125,12 +129,15 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
                 for (call in calls) {
                     val name = call.getJSONObject("function").text("name")
                     // Read only now, as it covers a whole year.
-                    if (name == CategoryTools.USAGE && tools.sharesUsage) tools.habits = withContext(Dispatchers.IO) { usage.habits() }
+                    if (name == CategoryTools.USAGE && tools.apps.sharesUsage) tools.apps.habits = withContext(Dispatchers.IO) { usage.habits() }
+                    tools.shared = shared.sections // You may have turned one off since it was asked.
                     val outcome = tools.run(call)
                     val shown = JSONObject().put("title", outcome.title).put("lines", JSONArray(outcome.lines)).put("failed", outcome.failed)
+                        .put("tool", name)
                     if (outcome.cards.isNotEmpty()) {
                         shown.put("cards", JSONArray(outcome.cards.map { JSONObject().put("key", it.key).put("name", it.name).put("note", it.note) }))
                     }
+                    if (!outcome.failed && tools.changes(name)) shown.put("isChange", true)
                     when (name) {
                         CategoryTools.LIST -> shown.put("isList", true)
                         CategoryTools.USAGE -> if (!outcome.failed) shown.put("isUsage", true)
@@ -144,17 +151,19 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
             }
         } finally {
             if (tools.hasChanged) {
-                messages[messages.lastIndex] = messages.last().withLocal("changed", tools.changed.size)
-                shared.changedBy = Organizer.of(app).changedBy
+                messages[messages.lastIndex] = messages.last().withLocal("changed", tools.apps.changed.size)
+                    .withLocal("changed_sections", JSONArray(tools.changed.map { it.key })).withLocal("changed_apps", tools.apps.hasChanged)
+                shared.changedBy = tools.undo.changedBy
                 save()
             }
         }
     }
 
     private suspend fun ask(): JSONObject {
-        tools.apps = shared.appsToShare()
-        tools.sharesUsage = shared.sharesUsage && usage.isAllowed
-        val list = tools.list() // As it is now, and only read on this thread.
+        tools.apps.apps = shared.appsToShare()
+        tools.apps.sharesUsage = shared.sharesUsage && usage.isAllowed
+        tools.shared = shared.sections
+        val list = tools.apps.list() // As it is now, and only read on this thread.
         val reply = ReplyBuilder(model.id).also { arriving = it }
         partial = reply.snapshot()
         try {
@@ -280,7 +289,7 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
 
     private fun request(messages: List<JSONObject>, list: String): JSONObject {
         val language = app.resources.configuration.locales[0].getDisplayLanguage(Locale.ENGLISH)
-        val system = JSONObject().put("role", "system").put("content", CategoryTools.instructions(language, model.canUseTools))
+        val system = JSONObject().put("role", "system").put("content", tools.instructions(language, model.canUseTools))
         var room = ChatViewModel.MAX_BYTES // The newest photos and videos matter most.
         val history = messages.asReversed().mapNotNull { message ->
             val fitting = message.media.map(::media).filter { file ->
@@ -292,7 +301,7 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
         }.asReversed()
         val request = newRequest().put("stream", true).put("messages", JSONArray(listOf(system) + history))
         if (model.canUseTools) {
-            request.put("tools", CategoryTools.DEFINITIONS)
+            request.put("tools", tools.definitions())
             request.getJSONObject("provider").put("require_parameters", true)
         }
         if (model.efforts.isNotEmpty()) effort?.let { request.put("reasoning", JSONObject().put("effort", it)) }
@@ -309,12 +318,23 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
             copy.remove("reasoning_details")
         }
         if (local.has("isList")) copy.put("content", list) // Without apps you stopped sharing.
-        if (local.has("isUsage")) copy.put("content", tools.stillShared(copy.text("content")))
+        if (local.has("isUsage")) copy.put("content", tools.apps.stillShared(copy.text("content")))
+        if (local.has("isChange") && local.has("undone")) copy.put("content", copy.text("content") + "\n[The person undid this afterwards.]")
+        hideUnshared(copy, local)
         if (!model.canUseTools) {
             copy.remove("tool_calls")
             if (copy.text("role") == "tool" || (copy.text("content").isEmpty() && message.media.isEmpty() && !local.has("prompt"))) return null
         }
         return withMedia(copy, local, message.media.size, fitting)
+    }
+
+    /** Takes away what earlier calls and their answers have of the sections that you no longer share. */
+    private fun hideUnshared(copy: JSONObject, local: JSONObject) {
+        if (local.has("tool") && tools.isHidden(local.text("tool"))) copy.put("content", "The person doesn't share this now.")
+        for (call in copy.optJSONArray("tool_calls")?.objects().orEmpty()) {
+            val function = call.getJSONObject("function")
+            if (tools.isHidden(function.text("name"))) function.put("arguments", "{}")
+        }
     }
 
     private fun withMedia(copy: JSONObject, local: JSONObject, count: Int, fitting: List<Media>): JSONObject {

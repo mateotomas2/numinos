@@ -73,6 +73,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -82,6 +83,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -250,6 +252,9 @@ private fun Conversation(chat: ChatViewModel, onShowActions: (App) -> Unit, modi
     val list = key(chat.chatId) { rememberLazyListState() }
     // Upside down, so the newest text stays in view while it grows, unless you scroll up to read.
     LaunchedEffect(chat.messages.count { it.text("role") == "user" }) { list.scrollToItem(0) }
+    // Otherwise it stays with the item it had at the bottom, and the new ones are left below.
+    val count = items.size
+    SideEffect { if (count > 0 && Snapshot.withoutReadObservation { !list.canScrollBackward }) list.requestScrollToItem(0) }
     LazyColumn(
         modifier.fillMaxWidth(),
         list,
@@ -337,7 +342,7 @@ private fun Item(item: ChatItem, chat: ChatViewModel, onShowActions: (App) -> Un
                 "clear_categories" -> R.string.tool_clear_running
                 "order_categories" -> R.string.tool_order_running
                 CategoryTools.SHOW -> R.string.tool_show_running
-                else -> R.string.tool_other_running
+                else -> Section.of(item.tool)?.running(item.tool) ?: R.string.tool_other_running
             },
         ),
         details = item.lines,
@@ -345,9 +350,12 @@ private fun Item(item: ChatItem, chat: ChatViewModel, onShowActions: (App) -> Un
         icon = if (item.failed) R.drawable.ic_failed else R.drawable.ic_check,
     )
     is ChatItem.Changed -> Row(verticalAlignment = Alignment.CenterVertically) {
-        Quiet(if (item.count == 0) stringResource(R.string.order_changed) else pluralStringResource(R.plurals.changed, item.count, item.count))
+        val apps = item.apps?.let { if (it == 0) stringResource(R.string.order_changed) else pluralStringResource(R.plurals.changed, it, it) }
+        val undone = if (item.wasUndone) stringResource(if (item.isPartly) R.string.undone_partly else R.string.undone) else null
+        val parts = listOfNotNull(apps) + item.sections.map { stringResource(it.changed) } + listOfNotNull(undone)
+        Quiet(parts.joinToString(" · "), Modifier.weight(1f, fill = false))
         when {
-            item.wasUndone -> Quiet(" · " + stringResource(R.string.undone))
+            item.wasUndone -> {}
             item.isLast && chat.canUndo && !chat.isWorking ->
                 TextButton(chat::undo) { Text(stringResource(R.string.undo), style = MaterialTheme.typography.bodyMedium) }
         }

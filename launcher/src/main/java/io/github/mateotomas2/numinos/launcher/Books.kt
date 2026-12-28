@@ -18,7 +18,7 @@ data class Book(val path: String, val title: String, val author: String, val inM
 
 /** The books that NuminOS knows, which of them you want to see, and where you left each one. */
 class Books(context: Context) {
-    private val prefs = context.getSharedPreferences("books", Context.MODE_PRIVATE) // Only the home screen uses these...
+    private val prefs = context.getSharedPreferences("books", Context.MODE_PRIVATE) // Only the home screen and the chat, which share a process, use these...
     private val readerPrefs = context.getSharedPreferences("reader", Context.MODE_PRIVATE) // ...and only the reader these.
     private val places = File(context.filesDir, "places")
 

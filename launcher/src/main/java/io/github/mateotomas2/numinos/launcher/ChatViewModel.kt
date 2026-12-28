@@ -29,7 +29,7 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
 
     private val prefs = app.getSharedPreferences("launcher", Application.MODE_PRIVATE)
     val secret = SecretStore(prefs)
-    private val organizer = Organizer.of(app)
+    private val undo = ToolUndo(app)
     val store = ChatStore(File(app.filesDir, "chats"))
     private val draftFolder = File(app.cacheDir, "drafts")
     private val catalogFile = File(app.cacheDir, "models_2.json")
@@ -54,7 +54,7 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
     val error get() = connectionError ?: current.error
 
     /** What can be undone is only the last change, whichever chat made it. */
-    var changedBy by mutableStateOf(organizer.changedBy)
+    var changedBy by mutableStateOf(undo.changedBy)
     val canUndo get() = changedBy == chatId
 
     fun isWorking(id: String) = open[id]?.isWorking == true
@@ -94,6 +94,10 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
     var includeWork by mutableStateOf(prefs.getBoolean("ai_work", false))
         private set
     var sharesUsage by mutableStateOf(prefs.getBoolean("ai_usage", false))
+        private set
+
+    /** What the model may also see and change. */
+    var sections by mutableStateOf(Section.entries.filter { !it.isPrivate || prefs.getBoolean(SHARED + it.key, false) }.toSet())
         private set
     var excluded by mutableStateOf(prefs.getStringSet("ai_excluded", null).orEmpty())
         private set
@@ -152,7 +156,7 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
 
     fun refreshApps() {
         viewModelScope.launch { apps = withContext(Dispatchers.IO) { loadApps(getApplication()) } }
-        changedBy = organizer.changedBy
+        changedBy = undo.changedBy // You may have changed the same things yourself.
     }
 
     // Moving between chats
@@ -199,6 +203,7 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
         open -= id
         unseen = unseen - id
         store.delete(id)
+        undo.forget(id)
         refreshChats()
     }
 
@@ -306,6 +311,11 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
         prefs.edit { putBoolean("ai_usage", on) }
     }
 
+    fun share(section: Section, on: Boolean) {
+        sections = if (on) sections + section else sections - section
+        prefs.edit { putBoolean(SHARED + section.key, on) }
+    }
+
     fun share(app: App, on: Boolean) {
         excluded = if (on) excluded - app.key else excluded + app.key
         prefs.edit { putStringSet("ai_excluded", excluded) }
@@ -406,6 +416,7 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
     companion object {
         /** For all the photos and videos in one request. */
         const val MAX_BYTES = 20_000_000L
+        private const val SHARED = "ai_shares_"
         private const val OPTION = "ai_option_"
     }
 }

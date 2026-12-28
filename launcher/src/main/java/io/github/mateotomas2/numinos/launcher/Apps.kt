@@ -131,5 +131,5 @@ private fun LauncherApps.isClone(user: UserHandle) = Build.VERSION.SDK_INT >= 35
     runCatching { getLauncherUserInfo(user)?.userType }.getOrNull() == UserManager.USER_TYPE_PROFILE_CLONE
 
 /** Lower case and without accents, so "camara" finds "Cámara". */
-private fun String.searchable() =
+fun String.searchable() =
     Normalizer.normalize(this, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase()
