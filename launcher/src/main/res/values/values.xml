@@ -26,7 +26,7 @@
     <string name="per_day">%1$s a day</string>
     <string name="work_not_measured">Android doesn\'t measure work apps, so the most used leave them out.</string>
     <string name="gestures">Gestures</string>
-    <string name="gestures_about">Drag down: categories, and further down the search.\nDrag left: your pinned apps.\n\nWithout lifting, up and down choose. Left enters the category and, after stopping on an app, shows what you can do with it. Right goes back. Lift to open.</string>
+    <string name="gestures_about">Drag down: categories, and further down the search.\nDrag left: your pinned apps.\nDrag up: your books.\n\nWithout lifting, up and down choose. Left enters the category and, after stopping on an app, shows what you can do with it. Right goes back. Lift to open.</string>
     <string name="daily_limit">Daily limit…</string>
     <string name="limits">Daily limits</string>
     <string name="limit_of">%1$s, per day</string>
@@ -36,6 +36,28 @@
     <string name="no_limit_today">No limit today</string>
     <string name="limit_reached">You have reached today\'s %1$s</string>
     <string name="time_of_limit">%1$s of %2$s</string>
+    <string name="books">Books</string>
+    <string name="book">Book</string>
+    <string name="configure">Configure…</string>
+    <string name="remove_from_menu">Remove from the quick menu</string>
+    <string name="books_none">No books yet. Look for those on your phone or add a file.</string>
+    <string name="books_about">Drag up on the home screen to open the ones you tick.</string>
+    <string name="books_search">Look for books on the phone</string>
+    <string name="books_searching">Looking for books…</string>
+    <string name="books_add">Add a file…</string>
+    <string name="books_in_menu">In the quick menu</string>
+    <string name="books_access">To find your books, NuminOS needs Android to let it see the files on your phone. It only looks for books in EPUB format, and nothing leaves your phone.</string>
+    <string name="book_locked">This book is copy-protected and can\'t be opened here</string>
+    <string name="book_unreadable">This book could not be opened</string>
+    <string name="reader_menu">Contents and letter size</string>
+    <string name="contents">Contents</string>
+    <string name="letter_size">Letter size</string>
+    <string name="page_of">%1$d / %2$d</string>
+    <string name="percent">%1$d %%</string>
+    <plurals name="books_locked">
+        <item quantity="one">%1$d book is copy-protected and can\'t be opened here.</item>
+        <item quantity="other">%1$d books are copy-protected and can\'t be opened here.</item>
+    </plurals>
     <string name="close">Close</string>
     <string name="nothing_pinned">Nothing pinned yet.\nTo pin an app, hold it\nin the search.</string>
     <string name="search">Search…</string>

@@ -35,8 +35,9 @@ import android.widget.Toast
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.concurrent.thread
+import kotlin.math.roundToInt
 
-/** The home screen: a clock and the latest apps. Drag down for the categories and their apps or, further, the search, and left for the pinned apps. */
+/** The home screen: a clock and the latest apps. Drag down for the categories and their apps or, further, the search, left for the pinned apps, and up for the books. */
 class HomeActivity : Activity() {
 
     private val prefs by lazy { getSharedPreferences("launcher", MODE_PRIVATE) }
@@ -49,6 +50,7 @@ class HomeActivity : Activity() {
     private lateinit var recent: LinearLayout
     private lateinit var menu: AppCarousel
     private lateinit var browser: AppCarousel
+    private lateinit var things: AppCarousel
     private lateinit var hint: View
     private lateinit var usageToday: TextView
     private lateinit var search: GestureLayout
@@ -75,6 +77,8 @@ class HomeActivity : Activity() {
         AppActions(this, open = { open(it) }, onOrganized = { showRecent(); showPinned(); showResults(keepPosition = true) }, onMissing = ::refreshApps)
     }
     private val limits by lazy { Limits(this) }
+    private val books by lazy { Books(this) }
+    private val bookSettings by lazy { BookSettings(this, actions) }
     private val changes by lazy { AppChanges(this, ::refreshApps) }
     private var closeSearchOnStop = false
     private var refreshes = 0
@@ -123,6 +127,15 @@ class HomeActivity : Activity() {
             openSearch(toType = from == null)
         }
         for (carousel in listOf(menu, browser)) carousel.actionsOf = actions::of
+        things = findViewById(R.id.things)
+        home.things = things
+        home.canSwipeUp = { !scroll.canScrollVertically(1) }
+        things.onSearch = null
+        things.onOpening = {
+            things.groups = listOf(AppCarousel.Group(getString(R.string.books), null, false, bookItems()))
+            true
+        }
+        things.onShown = { content.alpha = 1 - it }
         browser.onEntered = { prefs.edit().putBoolean("steps_used", true).apply() }
         browser.onEnd = { end, millis -> log(stepsLog, end, millis) }
         menu.onEnd = { end, millis -> log(pinnedLog, end, millis) }
@@ -201,6 +214,21 @@ class HomeActivity : Activity() {
         return true
     }
 
+    /** The books of the quick menu and, last, where to choose them. */
+    private fun bookItems() = books.inMenu.map { book ->
+        val read = books.progress(book.path)?.let { getString(R.string.percent, (it * 100).roundToInt()) }
+        val actions = listOf(
+            Action(getString(R.string.open)) { ReaderActivity.open(this, book) },
+            Action(getString(R.string.remove_from_menu)) { books.setInMenu(book.path, false) },
+        )
+        AppCarousel.Item(null, book.title, null, read, 1f, actions)
+    } + getString(R.string.configure).let { name ->
+        AppCarousel.Item(null, name, null, null, 1f, listOf(Action(name) {
+            things.close()
+            bookSettings.show()
+        }))
+    }
+
     private fun itemOf(app: App) = AppCarousel.Item(app, app.label, null, timeOf(app), strengthOf(app))
 
     /** A list to look through: every app of a profile, one of its categories or the [OTHERS]. */
@@ -266,13 +294,19 @@ class HomeActivity : Activity() {
     /** Until now the carousel stayed, or the clock would flash before the app appears. */
     override fun onResume() {
         super.onResume()
+        bookSettings.onResume()
+        things.close(animate = false)
         menu.close(animate = false)
         browser.close(animate = false)
         results.close(animate = false)
     }
 
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) = bookSettings.onResult(requestCode, data)
+
     override fun onStop() {
         super.onStop()
+        things.close(animate = false)
         menu.close(animate = false)
         browser.close(animate = false)
         results.close(animate = false)

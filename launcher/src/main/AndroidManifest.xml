@@ -19,6 +19,14 @@
     <!-- Tells you when an app reaches the limit you set. Asked with the first limit. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Finds the books on the phone. Asked with the first search, and adding a single file needs neither. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+
     <!-- Lets the launcher see every app that has an icon. -->
     <queries>
         <intent>
@@ -32,6 +40,7 @@
         android:enableOnBackInvokedCallback="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
         android:theme="@style/Launcher">
 
@@ -75,6 +84,16 @@
             android:launchMode="singleTask"
             android:taskAffinity=".chat"
             android:windowSoftInputMode="stateHidden|adjustResize" />
+
+        <!-- Also a task of its own, and a process, so that the home screen survives if the pages take too much memory. When the phone turns it opens again, on the same page. -->
+        <activity
+            android:name=".ReaderActivity"
+            android:configChanges="keyboardHidden"
+            android:exported="false"
+            android:label="@string/books"
+            android:launchMode="singleTask"
+            android:process=":reader"
+            android:taskAffinity=".reader" />
 
         <receiver
             android:name=".LimitWatch"

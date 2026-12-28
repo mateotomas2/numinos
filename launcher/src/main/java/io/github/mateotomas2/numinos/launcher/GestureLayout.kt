@@ -7,11 +7,14 @@ import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import kotlin.math.abs
 
-/** Notices drags anywhere on it, even those that start on something you can tap: one left that [carousel] follows, or one down that [browser] follows. */
+/** Notices drags anywhere on it, even those that start on something you can tap: one left that [carousel] follows, one down that [browser] follows or one up that [things] follows. */
 class GestureLayout(context: Context, attrs: AttributeSet?) : FrameLayout(context, attrs) {
 
     /** Asked when a touch starts. While the content is scrolled, dragging down only scrolls it back. */
     var canSwipeDown: () -> Boolean = { true }
+
+    /** The same for dragging up, which first scrolls to the end. */
+    var canSwipeUp: () -> Boolean = { true }
 
     /** Asked with the height where a touch starts. */
     var canDragLeft: (Float) -> Boolean = { true }
@@ -21,12 +24,16 @@ class GestureLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
     /** Without one, dragging down does nothing. */
     var browser: AppCarousel? = null
 
-    private enum class Drag { NONE, DOWN, LEFT }
+    /** Without one, dragging up does nothing. */
+    var things: AppCarousel? = null
+
+    private enum class Drag { NONE, DOWN, UP, LEFT }
 
     private val distance = ViewConfiguration.get(context).scaledTouchSlop * 3
     private var startX = 0f
     private var startY = 0f
     private var allowsDown = false
+    private var allowsUp = false
     private var allowsLeft = false
     private var drag = Drag.NONE
 
@@ -47,6 +54,7 @@ class GestureLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                 startX = event.x
                 startY = event.y
                 allowsDown = browser != null && canSwipeDown()
+                allowsUp = things != null && canSwipeUp()
                 allowsLeft = canDragLeft(event.y)
                 drag = Drag.NONE
             }
@@ -58,11 +66,15 @@ class GestureLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                 } else if (allowsDown && down > distance && down > abs(left)) {
                     drag = Drag.DOWN
                     browser?.start(event)
+                } else if (allowsUp && -down > distance && -down > abs(left)) {
+                    drag = Drag.UP
+                    things?.start(event)
                 }
             }
         }
         if (drag == Drag.LEFT) carousel.follow(event, startX)
         if (drag == Drag.DOWN) browser?.follow(event, startX)
+        if (drag == Drag.UP) things?.follow(event, startX)
         return drag != Drag.NONE
     }
 }

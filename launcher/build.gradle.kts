@@ -17,8 +17,12 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("VERSION_CODE")?.toInt() ?: 1
-        versionName = "0.16.0"
+        versionName = "0.17.0"
         versionNameSuffix = System.getenv("VERSION_SUFFIX")
+    }
+
+    compileOptions {
+        isCoreLibraryDesugaringEnabled = true // The reader asks for it.
     }
 
     signingConfigs {
@@ -36,13 +40,13 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
         }
     }
 }
 
-// Only the chat uses these. The home screen is built with plain views, so it stays quick to start.
+// Only the chat and the reader use these. The home screen is built with plain views, so it stays quick to start.
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.material3:material3")
@@ -52,4 +56,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation("androidx.media3:media3-transformer:1.11.2") // Makes videos small enough to send.
     implementation("androidx.media3:media3-effect:1.11.2")
+
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    implementation("androidx.fragment:fragment:1.9.0")
+    implementation("org.readium.kotlin-toolkit:readium-shared:3.4.0")
+    implementation("org.readium.kotlin-toolkit:readium-streamer:3.4.0")
+    implementation("org.readium.kotlin-toolkit:readium-navigator:3.4.0")
 }

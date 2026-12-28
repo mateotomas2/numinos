@@ -149,6 +149,11 @@
             android:id="@+id/browser"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
+
+        <io.github.mateotomas2.numinos.launcher.AppCarousel
+            android:id="@+id/things"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
     </io.github.mateotomas2.numinos.launcher.GestureLayout>
 
     <io.github.mateotomas2.numinos.launcher.GestureLayout

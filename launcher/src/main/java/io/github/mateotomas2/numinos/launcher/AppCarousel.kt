@@ -27,8 +27,11 @@ import kotlin.math.sign
  */
 class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs) {
 
-    /** A row: an [app] or, without one, a group or an action. [category] is only set on the first app of each. [strength] is how visible the name is, up to 1. */
-    class Item(val app: App?, val name: String, val category: String?, val time: String?, val strength: Float)
+    /**
+     * A row: an [app] or, without one, a group, an action or another thing with its own [actions], the first of which opens it.
+     * [category] is only set on the first app of each. [strength] is how visible the name is, up to 1.
+     */
+    class Item(val app: App?, val name: String, val category: String?, val time: String?, val strength: Float, val actions: List<Action> = emptyList())
 
     /** Apps that show together. */
     class Group(val name: String, val category: String?, val isWork: Boolean, val items: List<Item>)
@@ -76,8 +79,8 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
     /** The app to open. */
     var onChosen: (App) -> Unit = {}
 
-    /** To search: in a group, to look through its list, or in all of them, to type. */
-    var onSearch: (Group?) -> Unit = {}
+    /** To search: in a group, to look through its list, or in all of them, to type. Without it, what would search only closes. */
+    var onSearch: ((Group?) -> Unit)? = {}
 
     /** Told once per touch that opened it, with how long the finger was down. */
     var onEnd: (End, Long) -> Unit = { _, _ -> }
@@ -98,7 +101,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
     private var focus = 0f // The place under the lens, which rests on an app and hurries between two.
 
     private var group: Group? = null // The one entered.
-    private var app: App? = null // The one whose actions show...
+    private var held: Item? = null // The one whose actions show...
     private var actions = emptyList<Action>() // ...which are these.
     private var sideways = 0f // How far the finger has gone straight to a side: to the left below 0.
     private var spent = 0 // The side of the stroke that made the last step, as it may still be going on. It makes no more, until the finger stops or turns.
@@ -174,7 +177,8 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
                         actions[chosen].run()
                     }
                     else -> {
-                        onChosen(item.app ?: app!!)
+                        val opened = if (at == Step.ACTIONS) held!! else item
+                        if (opened.app != null) onChosen(opened.app) else opened.actions.first().run()
                         end(End.OPENED, event)
                     }
                 }
@@ -234,9 +238,9 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
                 onEntered()
             }
             goesLeft && at == Step.APPS && -sideways > ACTIONS_AFTER.dp && chosen in column.indices -> {
-                app = column[chosen].app
-                actions = actionsOf(app!!)
-                if (actions.isNotEmpty()) goTo(Step.ACTIONS, event)
+                held = column[chosen]
+                actions = held!!.run { if (app != null) actionsOf(app) else actions }
+                if (actions.size > 1) goTo(Step.ACTIONS, event)
             }
             goesRight && canGoBack && sideways > STEP_AFTER.dp -> {
                 if (at == Step.APPS) group = null
@@ -247,7 +251,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
                 return close()
             }
         }
-        if (groups.isNotEmpty() && at != Step.ACTIONS && event.y > heightOnScreen(SEARCH_AT)) return search(group, event)
+        if (onSearch != null && groups.isNotEmpty() && at != Step.ACTIONS && event.y > heightOnScreen(SEARCH_AT)) return search(group, event)
         if (sideways != 0f) fingerY = heldY
         update()
     }
@@ -288,6 +292,11 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
 
     /** Looks through [inside], or types if there is none. */
     private fun search(inside: Group?, event: MotionEvent) {
+        val onSearch = onSearch
+        if (onSearch == null) {
+            close()
+            return end(End.CANCELLED, event)
+        }
         performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         close(animate = false)
         onSearch(inside)
@@ -422,7 +431,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
         val header = when (at) {
             Step.GROUPS -> resources.getString(R.string.enter_hint).takeIf { showsHint }
             Step.APPS -> group?.name.takeIf { groups.size > 1 }
-            Step.ACTIONS -> app?.label
+            Step.ACTIONS -> held?.run { app?.label ?: name }
         }
         if (header != null) canvas.drawText(header, x, heightOnScreen(HEADER_PLACE), if (at == Step.GROUPS) quietPaint else groupPaint)
         val end = if (groups.isEmpty()) height - BOTTOM.dp else drawBrowser(canvas)
@@ -471,7 +480,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
             canvas.drawText(resources.getString(R.string.close), x, heightOnScreen(CLOSE_PLACE), closePaint)
         }
         val searchY = minOf(heightOnScreen(SEARCH_AT), height - BOTTOM.dp)
-        if (at != Step.ACTIONS) canvas.drawText(resources.getString(R.string.search), x, searchY, quietPaint)
+        if (at != Step.ACTIONS && onSearch != null) canvas.drawText(resources.getString(R.string.search), x, searchY, quietPaint)
         return searchY - quietPaint.fontSpacing * 1.4f
     }
 
