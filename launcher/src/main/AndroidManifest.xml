@@ -49,6 +49,7 @@
 
         <activity
             android:name=".HomeActivity"
+            android:screenOrientation="portrait"
             android:clearTaskOnLaunch="true"
             android:exported="true"
             android:launchMode="singleTask"
@@ -81,6 +82,7 @@
         <!-- A task of its own, so you can return from the browser and pressing Home doesn't close it. -->
         <activity
             android:name=".ChatActivity"
+            android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false"
             android:label="@string/chat"
@@ -91,6 +93,7 @@
         <!-- Also a task of its own, and a process, so that the home screen survives if the pages take too much memory. When the phone turns it opens again, on the same page. -->
         <activity
             android:name=".ReaderActivity"
+            android:screenOrientation="portrait"
             android:configChanges="keyboardHidden"
             android:exported="false"
             android:label="@string/books"
@@ -101,6 +104,7 @@
         <!-- The same for PDFs. When the phone turns it stays open, as the page is only drawn again. -->
         <activity
             android:name=".PdfActivity"
+            android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:exported="false"
             android:label="@string/books"
@@ -118,6 +122,7 @@
         <!-- Another task of its own. -->
         <activity
             android:name=".NoteActivity"
+            android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false"
             android:label="@string/notes"
