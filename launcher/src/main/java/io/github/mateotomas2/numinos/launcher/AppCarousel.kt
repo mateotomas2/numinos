@@ -23,15 +23,25 @@ import kotlin.math.sign
  * lens, whose apps take the column, and moving it to the right goes back. Going on down below the column leads to the
  * search, and going up above it closes it.
  *
- * Either way, stopping on an app and moving to the left goes one step further, to what you can do with it.
+ * Either way, stopping on an app and moving to the left goes one step further, to what you can do with it. A row with others
+ * inside has them in between.
  */
 class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs) {
 
     /**
      * A row: an [app] or, without one, a group, an action or another thing with its own [actions], the first of which opens it.
-     * [category] is only set on the first app of each. [strength] is how visible the name is, up to 1.
+     * [category] is only set on the first app of each. [strength] is how visible the name is, up to 1. With [rows] inside, moving to
+     * the left shows them instead of the actions.
      */
-    class Item(val app: App?, val name: String, val category: String?, val time: String?, val strength: Float, val actions: List<Action> = emptyList())
+    class Item(
+        val app: App?,
+        val name: String,
+        val category: String?,
+        val time: String?,
+        val strength: Float,
+        val actions: List<Action> = emptyList(),
+        val rows: List<Item> = emptyList(),
+    )
 
     /** Apps that show together. */
     class Group(val name: String, val category: String?, val isWork: Boolean, val items: List<Item>)
@@ -53,7 +63,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
             if (at == Step.APPS) step(at)
         }
 
-    private enum class Step { GROUPS, APPS, ACTIONS }
+    private enum class Step { GROUPS, APPS, INSIDE, ACTIONS }
 
     private var at = Step.APPS
 
@@ -101,6 +111,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
     private var focus = 0f // The place under the lens, which rests on an app and hurries between two.
 
     private var group: Group? = null // The one entered.
+    private var inside: Item? = null // The row entered, among those of the group.
     private var held: Item? = null // The one whose actions show...
     private var actions = emptyList<Action>() // ...which are these.
     private var sideways = 0f // How far the finger has gone straight to a side: to the left below 0.
@@ -230,21 +241,25 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
         }
         val goesLeft = spent >= 0 && chosen != NONE
         val goesRight = spent <= 0
-        val canGoBack = at == Step.ACTIONS || at == Step.APPS && groups.size > 1
+        val canGoBack = at > Step.APPS || at == Step.APPS && groups.size > 1
         when {
             goesLeft && at == Step.GROUPS && -sideways > STEP_AFTER.dp -> {
                 group = groups[chosen]
                 goTo(Step.APPS, event)
                 onEntered()
             }
-            goesLeft && at == Step.APPS && -sideways > ACTIONS_AFTER.dp && chosen in column.indices -> {
+            goesLeft && at == Step.APPS && -sideways > STEP_AFTER.dp && column.getOrNull(chosen)?.rows.orEmpty().isNotEmpty() -> {
+                inside = column[chosen]
+                goTo(Step.INSIDE, event)
+            }
+            goesLeft && (at == Step.APPS || at == Step.INSIDE) && -sideways > ACTIONS_AFTER.dp && chosen in column.indices -> {
                 held = column[chosen]
                 actions = held!!.run { if (app != null) actionsOf(app) else actions }
                 if (actions.size > 1) goTo(Step.ACTIONS, event)
             }
             goesRight && canGoBack && sideways > STEP_AFTER.dp -> {
                 if (at == Step.APPS) group = null
-                goTo(if (at == Step.APPS) Step.GROUPS else Step.APPS, event)
+                goTo(if (at == Step.APPS) Step.GROUPS else if (at == Step.ACTIONS && inside != null) Step.INSIDE else Step.APPS, event)
             }
             goesRight && groups.isEmpty() && at == Step.APPS && sideways > CLOSE_AFTER.dp -> {
                 from(event)
@@ -283,9 +298,11 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
 
     private fun step(next: Step) {
         at = next
+        if (next < Step.INSIDE) inside = null
         column = when (next) {
             Step.GROUPS -> groups.map { Item(null, it.name, null, null, 1f) }
             Step.APPS -> group?.items ?: items
+            Step.INSIDE -> inside!!.rows
             Step.ACTIONS -> actions.map { Item(null, it.name, null, null, 1f) }
         }
     }
@@ -431,6 +448,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
         val header = when (at) {
             Step.GROUPS -> resources.getString(R.string.enter_hint).takeIf { showsHint }
             Step.APPS -> group?.name.takeIf { groups.size > 1 }
+            Step.INSIDE -> inside?.name
             Step.ACTIONS -> held?.run { app?.label ?: name }
         }
         if (header != null) canvas.drawText(header, x, heightOnScreen(HEADER_PLACE), if (at == Step.GROUPS) quietPaint else groupPaint)

@@ -1,5 +1,10 @@
 Launcher experimental. Se instala junto a NuminOS y cada versión sustituye a la anterior.
 
+## 0.20.0
+- Vídeos: comparte un vídeo de YouTube con NuminOS y elige su categoría.
+- Arrastra hacia arriba en el inicio y entra en Vídeos, luego en la categoría y en el vídeo.
+- Marca los vistos, y ordena, junta o cambia de nombre tus categorías.
+
 ## 0.19.0
 - Notas: arrastra hacia arriba en el inicio, entra en Notas y elige una o crea otra.
 - Títulos, listas, casillas, citas, negrita y cursiva, con los botones junto al teclado.

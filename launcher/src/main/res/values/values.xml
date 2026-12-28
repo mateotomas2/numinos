@@ -26,7 +26,7 @@
     <string name="per_day">%1$s a day</string>
     <string name="work_not_measured">Android doesn\'t measure work apps, so the most used leave them out.</string>
     <string name="gestures">Gestures</string>
-    <string name="gestures_about">Drag down: categories, and further down the search.\nDrag left: your pinned apps.\nDrag up: your notes and books.\n\nWithout lifting, up and down choose. Left enters the category and, after stopping on an app, shows what you can do with it. Right goes back. Lift to open.</string>
+    <string name="gestures_about">Drag down: categories, and further down the search.\nDrag left: your pinned apps.\nDrag up: your notes, books and videos.\n\nWithout lifting, up and down choose. Left enters the category and, after stopping on an app, shows what you can do with it. Right goes back. Lift to open.</string>
     <string name="version">NuminOS %1$s (%2$d)</string>
     <string name="update_available">New version available</string>
     <string name="update_title">NuminOS %1$s</string>
@@ -104,6 +104,23 @@
         <item quantity="one">%1$d note saved</item>
         <item quantity="other">%1$d notes saved</item>
     </plurals>
+    <string name="videos">Videos</string>
+    <string name="videos_about">Share a video from YouTube with NuminOS, or copy its link and add it here.</string>
+    <string name="add_copied_link">Add the copied link</string>
+    <string name="no_copied_link">You have not copied a YouTube link</string>
+    <string name="video_categories">Categories</string>
+    <string name="saved_in">Saved in</string>
+    <string name="no_category">No category</string>
+    <string name="done">Done</string>
+    <string name="all_videos">All…</string>
+    <string name="mark_seen">Mark as watched</string>
+    <string name="mark_unseen">Mark as pending</string>
+    <string name="delete_video">It is only deleted from NuminOS.</string>
+    <string name="video_unopened">No app can open this video</string>
+    <string name="rename">Rename…</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="delete_category">Delete category</string>
     <string name="close">Close</string>
     <string name="nothing_pinned">Nothing pinned yet.\nTo pin an app, hold it\nin the search.</string>
     <string name="search">Search…</string>

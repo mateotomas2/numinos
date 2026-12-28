@@ -80,6 +80,7 @@ class HomeActivity : Activity() {
     private val limits by lazy { Limits(this) }
     private val books by lazy { Books(this) }
     private val bookSettings by lazy { BookSettings(this, actions) }
+    private val videoMenu by lazy { VideoMenu(this, close = { things.close() }, allow = ::allowYouTube) }
     private val noteMenu by lazy { NoteMenu(this, actions) { things.close() } }
     private val updater by lazy { Updater(this, actions, ::showUpdate) }
     private val changes by lazy { AppChanges(this, ::refreshApps) }
@@ -135,7 +136,7 @@ class HomeActivity : Activity() {
         home.canSwipeUp = { !scroll.canScrollVertically(1) }
         things.onSearch = null
         things.onOpening = {
-            things.groups = listOf(noteMenu.group(), AppCarousel.Group(getString(R.string.books), null, false, bookItems()))
+            things.groups = listOf(noteMenu.group(), AppCarousel.Group(getString(R.string.books), null, false, bookItems()), videoMenu.group())
             true
         }
         things.onShown = { content.alpha = 1 - it }
@@ -232,6 +233,12 @@ class HomeActivity : Activity() {
             things.close()
             bookSettings.show()
         }))
+    }
+
+    /** Its limit counts the same from a video. */
+    private fun allowYouTube(open: () -> Unit) {
+        val youtube = apps.all.find { it.packageName == VideoMenu.YOUTUBE && it.isMeasured } ?: return open()
+        actions.withinLimit(youtube, onPause = { things.close() }, open)
     }
 
     private fun itemOf(app: App) = AppCarousel.Item(app, app.label, null, timeOf(app), strengthOf(app))
@@ -331,6 +338,7 @@ class HomeActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         actions.sheet?.dismiss()
+        videoMenu.sheet?.dismiss()
         closeSearch()
     }
 
