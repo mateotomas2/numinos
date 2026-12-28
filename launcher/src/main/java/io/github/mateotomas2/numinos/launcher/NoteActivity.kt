@@ -78,11 +78,13 @@ class NoteActivity : Activity() {
         val id = id ?: return
         val now = notes.read(id) ?: return finish()
         if (now != onDisk) load(id, field.selectionEnd)
+        onScreen = id
     }
 
     override fun onPause() {
         super.onPause()
         if (isFinishing) leave() else save()
+        onScreen = null
     }
 
     override fun onSaveInstanceState(state: Bundle) {
@@ -97,6 +99,7 @@ class NoteActivity : Activity() {
         if (markdown == saved || id == null && markdown.isBlank()) return
         try {
             id = notes.save(id, markdown)
+            onScreen = id
             onDisk = markdown
             saved = markdown
         } catch (_: IOException) {
@@ -104,11 +107,11 @@ class NoteActivity : Activity() {
         }
     }
 
-    /** A note left empty goes to the trash, with what it had when it was opened. */
+    /** A note left empty goes to the trash, with what it had when it was opened, unless the chat has written in it since. */
     private fun leave() {
         save()
         val id = id ?: return
-        if (saved.isNotBlank() || notes.read(id) == null) return
+        if (saved.isNotBlank() || notes.read(id) != onDisk) return
         if (opened.isBlank()) return notes.forget(id)
         try {
             notes.save(id, opened)
@@ -139,6 +142,10 @@ class NoteActivity : Activity() {
     companion object {
         private const val ID = "id"
         private const val CURSOR = "cursor"
+
+        /** The one you see and may be writing in, which nobody else should change. */
+        var onScreen: String? = null
+            private set
 
         /** Without an [id], a new one. */
         fun open(context: Context, id: String? = null) =

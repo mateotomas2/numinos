@@ -47,6 +47,9 @@ class Notes(context: Context) {
     /** Its Markdown, or null if it is not there or is in the trash. */
     fun read(id: String): String? = if (index.any { it.id == id && it.deleted == 0L }) textOf(id) else null
 
+    /** The Markdown of all of them by id, in your order. */
+    fun texts() = all.associate { it.id to textOf(it.id) }
+
     /** Returns its id, a new one if it had none. */
     @Throws(IOException::class)
     fun save(id: String?, markdown: String): String {

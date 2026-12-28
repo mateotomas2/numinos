@@ -338,6 +338,12 @@ fun PrivacySheet(chat: ChatViewModel, onClose: () -> Unit) =
                     chat.shareUsage(on)
                     if (on && !Usage(context).isAllowed) Usage.openSettings(context)
                 }) { Switch(it, null) }
+                Column(Modifier.padding(vertical = 12.dp)) {
+                    Quiet(stringResource(R.string.share_sections), Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
+                    for (section in Section.entries) {
+                        Toggle(stringResource(section.label), section in chat.sections, { chat.share(section, it) }) { Switch(it, null) }
+                    }
+                }
                 Text(
                     stringResource(R.string.apps_to_send), Modifier.padding(start = 24.dp, top = 20.dp, bottom = 4.dp),
                     MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
