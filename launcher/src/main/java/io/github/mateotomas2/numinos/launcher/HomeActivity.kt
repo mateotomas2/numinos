@@ -260,7 +260,7 @@ class HomeActivity : Activity() {
         val narrowedTo = category
         // Typing searches every category, so the chosen one only counts while browsing.
         val results = when {
-            isSearching -> inProfile.search(field.text.toString())
+            isSearching -> inProfile.search(field.text.toString(), organizer::categoriesOf)
             narrowedTo != null -> inProfile.filter { organizer.isIn(it, narrowedTo) }
             else -> inProfile
         }
