@@ -9,8 +9,8 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-/** [title] is its first line. [deleted] is when it went to the trash, or 0. */
-data class Note(val id: String, val title: String, val changed: Long, val inMenu: Boolean, val deleted: Long) {
+/** [title] is its first line. [color] is its place among the [Notes.COLORS]. [deleted] is when it went to the trash, or 0. */
+data class Note(val id: String, val title: String, val changed: Long, val color: Int, val deleted: Long) {
     val daysLeft get() = Notes.DAYS - TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis() - deleted).toInt()
 }
 
@@ -25,16 +25,14 @@ class Notes(context: Context) {
             val files = folder.list().orEmpty().filter { it.endsWith(END) }.map { it.removeSuffix(END) }
             val saved = JSONArray(prefs.getString("all", "[]"))
             val known = List(saved.length()) { i ->
-                saved.getJSONObject(i).run { Note(getString("id"), getString("title"), getLong("changed"), getBoolean("in_menu"), getLong("deleted")) }
+                saved.getJSONObject(i).run { Note(getString("id"), getString("title"), getLong("changed"), optInt("color"), getLong("deleted")) }
             }.filter { it.id in files }
             val new = files - known.map { it.id }.toSet()
-            return new.map { Note(it, Markdown.titleOf(textOf(it)), fileOf(it).lastModified(), false, 0) } + known
+            return new.map { Note(it, Markdown.titleOf(textOf(it)), fileOf(it).lastModified(), 0, 0) } + known
         }
 
     /** In your order. New ones go first. */
     val all get() = index.filter { it.deleted == 0L }
-
-    val inMenu get() = index.filter { it.inMenu && it.deleted == 0L }
 
     /** The last deleted first. Those of more than 30 days ago go away for good. */
     val trash: List<Note>
@@ -46,6 +44,11 @@ class Notes(context: Context) {
 
     /** Its Markdown, or null if it is not there or is in the trash. */
     fun read(id: String): String? = if (index.any { it.id == id && it.deleted == 0L }) textOf(id) else null
+
+    /** Its first lines, for its card. Empty if it can't be read. */
+    fun startOf(note: Note): String = runCatching {
+        AtomicFile(fileOf(note.id)).openRead().bufferedReader().useLines { lines -> lines.take(30).joinToString("\n") { it.take(500) } }
+    }.getOrDefault("")
 
     /** Returns its id, a new one if it had none. */
     @Throws(IOException::class)
@@ -65,14 +68,14 @@ class Notes(context: Context) {
         }
         val title = Markdown.titleOf(markdown)
         val isKnown = notes.any { it.id == name }
-        save(if (isKnown) notes.map { if (it.id == name) it.copy(title = title, changed = changed) else it } else listOf(Note(name, title, changed, false, 0)) + notes)
+        save(if (isKnown) notes.map { if (it.id == name) it.copy(title = title, changed = changed) else it } else listOf(Note(name, title, changed, 0, 0)) + notes)
         return name
     }
 
     /** Of all of them, or only of those in [ids]. The rest stay where they are. */
     fun setOrder(ids: List<String>) = save(index.inOrder(ids) { it.id })
 
-    fun setInMenu(id: String, isIn: Boolean) = change(id) { it.copy(inMenu = isIn) }
+    fun setColor(id: String, color: Int) = change(id) { it.copy(color = color) }
 
     /** To the trash. */
     fun delete(id: String) = change(id) { it.copy(deleted = System.currentTimeMillis()) }
@@ -89,7 +92,7 @@ class Notes(context: Context) {
 
     private fun save(notes: List<Note>) = prefs.edit {
         putString("all", JSONArray(notes.map {
-            JSONObject().put("id", it.id).put("title", it.title).put("changed", it.changed).put("in_menu", it.inMenu).put("deleted", it.deleted)
+            JSONObject().put("id", it.id).put("title", it.title).put("changed", it.changed).put("color", it.color).put("deleted", it.deleted)
         }).toString())
     }
 
@@ -99,6 +102,15 @@ class Notes(context: Context) {
 
     companion object {
         const val DAYS = 30
+
+        /** The papers, with their names. The first is that of the new ones. */
+        val COLORS = listOf(
+            R.color.paper_yellow to R.string.paper_yellow,
+            R.color.paper_rose to R.string.paper_rose,
+            R.color.paper_green to R.string.paper_green,
+            R.color.paper_blue to R.string.paper_blue,
+            R.color.paper_sand to R.string.paper_sand,
+        )
         private const val END = ".md"
     }
 }

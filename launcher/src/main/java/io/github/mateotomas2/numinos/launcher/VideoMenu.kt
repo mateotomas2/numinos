@@ -5,14 +5,15 @@ import android.content.ActivityNotFoundException
 import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
+import android.view.View
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 
 /**
- * Your videos in the quick menu, and the sheets to organize them. [close] takes the menu away, [allow] opens YouTube if its
- * time for today is not over, and [onDone] hears when the last sheet closes.
+ * Your videos on a board, with their categories above, and the sheets to organize them. [close] takes the quick menu away,
+ * [allow] opens YouTube if its time for today is not over, and [onDone] hears when the last sheet closes.
  */
 class VideoMenu(
     private val activity: Activity,
@@ -22,35 +23,84 @@ class VideoMenu(
 ) {
     private val videos = Videos(activity)
 
+    private var board: Board<Video>? = null
+    private var pictures = Pictures()
+
+    /** What is chosen above: all the videos, or only those of a [category], or of none if it is null. */
+    private data class Tab(val isAll: Boolean, val category: String?)
+
+    private var tab = ALL
+    private var tabs = emptyList<Tab>()
+
     /** The one on screen, if any. */
     var sheet: Sheet? = null
         private set
 
-    /** The categories, each with its videos inside. Without categories, the videos themselves. */
-    fun group(): AppCarousel.Group {
-        videos.findTitles() // For the next time.
-        val folders = videos.categories.map { it to videos.within(it) }.filter { it.second.isNotEmpty() }
-        val others = videos.within(null)
-        val rows = when {
-            folders.isEmpty() -> rowsOf(null, others)
-            others.isEmpty() -> folders.map { folder(it.first, it.second) }
-            else -> folders.map { folder(it.first, it.second) } + folder(null, others)
+    fun show() {
+        videos.findTitles { reload() }
+        if (sheet?.isOpen == true) return reload()
+        val next = CardSheet(activity, string(R.string.videos), ::reload)
+        sheet = next
+        val thumbnails = Pictures()
+        pictures = thumbnails
+        next.setOnDismissListener { thumbnails.close() }
+        tab = ALL
+        tabs = emptyList()
+        board = Board(next.cards, R.layout.card_video, { it.key }, ::fill, { video -> allow { open(video) } }, ::showMenu) {
+            videos.setOrder(it)
+            reload()
         }
-        return AppCarousel.Group(string(R.string.videos), null, false, rows + row(string(R.string.configure)) { showSettings() })
+        next.setBar(R.string.add_copied_link, ::addCopied) {
+            if (videos.categories.isNotEmpty()) text(string(R.string.tabs_about))
+            action(string(R.string.new_category)) { askName(R.string.new_category) { videos.addCategory(it) } }
+        }
+        reload()
+        next.show()
     }
 
-    private fun folder(category: String?, inside: List<Video>) =
-        AppCarousel.Item(null, nameOf(category), null, null, 1f, listOf(Action(string(R.string.open)) { close(); showAll(category) }))
-
-    /** A row that only does one thing. */
-    private fun row(name: String, run: () -> Unit) = AppCarousel.Item(null, name, null, null, 1f, listOf(Action(name) { close(); run() }))
-
-    private fun rowsOf(category: String?, inside: List<Video>): List<AppCarousel.Item> {
-        val rows = inside.take(MOST).map { AppCarousel.Item(null, it.name, null, null, if (it.isSeen) SEEN else 1f, actionsOf(it)) }
-        return if (inside.size > MOST) rows + row(string(R.string.all_videos)) { showAll(category) } else rows
+    private fun reload() {
+        val board = board ?: return
+        val sheet = sheet as? CardSheet ?: return
+        val all = videos.all
+        val categories = videos.categories
+        val now = listOf(ALL) + categories.map { Tab(false, it) } + if (all.any { it.category == null }) listOf(Tab(false, null)) else emptyList()
+        if (tab !in now) tab = ALL
+        if (now != tabs) {
+            tabs = now
+            sheet.tabs.removeAllViews()
+            if (categories.isNotEmpty()) for (one in now) addTab(sheet, one)
+        }
+        for (i in 0 until sheet.tabs.childCount) sheet.tabs.getChildAt(i).isSelected = now[i] == tab
+        val some = if (tab.isAll) all else all.filter { it.category == tab.category }
+        board.show(some)
+        sheet.sayNothing(if (all.isEmpty()) R.string.videos_none else if (some.isEmpty()) R.string.category_empty else null)
     }
 
-    private fun nameOf(category: String?) = category ?: string(R.string.others)
+    private fun addTab(sheet: CardSheet, one: Tab) {
+        val view = activity.layoutInflater.inflate(R.layout.category_tab, sheet.tabs, false) as TextView
+        view.text = if (one.isAll) string(R.string.all_videos) else one.category ?: string(R.string.no_category)
+        view.setOnClickListener {
+            tab = one
+            sheet.cards.scrollTo(0, 0)
+            reload()
+        }
+        if (one.category != null) view.setOnLongClickListener {
+            showCategory(one.category)
+            true
+        }
+        sheet.tabs.addView(view)
+    }
+
+    private fun fill(card: View, video: Video) {
+        val title = card.findViewById<TextView>(R.id.title)
+        title.text = video.name
+        for (part in listOf(title, card.findViewById<View>(R.id.frame))) part.alpha = if (video.isSeen) SEEN else 1f
+        pictures.show(video.key, card.findViewById(R.id.picture), { Thumbnails.of(activity.applicationContext, video) })
+    }
+
+    private fun showMenu(video: Video) {
+        show(video.name) { actionsOf(video).forEach { action(it.name, it.run) } }
+    }
 
     /** Opening it is always the first. */
     private fun actionsOf(video: Video) = listOf(
@@ -81,29 +131,22 @@ class VideoMenu(
         start(Intent.createChooser(send, null))
     }
 
-    private fun delete(video: Video) = show(video.name) {
-        text(string(R.string.delete_video))
-        button(string(R.string.delete)) { videos.remove(video.key) }
-        action(string(android.R.string.cancel)) {}
-    }
-
-    private fun showAll(category: String?) = show(nameOf(category)) {
-        for (video in videos.within(category)) {
-            action(video.name) { show(video) }
-            if (video.isSeen) rows.getChildAt(rows.childCount - 1).alpha = SEEN
+    private fun delete(video: Video) {
+        show(video.name) {
+            text(string(R.string.delete_video))
+            button(string(R.string.delete)) { videos.remove(video.key) }
+            action(string(android.R.string.cancel)) {}
         }
     }
-
-    private fun show(video: Video) = show(video.name) { actionsOf(video).forEach { action(it.name, it.run) } }
 
     /** Saves the link in a [text] and asks where. False if there is none. */
     fun add(text: String, subject: String? = null): Boolean {
         val link = Videos.linkIn(text) ?: return false
         val video = videos.add(link, Videos.titleIn(text, subject))
-        chooseCategory(video)
-        val asked = sheet
+        val asked = chooseCategory(video)
         videos.findTitles(isUrgent = true) {
-            if (it.key == video.key && asked == sheet) asked?.findViewById<TextView>(R.id.title)?.text = it.name
+            if (it.key == video.key) asked.findViewById<TextView>(R.id.title).text = it.name
+            reload()
         }
         return true
     }
@@ -125,44 +168,30 @@ class VideoMenu(
         videos.lastCategory = category
     }
 
-    fun show() = showSettings()
-
-    private fun showSettings(): Unit = show(string(R.string.videos)) {
-        text(string(R.string.videos_about))
-        action(string(R.string.add_copied_link), ::addCopied)
-        heading(string(R.string.video_categories))
-        for (category in videos.categories) action(category) { showCategory(category) }
-        action(string(R.string.new_category)) {
-            askName(R.string.new_category) {
-                videos.addCategory(it)
-                showSettings()
-            }
-        }
-    }
-
     private fun addCopied() {
         val copied = activity.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(activity)?.toString()
+        if (!tab.isAll) videos.lastCategory = tab.category // Where you are looking.
         if (copied == null || !add(copied)) say(R.string.no_copied_link)
     }
 
-    private fun showCategory(category: String): Unit = show(category) {
+    private fun showCategory(category: String) {
         val names = videos.categories
-        action(string(R.string.rename)) {
-            askName(R.string.rename, category) {
-                videos.rename(category, it)
-                showSettings()
+        show(category) {
+            action(string(R.string.rename)) {
+                askName(R.string.rename, category) {
+                    val name = videos.rename(category, it)
+                    if (tab.category == category) tab = Tab(false, name)
+                }
             }
-        }
-        // It comes back, as it may have a long way to go.
-        fun move(name: Int, by: Int) = action(string(name)) {
-            videos.move(category, by)
-            showCategory(category)
-        }
-        if (category != names.first()) move(R.string.move_up, -1)
-        if (category != names.last()) move(R.string.move_down, 1)
-        action(string(R.string.delete_category)) {
-            videos.removeCategory(category)
-            showSettings()
+            // It comes back, as it may have a long way to go.
+            fun move(name: Int, by: Int) = action(string(name)) {
+                videos.move(category, by)
+                reload()
+                showCategory(category)
+            }
+            if (category != names.first()) move(R.string.move_before, -1)
+            if (category != names.last()) move(R.string.move_after, 1)
+            action(string(R.string.delete_category)) { videos.removeCategory(category) }
         }
     }
 
@@ -179,13 +208,16 @@ class VideoMenu(
         name.requestFocus()
     }
 
-    private fun show(title: String, fill: Sheet.() -> Unit) {
+    /** Over the board or, when it is not there, by itself. */
+    private fun show(title: String, fill: Sheet.() -> Unit): Sheet {
+        (sheet as? CardSheet)?.takeIf { it.isOpen }?.let { return it.over(title, fill) }
         sheet?.dismiss()
         val next = Sheet(activity, title)
         sheet = next
         next.fill()
         next.setOnDismissListener { if (sheet == next) onDone() } // Otherwise another took its place.
         next.show()
+        return next
     }
 
     private fun string(id: Int) = activity.getString(id)
@@ -193,7 +225,7 @@ class VideoMenu(
     private fun say(message: Int) = Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
 
     companion object {
-        private const val MOST = 20 // More would not be readable in the column.
         private const val SEEN = 0.5f
+        private val ALL = Tab(true, null)
     }
 }

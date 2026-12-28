@@ -4,81 +4,109 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.TextView
 import android.widget.Toast
 import java.io.IOException
 import java.time.LocalDate
 import kotlin.concurrent.thread
 
-/** Your notes in the quick menu, and the sheets to organize them. [close] takes the menu away. */
-class NoteMenu(private val activity: Activity, private val actions: AppActions, private val close: () -> Unit = {}) {
+/** Your notes on a board, as pieces of paper. */
+class NoteMenu(private val activity: Activity) {
     private val notes = Notes(activity)
+    private var board: Board<Note>? = null
 
-    fun group(): AppCarousel.Group {
-        val rows = notes.inMenu.map { note ->
-            val actions = listOf(
-                Action(string(R.string.open)) { NoteActivity.open(activity, note.id) },
-                Action(string(R.string.remove_from_menu)) { notes.setInMenu(note.id, false) },
-                Action(string(R.string.share)) { share(note) },
-                Action(string(R.string.delete)) { delete(note) },
-            )
-            AppCarousel.Item(null, nameOf(note), null, null, 1f, actions)
+    /** The one on screen, if any. */
+    var sheet: CardSheet? = null
+        private set
+
+    fun show() {
+        if (sheet?.isOpen == true) return reload()
+        val next = CardSheet(activity, string(R.string.notes), ::reload)
+        sheet = next
+        board = Board(next.cards, R.layout.card_note, { it.id }, ::fill, { NoteActivity.open(activity, it.id) }, ::showMenu) {
+            notes.setOrder(it)
+            reload()
         }
-        val new = row(string(R.string.note_new_row)) { NoteActivity.open(activity) }
-        val configure = row(string(R.string.configure)) {
-            close()
-            show()
+        next.setBar(R.string.note_new, { NoteActivity.open(activity) }) {
+            if (notes.all.isNotEmpty()) action(string(R.string.notes_export), ::chooseFolder)
+            if (notes.trash.isNotEmpty()) action(string(R.string.notes_trash), ::showTrash)
         }
-        return AppCarousel.Group(string(R.string.notes), null, false, listOf(new) + rows + configure)
+        reload()
+        next.show()
     }
 
-    private fun row(name: String, run: () -> Unit) = AppCarousel.Item(null, name, null, null, 1f, listOf(Action(name, run)))
-
-    fun show() = actions.show(string(R.string.notes)) {
+    private fun reload() {
         val all = notes.all
-        val deleted = notes.trash.size
-        text(string(if (all.isEmpty()) R.string.notes_none else R.string.notes_about))
-        action(string(R.string.note_new)) { NoteActivity.open(activity) }
-        if (all.isNotEmpty()) action(string(R.string.notes_all), ::showAll)
-        if (all.isNotEmpty()) action(string(R.string.notes_export), ::chooseFolder)
-        if (deleted > 0) action(string(R.string.notes_trash), ::showTrash)
-        if (all.isNotEmpty()) heading(string(R.string.books_in_menu))
-        for (note in all) choice(nameOf(note), note.inMenu) { row ->
-            notes.setInMenu(note.id, !row.isSelected)
-            mark(row, !row.isSelected)
+        board?.show(all)
+        sheet?.sayNothing(if (all.isEmpty()) R.string.notes_none else null)
+    }
+
+    /** The first line goes on top as the title, unless it is a long one or part of a list. */
+    private fun fill(card: View, note: Note) {
+        card.findViewById<View>(R.id.paper).backgroundTintList = ColorStateList.valueOf(activity.getColor(paperOf(note)))
+        val lines = Markdown.parse(notes.startOf(note)).dropWhile { it.text.isBlank() && it.mark == null }
+        val first = lines.firstOrNull()
+        val hasTitle = first != null && first.text.length <= LONGEST_TITLE && first.mark?.kind in listOf(null, Kind.TITLE, Kind.SUBTITLE)
+        card.findViewById<TextView>(R.id.title).run {
+            visibility = visibleIf(hasTitle || first == null)
+            text = nameOf(note)
+        }
+        card.findViewById<TextView>(R.id.text).run {
+            val rest = if (hasTitle) lines.drop(1).dropWhile { it.text.isBlank() && it.mark == null } else lines
+            text = noteText(Markdown.write(rest)).apply { arrange(textSize, activity.getColor(R.color.paper_quiet)) }
         }
     }
 
-    private fun showAll() = actions.show(string(R.string.notes_all)) {
-        for (note in notes.all) action(nameOf(note)) { show(note) }
-    }
+    private fun paperOf(note: Note) = (Notes.COLORS.getOrNull(note.color) ?: Notes.COLORS.first()).first
 
-    private fun show(note: Note) = actions.show(nameOf(note)) {
-        action(string(R.string.open)) { NoteActivity.open(activity, note.id) }
-        action(string(R.string.share)) { share(note) }
-        action(string(R.string.delete)) { delete(note) }
-    }
+    private fun over(title: String, fill: Sheet.() -> Unit) = sheet!!.over(title, fill)
 
-    private fun showTrash(): Unit = actions.show(string(R.string.notes_trash)) {
-        text(string(R.string.notes_trash_about))
-        for (note in notes.trash) {
-            val left = activity.resources.getQuantityString(R.plurals.days_left, note.daysLeft, note.daysLeft)
-            action("${nameOf(note)} · $left") { showDeleted(note) }
+    private fun showMenu(note: Note) {
+        over(nameOf(note)) {
+            action(string(R.string.open)) { NoteActivity.open(activity, note.id) }
+            action(string(R.string.share)) { share(note) }
+            action(string(R.string.delete)) {
+                notes.delete(note.id)
+                say(string(R.string.note_deleted))
+            }
+            val papers = add<ViewGroup>(R.layout.note_papers)
+            for ((i, paper) in Notes.COLORS.withIndex()) (papers.getChildAt(i) as ImageView).run {
+                backgroundTintList = ColorStateList.valueOf(activity.getColor(paper.first))
+                contentDescription = string(paper.second)
+                isSelected = paper.first == paperOf(note)
+                if (isSelected) setImageResource(R.drawable.ic_check)
+                setOnClickListener {
+                    notes.setColor(note.id, i)
+                    dismiss()
+                }
+            }
         }
     }
 
-    private fun showDeleted(note: Note) = actions.show(nameOf(note)) {
-        button(string(R.string.note_restore)) { notes.restore(note.id) }
-        action(string(R.string.note_forget)) {
-            notes.forget(note.id)
-            if (notes.trash.isNotEmpty()) showTrash()
+    private fun showTrash() {
+        over(string(R.string.notes_trash)) {
+            text(string(R.string.notes_trash_about))
+            for (note in notes.trash) {
+                val left = activity.resources.getQuantityString(R.plurals.days_left, note.daysLeft, note.daysLeft)
+                action("${nameOf(note)} · $left") { showDeleted(note) }
+            }
         }
     }
 
-    private fun delete(note: Note) {
-        notes.delete(note.id)
-        say(string(R.string.note_deleted))
+    private fun showDeleted(note: Note) {
+        over(nameOf(note)) {
+            button(string(R.string.note_restore)) { notes.restore(note.id) }
+            action(string(R.string.note_forget)) {
+                notes.forget(note.id)
+                if (notes.trash.isNotEmpty()) showTrash()
+            }
+        }
     }
 
     private fun share(note: Note) {
@@ -126,6 +154,7 @@ class NoteMenu(private val activity: Activity, private val actions: AppActions, 
     private fun say(message: String) = Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
 
     companion object {
+        private const val LONGEST_TITLE = 60 // Letters.
         private const val EXPORT = 2 // The books use 1.
 
         /** Without what some storages don't allow. */

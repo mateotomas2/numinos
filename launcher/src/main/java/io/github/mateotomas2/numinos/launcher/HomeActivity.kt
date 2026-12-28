@@ -81,9 +81,9 @@ class HomeActivity : Activity() {
         AppActions(this, open = { open(it) }, onOrganized = { showRecent(); showPinned(); showResults(keepPosition = true) }, onMissing = ::refreshApps)
     }
     private val limits by lazy { Limits(this) }
-    private val bookSettings by lazy { BookSettings(this, actions) }
+    private val bookMenu by lazy { BookMenu(this) }
     private val videoMenu by lazy { VideoMenu(this, allow = ::allowVideo) }
-    private val noteMenu by lazy { NoteMenu(this, actions) }
+    private val noteMenu by lazy { NoteMenu(this) }
     private val updater by lazy { Updater(this, actions, ::showUpdate) }
     private val settingsMenu by lazy {
         SettingsMenu(this, actions, settings, updater, onShown = ::showWhatWasChosen, onCount = ::showRecent, onLook = ::showLook, onLetters = ::changeLetters)
@@ -142,7 +142,7 @@ class HomeActivity : Activity() {
         home.canSwipeUp = { !scroll.canScrollVertically(1) }
         things.onSearch = null
         things.onOpening = {
-            things.items = listOf(R.string.notes to noteMenu::show, R.string.books to bookSettings::show, R.string.videos to videoMenu::show).map { (name, show) ->
+            things.items = listOf(R.string.notes to noteMenu::show, R.string.books to bookMenu::show, R.string.videos to videoMenu::show).map { (name, show) ->
                 AppCarousel.Item(null, getString(name), null, null, 1f, listOf(Action(getString(name)) {
                     things.close()
                     show()
@@ -320,7 +320,7 @@ class HomeActivity : Activity() {
     /** Until now the carousel stayed, or the clock would flash before the app appears. */
     override fun onResume() {
         super.onResume()
-        bookSettings.onResume()
+        bookMenu.onResume()
         things.close(animate = false)
         menu.close(animate = false)
         browser.close(animate = false)
@@ -329,7 +329,7 @@ class HomeActivity : Activity() {
 
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        bookSettings.onResult(requestCode, data)
+        bookMenu.onResult(requestCode, data)
         noteMenu.onResult(requestCode, data)
     }
 
@@ -351,7 +351,7 @@ class HomeActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         actions.sheet?.dismiss()
-        videoMenu.sheet?.dismiss()
+        listOf(noteMenu.sheet, bookMenu.sheet, videoMenu.sheet).forEach { it?.dismiss() }
         closeSearch()
     }
 

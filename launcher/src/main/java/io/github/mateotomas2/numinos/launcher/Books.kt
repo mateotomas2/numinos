@@ -8,7 +8,7 @@ import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 
-/** An EPUB or a PDF, which stays where it is on the phone. [path] is its file, or the address that the file picker gave. */
+/** An EPUB or a PDF, which stays where it is on the phone. [path] is its file, or the address that the file picker gave. [inMenu] says if you chose to see it in NuminOS. */
 data class Book(val path: String, val title: String, val author: String, val inMenu: Boolean, val isPdf: Boolean = false) {
     val isPicked get() = path.startsWith("content:")
 
@@ -16,7 +16,7 @@ data class Book(val path: String, val title: String, val author: String, val inM
     val isThere get() = isPicked || File(path).exists()
 }
 
-/** The books that NuminOS knows, which of them are in the quick menu, and where you left each one. */
+/** The books that NuminOS knows, which of them you want to see, and where you left each one. */
 class Books(context: Context) {
     private val prefs = context.getSharedPreferences("books", Context.MODE_PRIVATE) // Only the home screen uses these...
     private val readerPrefs = context.getSharedPreferences("reader", Context.MODE_PRIVATE) // ...and only the reader these.
@@ -36,22 +36,24 @@ class Books(context: Context) {
     fun add(book: Book) = save(all.filter { it.path != book.path } + book)
 
     /**
-     * Takes what a search [found]. The new ones stay out of the menu until you choose them, unless they are chosen ones that
+     * Takes what a search [found]. The new ones stay out of sight until you choose them, unless they are chosen ones that
      * moved. Those whose file is gone are forgotten, but not the chosen ones.
      */
     fun update(found: List<FoundBook>) {
         val known = all.associateBy { it.path }
         val gone = known.values.filter { !it.isThere }.toMutableList()
+        val moved = mutableMapOf<String, String>() // From where they were to where they are.
         val readable = found.filter { !it.isProtected }.map { one ->
             val before = known[one.path] ?: gone.find { it.title == one.title && it.author == one.author && it.isPdf == one.isPdf }?.also {
                 gone -= it
+                moved[it.path] = one.path
                 place(it.path)?.let { place -> setPlace(one.path, place) }
             }
             Book(one.path, one.title, one.author, before?.inMenu ?: false, one.isPdf)
         }
         val paths = readable.map { it.path }.toSet()
-        val kept = known.values.map { old -> readable.find { it.path == old.path } ?: old }.filter { it.path in paths || it.isThere || it.inMenu && it in gone }
-        save(kept + readable.filter { it.path !in known }.sortedBy { it.title.lowercase() })
+        val kept = known.values.map { old -> readable.find { it.path == (moved[old.path] ?: old.path) } ?: old }.filter { it.path in paths || it.isThere || it.inMenu && it in gone }
+        save(kept + readable.filter { it.path !in known && it.path !in moved.values }.sortedBy { it.title.lowercase() })
     }
 
     /** Of all of them, or only of those in [paths]. The rest stay where they are. */
