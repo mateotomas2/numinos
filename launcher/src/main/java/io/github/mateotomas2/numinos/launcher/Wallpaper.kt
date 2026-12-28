@@ -70,7 +70,10 @@ class Wallpapers(context: Context) {
         @RequiresApi(33)
         fun compile(code: String) = RuntimeShader(SHARED + code)
 
-        /** What every background has at hand. The names must be those that [WallpaperView] fills. */
+        /**
+         * What every background has at hand. The names must be those that [WallpaperView] fills. The noise only counts with whole
+         * numbers that a float holds exactly: phones round the rest differently on each side of a square, and the squares showed.
+         */
         private const val SHARED = """
 uniform float2 size;
 uniform float time;
@@ -85,10 +88,12 @@ uniform float menu;
 uniform float3 finger;
 layout(color) uniform half4 paper;
 layout(color) uniform half4 ink;
-float hash(float2 p) { p = fract(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float turn(float x) { return mod((x * 34.0 + 1.0) * x, 289.0); }
+float hash(float2 p) { p = mod(p, 289.0); return fract((turn(turn(p.x) + p.y) + 0.5) / 289.0); }
+float corner(float2 p) { return hash(floor(p + 0.5)); }
 float noise(float2 p) {
-    float2 i = floor(p); float2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + float2(1, 0)), f.x), mix(hash(i + float2(0, 1)), hash(i + float2(1, 1)), f.x), f.y);
+    float2 i = floor(p); float2 f = p - i; f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(corner(i), corner(i + float2(1, 0)), f.x), mix(corner(i + float2(0, 1)), corner(i + float2(1, 1)), f.x), f.y);
 }
 float fbm(float2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 17.0; a *= 0.5; } return v; }
 """
@@ -101,7 +106,7 @@ float fbm(float2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) 
 The code is AGSL (Android's shading language, like GLSL). Write helper functions if needed and `half4 main(float2 p)`, where p is the pixel, from (0,0) at the top left to size. Return an opaque color (alpha 1).
 These are already declared; don't declare them again:
 float2 size; float time (seconds); float day (0 to 1, 0.5 is noon); float year (0 to 1); float moon (0 new, 0.5 full); float breath (0 to 1, a slow breath); float screenTime (0 to 1, how much the phone was used today); float battery (0 to 1); float dark (1 in the dark theme, 0 in the light one); float menu (0 to 1 while a menu opens); float3 finger (x and y in pixels, z from 0 to 1 while it touches); half4 paper and half4 ink (the colors of the background and the letters).
-Functions already there: float hash(float2), float noise(float2), float fbm(float2), all from 0 to 1.
+Functions already there: float hash(float2) (for whole numbers, such as those of a cell), float noise(float2), float fbm(float2), all from 0 to 1.
 Rules: calm, slow and soft, as it is behind text. Stay near paper in lightness, in both themes. No textures, no arrays with a variable index, loops only with constant limits and at most about 20 turns in total. Make it cheap: it runs 30 times a second.
 """
 

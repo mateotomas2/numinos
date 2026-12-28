@@ -40,7 +40,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
     private val working = Runnable(wallpapers::worked)
 
     init {
-        setLayerType(LAYER_TYPE_HARDWARE, null) // Painted at its own size and then enlarged.
+        setLayerType(LAYER_TYPE_HARDWARE, Paint(Paint.FILTER_BITMAP_FLAG)) // Painted at its own size and then enlarged.
         pivotX = 0f
         pivotY = 0f
         scaleX = COARSE.toFloat()
@@ -127,7 +127,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
     }
 
     companion object {
-        private const val COARSE = 3
+        private const val COARSE = 2
 
         /** From 0, new, through 0.5, full. */
         fun moonAt(millis: Long): Float {

@@ -1,5 +1,8 @@
 Launcher experimental. Se instala junto a NuminOS y cada versión sustituye a la anterior.
 
+## 0.21.1
+- Los fondos ya no se ven rotos en cuadros, y tienen más detalle.
+
 ## 0.21.0
 - Fondos vivos: niebla, cielo, agua, luna y respiración. O pídele uno a la IA en el chat.
 - Una frase debajo de la fecha, con el tamaño que quieras. Si escribes varias, cada día sale otra.
