@@ -142,7 +142,7 @@ class HomeActivity : Activity() {
         nothingFound = findViewById(R.id.nothing_found)
         listArea = findViewById(R.id.list_area)
         search.canDragLeft = { it < listArea.bottom } // The categories below move sideways themselves.
-        results.onOpening = ::startOnResult
+        results.onOpening = ::showResultsInCarousel
 
         adapter = ArrayAdapter(this, R.layout.app_row)
         list = findViewById(R.id.apps)
@@ -163,13 +163,12 @@ class HomeActivity : Activity() {
         carousel.onShown = { content.alpha = 1 - it }
     }
 
-    /** The carousel takes what the list shows and starts on the app next to the finger. */
-    private fun startOnResult(y: Float): Int? {
-        if (list.visibility != View.VISIBLE || adapter.isEmpty) return null
+    /** The carousel takes what the list shows. */
+    private fun showResultsInCarousel(): Boolean {
+        if (list.visibility != View.VISIBLE || adapter.isEmpty) return false
         results.items = List(adapter.count) { adapter.getItem(it)!! }.map { AppCarousel.Item(it, it.label, null, timeOf(it), strengthOf(it)) }
         hideKeyboard()
-        val row = list.pointToPosition(list.width / 2, (y - listArea.top).toInt())
-        return if (row == AbsListView.INVALID_POSITION) adapter.count / 2 else row
+        return true
     }
 
     override fun onStart() {
