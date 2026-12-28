@@ -16,7 +16,6 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/how_many"
             android:textColor="?android:attr/textColorPrimary"
             android:textSize="18sp" />
 
@@ -32,6 +31,5 @@
         android:id="@+id/bar"
         android:layout_width="match_parent"
         android:layout_height="48dp"
-        android:contentDescription="@string/how_many"
         android:layout_marginHorizontal="8dp" />
 </LinearLayout>

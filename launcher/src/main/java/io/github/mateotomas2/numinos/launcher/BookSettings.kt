@@ -19,7 +19,9 @@ class BookSettings(private val activity: Activity, private val actions: AppActio
     private var isAsking = false // For access to the files, on another screen.
 
     /** [locked] is how many books the last search found that can't be opened. */
-    fun show(locked: Int = 0) = actions.show(activity.getString(R.string.books)) {
+    fun show() = show(0)
+
+    private fun show(locked: Int) = actions.show(activity.getString(R.string.books)) {
         val all = books.all.filter { it.isThere }
         text(activity.getString(if (all.isEmpty()) R.string.books_none else R.string.books_about))
         if (locked > 0) text(activity.resources.getQuantityString(R.plurals.books_locked, locked, locked))
@@ -97,7 +99,7 @@ class BookSettings(private val activity: Activity, private val actions: AppActio
                         // To open it also after the phone restarts.
                         runCatching { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                         books.add(Book(uri.toString(), title, info.author, inMenu = true))
-                        if (!activity.isDestroyed) show()
+                        if (!activity.isDestroyed) show(0)
                     }
                 }
             }

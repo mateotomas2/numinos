@@ -30,12 +30,14 @@ import androidx.compose.ui.unit.sp
 class ChatActivity : ComponentActivity() {
     override fun attachBaseContext(base: Context) = super.attachBaseContext(LetterSize.wrap(base))
 
+    private var letterSize = 1f
     private val chat by viewModels<ChatViewModel>()
     private val changes by lazy { AppChanges(this, chat::refreshApps) }
     private val appActions by lazy { AppActions(this, ::open, chat::refreshApps, chat::refreshApps) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        letterSize = LetterSize.of(this)
         enableEdgeToEdge()
         setContent {
             ChatTheme {
@@ -48,6 +50,7 @@ class ChatActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (LetterSize.of(this) != letterSize) recreate() // Changed in the settings meanwhile.
         chat.onShown()
         changes.start()
     }

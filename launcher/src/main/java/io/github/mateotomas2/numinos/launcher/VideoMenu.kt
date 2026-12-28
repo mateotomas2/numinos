@@ -40,7 +40,7 @@ class VideoMenu(
     }
 
     private fun folder(category: String?, inside: List<Video>) =
-        AppCarousel.Item(null, nameOf(category), null, null, 1f, listOf(Action(string(R.string.open)) { close(); showAll(category) }), rowsOf(category, inside))
+        AppCarousel.Item(null, nameOf(category), null, null, 1f, listOf(Action(string(R.string.open)) { close(); showAll(category) }))
 
     /** A row that only does one thing. */
     private fun row(name: String, run: () -> Unit) = AppCarousel.Item(null, name, null, null, 1f, listOf(Action(name) { close(); run() }))
@@ -61,10 +61,10 @@ class VideoMenu(
         Action(string(R.string.delete)) { delete(video) },
     )
 
-    /** In YouTube or, without it, in the browser. */
+    /** In the app you chose or, without it, in another. */
     private fun open(video: Video) {
         val view = Intent(Intent.ACTION_VIEW, Uri.parse(video.link))
-        if (start(Intent(view).setPackage(YOUTUBE)) || start(view)) return
+        if (start(Intent(view).setPackage(VideoPlayer.packageOf(activity))) || start(view)) return
         close()
         say(R.string.video_unopened)
     }
@@ -124,6 +124,8 @@ class VideoMenu(
         videos.setCategory(key, category)
         videos.lastCategory = category
     }
+
+    fun show() = showSettings()
 
     private fun showSettings(): Unit = show(string(R.string.videos)) {
         text(string(R.string.videos_about))
@@ -191,7 +193,6 @@ class VideoMenu(
     private fun say(message: Int) = Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
 
     companion object {
-        const val YOUTUBE = "com.google.android.youtube"
         private const val MOST = 20 // More would not be readable in the column.
         private const val SEEN = 0.5f
     }

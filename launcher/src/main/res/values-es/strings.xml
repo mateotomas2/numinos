@@ -25,8 +25,11 @@
     <string name="how_many">Cuántas apps</string>
     <string name="per_day">%1$s al día</string>
     <string name="work_not_measured">Android no mide las apps de trabajo, así que no salen entre las más usadas.</string>
+    <string name="letters_everywhere">Tamaño de letra</string>
+    <string name="open_videos_with">Abrir vídeos con</string>
+    <string name="no_smart_tube">SmartTube no está instalado</string>
     <string name="gestures">Gestos</string>
-    <string name="gestures_about">Arrastra hacia abajo: categorías y, más abajo, el buscador.\nArrastra a la izquierda: tus fijadas.\nArrastra hacia arriba: tus notas, libros y vídeos.\n\nSin soltar, arriba y abajo eliges. A la izquierda entras en la categoría y, tras pararte en una app, salen sus opciones. A la derecha vuelves. Suelta para abrir.</string>
+    <string name="gestures_about">Arrastra hacia abajo: categorías y, más abajo, el buscador.\nArrastra a la izquierda: tus fijadas.\nArrastra hacia arriba: tus notas, libros y vídeos.\n\nSin soltar, arriba y abajo eliges. A la izquierda entras en la categoría y, tras pararte en una app, salen sus opciones. A la derecha vuelves. Suelta para abrir, o más arriba o más abajo de la lista para no abrir nada.</string>
     <string name="version">NuminOS %1$s (%2$d)</string>
     <string name="update_available">Nueva versión disponible</string>
     <string name="update_title">NuminOS %1$s</string>
@@ -122,7 +125,6 @@
     <string name="move_up">Subir</string>
     <string name="move_down">Bajar</string>
     <string name="delete_category">Eliminar categoría</string>
-    <string name="close">Cerrar</string>
     <string name="nothing_pinned">Aún no has fijado nada.\nPara fijar una app, mantenla pulsada\nen el buscador.</string>
     <string name="search">Buscar…</string>
     <string name="work">Trabajo</string>

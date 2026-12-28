@@ -35,7 +35,6 @@ import android.widget.Toast
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.concurrent.thread
-import kotlin.math.roundToInt
 
 /** The home screen: a clock and the latest apps. Drag down for the categories and their apps or, further, the search, left for the pinned apps, and up for the books. */
 class HomeActivity : Activity() {
@@ -79,14 +78,14 @@ class HomeActivity : Activity() {
         AppActions(this, open = { open(it) }, onOrganized = { showRecent(); showPinned(); showResults(keepPosition = true) }, onMissing = ::refreshApps)
     }
     private val limits by lazy { Limits(this) }
-    private val books by lazy { Books(this) }
     private val bookSettings by lazy { BookSettings(this, actions) }
-    private val videoMenu by lazy { VideoMenu(this, close = { things.close() }, allow = ::allowYouTube) }
-    private val noteMenu by lazy { NoteMenu(this, actions) { things.close() } }
+    private val videoMenu by lazy { VideoMenu(this, allow = ::allowVideo) }
+    private val noteMenu by lazy { NoteMenu(this, actions) }
     private val updater by lazy { Updater(this, actions, ::showUpdate) }
     private val changes by lazy { AppChanges(this, ::refreshApps) }
     private var closeSearchOnStop = false
     private var refreshes = 0
+    private var isChangingLetters = false
     private val pinnedLog by lazy { GestureLog(prefs, "pinned") }
     private val stepsLog by lazy { GestureLog(prefs, "steps") }
     private var lastLog: GestureLog? = null // Of the gesture that opened the app on screen...
@@ -137,7 +136,12 @@ class HomeActivity : Activity() {
         home.canSwipeUp = { !scroll.canScrollVertically(1) }
         things.onSearch = null
         things.onOpening = {
-            things.groups = listOf(noteMenu.group(), AppCarousel.Group(getString(R.string.books), null, false, bookItems()), videoMenu.group())
+            things.items = listOf(R.string.notes to noteMenu::show, R.string.books to bookSettings::show, R.string.videos to videoMenu::show).map { (name, show) ->
+                AppCarousel.Item(null, getString(name), null, null, 1f, listOf(Action(getString(name)) {
+                    things.close()
+                    show()
+                }))
+            }
             true
         }
         things.onShown = { content.alpha = 1 - it }
@@ -205,6 +209,7 @@ class HomeActivity : Activity() {
                 if (state == AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL) hideKeyboard()
             }
         })
+        if (savedInstanceState?.getBoolean("settings") == true) home.post(::showSettings)
     }
 
     /** The [content] gives way to the carousel. */
@@ -221,25 +226,11 @@ class HomeActivity : Activity() {
         return true
     }
 
-    /** The books of the quick menu and, last, where to choose them. */
-    private fun bookItems() = books.inMenu.map { book ->
-        val read = books.progress(book.path)?.let { getString(R.string.percent, (it * 100).roundToInt()) }
-        val actions = listOf(
-            Action(getString(R.string.open)) { ReaderActivity.open(this, book) },
-            Action(getString(R.string.remove_from_menu)) { books.setInMenu(book.path, false) },
-        )
-        AppCarousel.Item(null, book.title, null, read, 1f, actions)
-    } + getString(R.string.configure).let { name ->
-        AppCarousel.Item(null, name, null, null, 1f, listOf(Action(name) {
-            things.close()
-            bookSettings.show()
-        }))
-    }
-
     /** Its limit counts the same from a video. */
-    private fun allowYouTube(open: () -> Unit) {
-        val youtube = apps.all.find { it.packageName == VideoMenu.YOUTUBE && it.isMeasured } ?: return open()
-        actions.withinLimit(youtube, onPause = { things.close() }, open)
+    private fun allowVideo(open: () -> Unit) {
+        val name = VideoPlayer.packageOf(this)
+        val player = apps.all.find { it.packageName == name && it.isMeasured } ?: return open()
+        actions.withinLimit(player, open = open)
     }
 
     private fun itemOf(app: App) = AppCarousel.Item(app, app.label, null, timeOf(app), strengthOf(app))
@@ -497,7 +488,7 @@ class HomeActivity : Activity() {
     }
 
     private fun showSettings() = actions.show(getString(R.string.settings)) {
-        settings.fill(this, onCount = ::showRecent, onShown = {
+        settings.fill(this, onCount = ::showRecent, onLetters = ::changeLetters, onShown = {
             when {
                 !settings.shown.isByUse || averages != null -> showRecent()
                 usage.isAllowed -> refreshApps()
@@ -505,6 +496,17 @@ class HomeActivity : Activity() {
             }
         })
         updater.fill(this)
+    }
+
+    /** The settings stay open, to try another size. */
+    private fun changeLetters() {
+        isChangingLetters = true
+        recreate()
+    }
+
+    override fun onSaveInstanceState(state: Bundle) {
+        super.onSaveInstanceState(state)
+        state.putBoolean("settings", isChangingLetters)
     }
 
     private fun showUpdate() {

@@ -12,7 +12,7 @@ import java.time.LocalDate
 import kotlin.concurrent.thread
 
 /** Your notes in the quick menu, and the sheets to organize them. [close] takes the menu away. */
-class NoteMenu(private val activity: Activity, private val actions: AppActions, private val close: () -> Unit) {
+class NoteMenu(private val activity: Activity, private val actions: AppActions, private val close: () -> Unit = {}) {
     private val notes = Notes(activity)
 
     fun group(): AppCarousel.Group {
@@ -35,7 +35,7 @@ class NoteMenu(private val activity: Activity, private val actions: AppActions, 
 
     private fun row(name: String, run: () -> Unit) = AppCarousel.Item(null, name, null, null, 1f, listOf(Action(name, run)))
 
-    private fun show() = actions.show(string(R.string.notes)) {
+    fun show() = actions.show(string(R.string.notes)) {
         val all = notes.all
         val deleted = notes.trash.size
         text(string(if (all.isEmpty()) R.string.notes_none else R.string.notes_about))
