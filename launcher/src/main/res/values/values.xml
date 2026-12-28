@@ -2,7 +2,8 @@
 <resources>
     <string name="app_name">NuminOS Launcher</string>
     <string name="choose_home">Use as home screen</string>
-    <string name="hint">Drag down to search.\nDrag left, hold and choose a pinned app.</string>
+    <string name="hint">Drag down and hold to choose an app, or further to search.\nDrag left for your pinned apps.</string>
+    <string name="close">Close</string>
     <string name="nothing_pinned">Nothing pinned yet.\nTo pin an app, hold it\nin the search.</string>
     <string name="search">Search…</string>
     <string name="personal">Personal</string>

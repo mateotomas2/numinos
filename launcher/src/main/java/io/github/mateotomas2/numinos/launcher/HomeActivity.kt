@@ -37,7 +37,7 @@ import android.widget.Toast
 import java.time.format.DateTimeFormatter
 import kotlin.concurrent.thread
 
-/** The home screen: a clock and the latest apps. Drag down for the search, or left for the pinned apps. */
+/** The home screen: a clock and the latest apps. Drag down for every app or, further, the search, and left for the pinned apps. */
 class HomeActivity : Activity() {
 
     private val prefs by lazy { getSharedPreferences("launcher", MODE_PRIVATE) }
@@ -47,6 +47,7 @@ class HomeActivity : Activity() {
     private lateinit var chooseHome: View
     private lateinit var recent: LinearLayout
     private lateinit var menu: AppCarousel
+    private lateinit var browser: AppCarousel
     private lateinit var hint: View
     private lateinit var usageToday: TextView
     private lateinit var search: GestureLayout
@@ -87,14 +88,28 @@ class HomeActivity : Activity() {
         findViewById<View>(R.id.root).keepClearOfSystemBars()
 
         home = findViewById(R.id.home)
-        home.onSwipeDown = ::openSearch
         val scroll = findViewById<ScrollView>(R.id.scroll)
         home.canSwipeDown = { scroll.scrollY == 0 }
         recent = findViewById(R.id.recent)
         hint = findViewById(R.id.hint)
         hint.visibility = visibleIf(!prefs.getBoolean("menu_used", false))
         menu = findViewById(R.id.menu)
-        connect(home, menu, findViewById(R.id.content))
+        browser = findViewById(R.id.browser)
+        val content = findViewById<View>(R.id.content)
+        connect(home, menu, content)
+        home.browser = browser
+        browser.onOpening = {
+            browser.groups = groups()
+            if (apps.all.isEmpty()) openSearch() // They are still loading.
+            apps.all.isNotEmpty()
+        }
+        browser.onShown = { content.alpha = 1 - it }
+        browser.onChosen = { app -> if (!open(app)) browser.close() }
+        browser.onSearch = { from ->
+            if (from.category != null || from.isWork) onWorkTab = from.isWork
+            category = from.category
+            openSearch()
+        }
         menu.onChosen = { app ->
             prefs.edit().putBoolean("menu_used", true).apply()
             hint.visibility = View.GONE
@@ -114,7 +129,6 @@ class HomeActivity : Activity() {
         chooseHome.setOnClickListener { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
 
         search = findViewById(R.id.search)
-        search.canSwipeDown = { false }
         results = findViewById(R.id.results)
         connect(search, results, findViewById(R.id.search_content))
         search.setOnDragListener { _, event -> moveCategory(event) }
@@ -166,9 +180,26 @@ class HomeActivity : Activity() {
     /** The carousel takes what the list shows. */
     private fun showResultsInCarousel(): Boolean {
         if (list.visibility != View.VISIBLE || adapter.isEmpty) return false
-        results.items = List(adapter.count) { adapter.getItem(it)!! }.map { AppCarousel.Item(it, it.label, null, timeOf(it), strengthOf(it)) }
+        results.items = List(adapter.count) { itemOf(adapter.getItem(it)!!) }
         hideKeyboard()
         return true
+    }
+
+    private fun itemOf(app: App) = AppCarousel.Item(app, app.label, null, timeOf(app), strengthOf(app))
+
+    /** Every app and then each category, first the personal ones and then those of work, unless it is paused. */
+    private fun groups(): List<AppCarousel.Group> {
+        fun of(isWork: Boolean, name: Int, taken: List<String>): List<AppCarousel.Group> {
+            val inProfile = apps.all.filter { it.isWork == isWork }
+            val items = inProfile.map(::itemOf)
+            return listOf(AppCarousel.Group(getString(name), null, isWork, items)) + organizer.categoriesIn(inProfile).map { category ->
+                val shown = if (category in taken) getString(R.string.app_work, category) else category
+                AppCarousel.Group(shown, category, isWork, items.filter { organizer.isIn(it.app, category) })
+            }
+        }
+        val personal = of(isWork = false, R.string.all_categories, emptyList())
+        if (apps.workProfile == null || apps.isWorkPaused) return personal
+        return personal + of(isWork = true, R.string.work, personal.mapNotNull { it.category })
     }
 
     override fun onStart() {
@@ -189,12 +220,14 @@ class HomeActivity : Activity() {
     override fun onResume() {
         super.onResume()
         menu.close(animate = false)
+        browser.close(animate = false)
         results.close(animate = false)
     }
 
     override fun onStop() {
         super.onStop()
         menu.close(animate = false)
+        browser.close(animate = false)
         results.close(animate = false)
         showRecent() // With the app just opened, so little moves on the way back.
         unregisterReceiver(profileChanges)

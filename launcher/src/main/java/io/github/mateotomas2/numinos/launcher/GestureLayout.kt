@@ -7,10 +7,8 @@ import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import kotlin.math.abs
 
-/** Notices drags anywhere on it, even those that start on something you can tap: one down, or one left that [carousel] then follows. */
+/** Notices drags anywhere on it, even those that start on something you can tap: one left that [carousel] follows, or one down that [browser] follows. */
 class GestureLayout(context: Context, attrs: AttributeSet?) : FrameLayout(context, attrs) {
-
-    var onSwipeDown: () -> Unit = {}
 
     /** Asked when a touch starts. While the content is scrolled, dragging down only scrolls it back. */
     var canSwipeDown: () -> Boolean = { true }
@@ -19,6 +17,9 @@ class GestureLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
     var canDragLeft: (Float) -> Boolean = { true }
 
     lateinit var carousel: AppCarousel
+
+    /** Without one, dragging down does nothing. */
+    var browser: AppCarousel? = null
 
     private enum class Drag { NONE, DOWN, LEFT }
 
@@ -45,7 +46,7 @@ class GestureLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
             MotionEvent.ACTION_DOWN -> {
                 startX = event.x
                 startY = event.y
-                allowsDown = canSwipeDown()
+                allowsDown = browser != null && canSwipeDown()
                 allowsLeft = canDragLeft(event.y)
                 drag = Drag.NONE
             }
@@ -56,11 +57,12 @@ class GestureLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                     drag = Drag.LEFT
                 } else if (allowsDown && down > distance && down > abs(left)) {
                     drag = Drag.DOWN
-                    onSwipeDown()
+                    browser?.start(event)
                 }
             }
         }
         if (drag == Drag.LEFT) carousel.follow(event, startX)
+        if (drag == Drag.DOWN) browser?.follow(event, startX)
         return drag != Drag.NONE
     }
 }
