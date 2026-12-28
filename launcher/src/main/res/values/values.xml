@@ -21,6 +21,8 @@
     <string name="new_category">New category…</string>
     <string name="category_hint">For example, Practice</string>
     <string name="save">Save</string>
+    <string name="add_shortcut">Add %1$s to your pinned apps?</string>
+    <string name="add">Add</string>
     <string name="pinned">Pinned</string>
     <string name="categories">Categories…</string>
     <string name="all_categories">All</string>
@@ -206,6 +208,11 @@
         <item name="android:textColorSecondary">@color/text_quiet</item>
         <item name="android:fontFamily">@font/nunito</item>
         <item name="android:alertDialogTheme">@style/Dialog</item>
+    </style>
+
+    <style name="Launcher.Clear">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
     </style>
 
     <style name="Tab">

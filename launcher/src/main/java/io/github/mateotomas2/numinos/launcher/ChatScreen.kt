@@ -372,7 +372,7 @@ private fun Cards(cards: List<AppCard>, chat: ChatViewModel) = Surface(
                 Alignment.CenterVertically,
             ) {
                 val icon by produceState<ImageBitmap?>(null, app) {
-                    value = app?.let { withContext(Dispatchers.IO) { it.info.getBadgedIcon(0)?.toBitmap(144, 144)?.asImageBitmap() } }
+                    value = app?.let { withContext(Dispatchers.IO) { context.iconOf(it)?.toBitmap(144, 144)?.asImageBitmap() } }
                 }
                 Box(Modifier.size(40.dp)) { icon?.let { Image(it, null) } }
                 Column(Modifier.weight(1f).alpha(if (isGone) 0.5f else 1f)) {

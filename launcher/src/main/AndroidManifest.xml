@@ -47,6 +47,19 @@
             </intent-filter>
         </activity>
 
+        <!-- Android only sends it requests to the home screen in use. -->
+        <activity
+            android:name=".AddShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Launcher.Clear">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- A task of its own, so you can return from the browser and pressing Home doesn't close it. -->
         <activity
             android:name=".ChatActivity"

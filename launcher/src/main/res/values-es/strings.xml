@@ -21,6 +21,8 @@
     <string name="new_category">Nueva categoría…</string>
     <string name="category_hint">Por ejemplo, Práctica</string>
     <string name="save">Guardar</string>
+    <string name="add_shortcut">¿Añadir %1$s a tus apps fijadas?</string>
+    <string name="add">Añadir</string>
     <string name="pinned">Fijada</string>
     <string name="categories">Categorías…</string>
     <string name="all_categories">Todas</string>

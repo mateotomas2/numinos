@@ -118,10 +118,10 @@ class Usage(private val context: Context) {
 }
 
 /** What Android can tell about this app: nothing for work apps and copies. */
-fun Map<String, Long>.of(app: App): Long = if (app.isMeasured) this[app.info.componentName.packageName] ?: 0 else 0
+fun Map<String, Long>.of(app: App): Long = if (app.isMeasured) this[app.packageName] ?: 0 else 0
 
 /** The time in these apps together. Some have more than one icon, but their time only counts once. */
-fun Map<String, Long>.inAll(apps: List<App>) = apps.filter { it.isMeasured }.map { it.info.componentName.packageName }.distinct().sumOf { this[it] ?: 0 }
+fun Map<String, Long>.inAll(apps: List<App>) = apps.filter { it.isMeasured }.map { it.packageName }.distinct().sumOf { this[it] ?: 0 }
 
 /** As in "2 h 10 min". */
 fun Context.duration(millis: Long): String {

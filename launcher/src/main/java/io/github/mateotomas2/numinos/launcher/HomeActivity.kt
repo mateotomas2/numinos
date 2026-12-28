@@ -9,7 +9,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
 import android.os.Bundle
 import android.os.UserManager
 import android.provider.AlarmClock
@@ -398,7 +398,7 @@ class HomeActivity : Activity() {
                 title.setText(R.string.usage_average)
                 title.setPadding(0, title.paddingTop, 0, title.paddingBottom)
                 rows.addView(title)
-                apps.all.filter { it.isMeasured }.distinctBy { it.info.componentName.packageName }
+                apps.all.filter { it.isMeasured }.distinctBy { it.packageName }
                     .map { app -> app.label to week.values.sumOf { it.of(app) } / totals.size.coerceAtLeast(1) }
                     .filter { it.second >= 60_000 }.sortedByDescending { it.second }.take(12)
                     .forEach { (name, average) -> add(name, average) }
@@ -412,12 +412,18 @@ class HomeActivity : Activity() {
         val actions = listOf<Pair<Int, () -> Unit>>(
             (if (isPinned) R.string.unpin else R.string.pin) to { setPinned(app, !isPinned) },
             R.string.categories to { chooseCategories(app) },
-            R.string.info to { if (!showInfo(app)) refreshApps() },
+            if (app.shortcut == null) R.string.info to { if (!showInfo(app)) refreshApps() } else R.string.delete to { delete(app, app.shortcut) },
         )
         dialog = AlertDialog.Builder(this)
             .setTitle(app.label)
             .setItems(Array(actions.size) { getString(actions[it].first) }) { _, chosen -> actions[chosen].second() }
             .show()
+    }
+
+    private fun delete(app: App, shortcut: ShortcutInfo) {
+        organizer.setPinned(app, false)
+        remove(shortcut)
+        refreshApps()
     }
 
     private fun setPinned(app: App, pin: Boolean) {
@@ -467,17 +473,14 @@ class HomeActivity : Activity() {
 
     /** False if it could not. */
     private fun open(app: App): Boolean {
-        try {
-            getSystemService(LauncherApps::class.java).startMainActivity(app.info.componentName, app.info.user, null, null)
+        val isOpen = start(app)
+        if (isOpen) {
             recents.add(app)
             closeSearchOnStop = true // Not now, or the clock would flash before the app appears.
-            return true
-        } catch (_: ActivityNotFoundException) {
+        } else {
             refreshApps() // It was uninstalled or disabled while the list was on screen.
-        } catch (_: SecurityException) {
-            refreshApps()
         }
-        return false
+        return isOpen
     }
 
     private fun openAlarms() = startOr(R.string.no_clock_app, Intent(AlarmClock.ACTION_SHOW_ALARMS))

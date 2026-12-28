@@ -21,7 +21,7 @@ class Recents(private val prefs: SharedPreferences) {
         // Some apps have several icons, and Android doesn't say which was used: prefer the one opened from here.
         .sortedWith(compareByDescending<Pair<App, Long>> { it.second }.thenByDescending { opened[it.first.key] ?: 0 })
         .map { it.first }
-        .distinctBy { it.info.user to it.info.componentName.packageName }
+        .distinctBy { if (it.shortcut != null) it.key else it.user to it.packageName }
         .take(count)
 
     private companion object {
