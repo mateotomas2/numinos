@@ -6,7 +6,6 @@
     <string name="close">Close</string>
     <string name="nothing_pinned">Nothing pinned yet.\nTo pin an app, hold it\nin the search.</string>
     <string name="search">Search…</string>
-    <string name="personal">Personal</string>
     <string name="work">Work</string>
     <string name="work_paused">Work is paused</string>
     <string name="activate">Activate</string>

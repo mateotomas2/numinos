@@ -53,9 +53,6 @@ class HomeActivity : Activity() {
     private lateinit var search: GestureLayout
     private lateinit var results: AppCarousel
     private lateinit var field: SearchField
-    private lateinit var tabs: View
-    private lateinit var personalTab: TextView
-    private lateinit var workTab: TextView
     private lateinit var categoryBar: HorizontalScrollView
     private lateinit var categoryTabs: LinearLayout
     private lateinit var workPaused: View
@@ -136,7 +133,10 @@ class HomeActivity : Activity() {
         field = findViewById(R.id.field)
         field.onBack = ::closeSearch
         field.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
+                if (s.isNullOrBlank() && after > 0) category = null // Typing looks in all of them, unless you choose one afterwards.
+            }
+
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) = showResults()
         })
@@ -144,18 +144,13 @@ class HomeActivity : Activity() {
             if (field.text.isNotBlank() && adapter.count > 0) open(adapter.getItem(0)!!)
             true
         }
-        tabs = findViewById(R.id.tabs)
-        personalTab = findViewById(R.id.personal_tab)
-        personalTab.setOnClickListener { onWorkTab = false; category = null; showResults() }
-        workTab = findViewById(R.id.work_tab)
-        workTab.setOnClickListener { onWorkTab = true; category = null; showResults() }
         categoryBar = findViewById(R.id.category_bar)
         categoryTabs = findViewById(R.id.category_tabs)
         workPaused = findViewById(R.id.work_paused)
         findViewById<View>(R.id.activate_work).setOnClickListener { activateWork() }
         nothingFound = findViewById(R.id.nothing_found)
         listArea = findViewById(R.id.list_area)
-        search.canDragLeft = { it < listArea.bottom } // The categories below move sideways themselves.
+        search.canDragLeft = { it > listArea.top } // The categories above move sideways themselves.
         results.onOpening = ::showResultsInCarousel
 
         adapter = ArrayAdapter(this, R.layout.app_row)
@@ -187,19 +182,28 @@ class HomeActivity : Activity() {
 
     private fun itemOf(app: App) = AppCarousel.Item(app, app.label, null, timeOf(app), strengthOf(app))
 
-    /** Every app and then each category, first the personal ones and then those of work, unless it is paused. */
-    private fun groups(): List<AppCarousel.Group> {
-        fun of(isWork: Boolean, name: Int, taken: List<String>): List<AppCarousel.Group> {
-            val inProfile = apps.all.filter { it.isWork == isWork }
-            val items = inProfile.map(::itemOf)
-            return listOf(AppCarousel.Group(getString(name), null, isWork, items)) + organizer.categoriesIn(inProfile).map { category ->
-                val shown = if (category in taken) getString(R.string.app_work, category) else category
-                AppCarousel.Group(shown, category, isWork, items.filter { organizer.isIn(it.app, category) })
-            }
+    /** A list to look through: every app of a profile, or one of its categories. */
+    private data class Section(val name: String, val category: String?, val isWork: Boolean) {
+        fun holds(app: App, organizer: Organizer) = app.isWork == isWork && (category == null || organizer.isIn(app, category))
+    }
+
+    /** First the personal ones and then those of work. The drag down and the search show the same. */
+    private fun sections(): List<Section> {
+        val personal = organizer.categoriesIn(apps.all.filter { !it.isWork })
+        val work = organizer.categoriesIn(apps.all.filter { it.isWork })
+        return buildList {
+            add(Section(getString(R.string.all_categories), null, false))
+            personal.forEach { add(Section(it, it, false)) }
+            if (apps.workProfile == null) return@buildList
+            add(Section(getString(R.string.work), null, true))
+            if (!apps.isWorkPaused) work.forEach { add(Section(if (it in personal) getString(R.string.app_work, it) else it, it, true)) }
         }
-        val personal = of(isWork = false, R.string.all_categories, emptyList())
-        if (apps.workProfile == null || apps.isWorkPaused) return personal
-        return personal + of(isWork = true, R.string.work, personal.mapNotNull { it.category })
+    }
+
+    private fun groups(): List<AppCarousel.Group> {
+        val items = apps.all.map(::itemOf)
+        return sections().map { section -> AppCarousel.Group(section.name, section.category, section.isWork, items.filter { section.holds(it.app, organizer) }) }
+            .filter { it.items.isNotEmpty() && !(it.isWork && apps.isWorkPaused) }
     }
 
     override fun onStart() {
@@ -286,52 +290,50 @@ class HomeActivity : Activity() {
 
     private fun showResults(keepPosition: Boolean = false) {
         val isPaused = onWorkTab && apps.isWorkPaused
-        val isSearching = field.text.isNotBlank()
-        val inProfile = apps.all.filter { it.isWork == onWorkTab }
-        val categories = organizer.categoriesIn(inProfile)
-        if (category !in categories) category = null
-        val narrowedTo = category
-        // Typing searches every category, so the chosen one only counts while browsing.
-        val results = when {
-            isSearching -> inProfile.search(field.text.toString(), organizer::categoriesOf)
-            narrowedTo != null -> inProfile.filter { organizer.isIn(it, narrowedTo) }
-            else -> inProfile
-        }
+        val sections = sections()
+        val section = sections.find { it.category == category && it.isWork == onWorkTab } ?: sections.first { it.category == null && it.isWork == onWorkTab }
+        category = section.category
+        val inSection = apps.all.filter { section.holds(it, organizer) }
+        val results = if (field.text.isBlank()) inSection else inSection.search(field.text.toString(), organizer::categoriesOf)
         adapter.setNotifyOnChange(false)
         adapter.clear()
         adapter.addAll(results)
         adapter.notifyDataSetChanged()
         if (!keepPosition) list.setSelection(0)
 
-        tabs.visibility = visibleIf(apps.workProfile != null)
-        personalTab.isSelected = !onWorkTab
-        workTab.isSelected = onWorkTab
-        categoryBar.visibility = visibleIf(!isPaused && !isSearching && categories.isNotEmpty())
-        showCategoryTabs(categories)
+        categoryBar.visibility = visibleIf(sections.size > 1)
+        showTabs(sections, section)
         workPaused.visibility = visibleIf(isPaused)
         list.visibility = visibleIf(!isPaused)
-        nothingFound.visibility = visibleIf(!isPaused && results.isEmpty() && isSearching)
+        nothingFound.visibility = visibleIf(!isPaused && results.isEmpty() && field.text.isNotBlank())
     }
 
-    private fun showCategoryTabs(categories: List<String>) {
-        categoryTabs.removeAllViews()
-        for (option in listOf(null) + categories) {
-            val tab = layoutInflater.inflate(R.layout.category_tab, categoryTabs, false) as TextView
-            tab.text = option ?: getString(R.string.all_categories)
-            tab.isSelected = option == category
-            tab.setOnClickListener {
-                category = option
-                hideKeyboard() // Choosing a category means looking through it, not typing.
-                showResults()
+    private fun showTabs(sections: List<Section>, chosen: Section) {
+        if (sections != (0 until categoryTabs.childCount).map { categoryTabs.getChildAt(it).tag }) {
+            categoryTabs.removeAllViews()
+            for (section in sections) {
+                val tab = layoutInflater.inflate(R.layout.category_tab, categoryTabs, false) as TextView
+                tab.text = section.name
+                tab.tag = section
+                tab.setOnClickListener {
+                    onWorkTab = section.isWork
+                    category = section.category
+                    showResults()
+                }
+                if (section.category != null) tab.setOnLongClickListener {
+                    tab.startDragAndDrop(null, View.DragShadowBuilder(tab), tab, 0).also { if (it) tab.alpha = 0.3f }
+                }
+                categoryTabs.addView(tab)
             }
-            if (option != null) tab.setOnLongClickListener {
-                tab.startDragAndDrop(null, View.DragShadowBuilder(tab), tab, 0).also { if (it) tab.alpha = 0.3f }
-            }
-            categoryTabs.addView(tab)
+        }
+        for (i in sections.indices) categoryTabs.getChildAt(i).isSelected = sections[i] == chosen
+        categoryBar.post {
+            val tab = categoryTabs.findViewWithTag<View>(chosen) ?: return@post
+            categoryBar.smoothScrollTo(tab.left - (categoryBar.width - tab.width) / 2, 0)
         }
     }
 
-    /** The others make room as the held category passes over them. It can't go before the tab with every app. */
+    /** The others make room as the held category passes over them. It stays in its profile, after the tab with every app. */
     private fun moveCategory(event: DragEvent): Boolean {
         val held = event.localState as? View ?: return false
         if (held.parent != categoryTabs) return true // The tabs were made again meanwhile.
@@ -342,7 +344,10 @@ class HomeActivity : Activity() {
                 if (event.x > categoryBar.width - edge) categoryBar.smoothScrollBy(edge.toInt(), 0)
                 val x = event.x + categoryBar.scrollX - categoryTabs.left
                 val others = (0 until categoryTabs.childCount).map(categoryTabs::getChildAt) - held
-                val place = others.count { it.left + it.width / 2 < x }.coerceAtLeast(1)
+                val isWork = (held.tag as Section).isWork
+                val first = others.indexOfFirst { (it.tag as Section).isWork == isWork } + 1
+                val last = others.indexOfLast { (it.tag as Section).isWork == isWork } + 1
+                val place = others.count { it.left + it.width / 2 < x }.coerceIn(first, last)
                 if (place != categoryTabs.indexOfChild(held)) {
                     TransitionManager.beginDelayedTransition(categoryTabs, ChangeBounds().setDuration(150))
                     categoryTabs.removeView(held)
@@ -351,10 +356,13 @@ class HomeActivity : Activity() {
             }
             DragEvent.ACTION_DRAG_ENDED -> {
                 held.alpha = 1f
-                val order = (1 until categoryTabs.childCount).map { (categoryTabs.getChildAt(it) as TextView).text.toString() }
-                if (order != organizer.categoriesIn(apps.all.filter { it.isWork == onWorkTab })) {
+                val isWork = (held.tag as Section).isWork
+                val order = (0 until categoryTabs.childCount).map { categoryTabs.getChildAt(it).tag as Section }
+                    .filter { it.isWork == isWork }.mapNotNull { it.category }
+                if (order != organizer.categoriesIn(apps.all.filter { it.isWork == isWork })) {
                     organizer.setOrder(order)
                     showPinned()
+                    showResults(keepPosition = true)
                 }
             }
         }

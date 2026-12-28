@@ -156,6 +156,22 @@
                 android:textColorHint="?android:attr/textColorSecondary"
                 android:textSize="28sp" />
 
+            <HorizontalScrollView
+                android:id="@+id/category_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipToPadding="false"
+                android:paddingHorizontal="20dp"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/category_tabs"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
             <FrameLayout
                 android:id="@+id/list_area"
                 android:layout_width="match_parent"
@@ -211,40 +227,6 @@
                         android:textSize="22sp" />
                 </LinearLayout>
             </FrameLayout>
-
-            <HorizontalScrollView
-                android:id="@+id/category_bar"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clipToPadding="false"
-                android:paddingHorizontal="20dp"
-                android:scrollbars="none"
-                android:visibility="gone">
-
-                <LinearLayout
-                    android:id="@+id/category_tabs"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal" />
-            </HorizontalScrollView>
-
-            <LinearLayout
-                android:id="@+id/tabs"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="20dp"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/personal_tab"
-                    style="@style/Tab"
-                    android:text="@string/personal" />
-
-                <TextView
-                    android:id="@+id/work_tab"
-                    style="@style/Tab"
-                    android:text="@string/work" />
-            </LinearLayout>
         </LinearLayout>
 
         <io.github.mateotomas2.numinos.launcher.AppCarousel
