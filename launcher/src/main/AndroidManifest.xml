@@ -144,6 +144,21 @@
             android:taskAffinity=".journal"
             android:windowSoftInputMode="stateHidden|adjustResize" />
 
+        <!-- Part of the home screen, so pressing Home closes it. -->
+        <activity
+            android:name=".SearchActivity"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+            android:exported="false"
+            android:label="@string/search_things"
+            android:windowSoftInputMode="stateVisible|adjustResize" />
+
+        <!-- The model of the search, in a process of its own, so that the home screen survives if it takes too much memory. -->
+        <service
+            android:name=".ThinkerService"
+            android:exported="false"
+            android:process=":thinker" />
+
         <!-- For the notes and the videos. -->
         <activity
             android:name=".ShareActivity"

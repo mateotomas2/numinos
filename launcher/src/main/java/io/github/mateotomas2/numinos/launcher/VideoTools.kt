@@ -33,6 +33,10 @@ class VideoTools(context: Context) : SectionTools(context, Section.VIDEOS) {
         ) { orderCategories(it.getJSONArray("categories")) },
     )
 
+    override val search = searchTool("saved videos") { hit ->
+        videos.find(hit.key)?.let { JSONObject().put("id", idsOf(listOf(it.key))[it.key]).put("title", it.name).put("category", it.category ?: JSONObject.NULL) }
+    }
+
     private fun list(): Outcome {
         val all = videos.all
         val ids = idsOf(all.map { it.key })

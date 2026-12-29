@@ -53,7 +53,7 @@ class JournalActivity : Activity() {
         findViewById<View>(R.id.unlock).setOnClickListener { ask() }
         findViewById<View>(R.id.see_days).setOnClickListener { showDays() }
         findViewById<View>(R.id.add_question).setOnClickListener { showQuestions() }
-        savedInstanceState?.getString(DAY)?.let { day = LocalDate.parse(it) }
+        (if (savedInstanceState == null) intent.getStringExtra(DAY) else savedInstanceState.getString(DAY))?.let { day = LocalDate.parse(it) }
         val left = lastNonConfigurationInstance as? Long // It was open, and Android only made it again, as when the night colors come.
         if (left != null) {
             unlock(savedInstanceState?.getInt(CURSOR))
@@ -66,12 +66,14 @@ class JournalActivity : Activity() {
         if (isUnlocked && SystemClock.elapsedRealtime() - leftAt > AWAY) lock()
     }
 
-    /** From the home screen, always today's page. */
+    /** From the home screen, always today's page. From the search, the one you found. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         sheet?.dismiss()
         shouldAsk = true
-        if (day != LocalDate.now()) turnTo(LocalDate.now())
+        val next = intent.getStringExtra(DAY)?.let(LocalDate::parse) ?: LocalDate.now()
+        if (day != next) turnTo(next)
+        wasToday = next == LocalDate.now()
     }
 
     override fun onResume() {
@@ -232,10 +234,13 @@ class JournalActivity : Activity() {
 
     private fun say(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
-    private companion object {
-        const val DAY = "day"
-        const val CURSOR = "cursor"
-        const val EXPORT = 1
+    companion object {
+        private const val DAY = "day"
+        private const val CURSOR = "cursor"
+        private const val EXPORT = 1
         const val AWAY = 60_000L // Out of here for longer, it locks.
+
+        /** Without a [day], today's page. */
+        fun open(context: Context, day: LocalDate? = null) = context.startActivity(Intent(context, JournalActivity::class.java).putExtra(DAY, day?.toString()))
     }
 }

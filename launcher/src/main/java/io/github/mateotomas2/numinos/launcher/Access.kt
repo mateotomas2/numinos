@@ -12,7 +12,11 @@ enum class Access(val key: String, val label: Int, val question: Int, private va
     VIDEOS("videos", R.string.videos, R.string.ask_videos, Section.VIDEOS),
     JOURNAL("journal", R.string.journal, R.string.ask_journal, Section.JOURNAL),
     QUESTIONS("journal questions", R.string.journal_your_questions, R.string.ask_questions, Section.QUESTIONS),
+    CHATS("other chats", R.string.chats_other, R.string.ask_chats, Section.CHATS),
     HOME("home screen", R.string.home_look, R.string.ask_home, Section.HOME);
+
+    /** Without the search there is nothing to use the others chats for. */
+    val isUseful get() = this != CHATS || Search.isUsed
 
     companion object {
         fun of(tool: String): Access {

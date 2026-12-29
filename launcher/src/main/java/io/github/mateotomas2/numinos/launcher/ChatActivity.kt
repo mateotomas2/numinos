@@ -39,6 +39,7 @@ class ChatActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         letterSize = LetterSize.of(this)
+        if (savedInstanceState == null) intent.getStringExtra(CHAT)?.let(chat::open)
         enableEdgeToEdge()
         setContent {
             ChatTheme {
@@ -81,7 +82,7 @@ class ChatActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        chat.enter()
+        intent.getStringExtra(CHAT)?.let(chat::open) ?: chat.enter()
     }
 
     private fun open(app: App) {
@@ -96,6 +97,13 @@ class ChatActivity : ComponentActivity() {
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(this, R.string.no_browser, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    companion object {
+        private const val CHAT = "chat"
+
+        /** A saved chat. */
+        fun open(context: Context, id: String) = context.startActivity(Intent(context, ChatActivity::class.java).putExtra(CHAT, id))
     }
 }
 

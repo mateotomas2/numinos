@@ -46,7 +46,7 @@ class VideoMenu(
         next.setOnDismissListener { thumbnails.close() }
         tab = ALL
         tabs = emptyList()
-        board = Board(next.cards, R.layout.card_video, { it.key }, ::fill, { video -> allow { open(video) } }, ::showMenu) {
+        board = Board(next.cards, R.layout.card_video, { it.key }, ::fill, ::play, ::showMenu) {
             videos.setOrder(it)
             reload()
         }
@@ -104,12 +104,15 @@ class VideoMenu(
 
     /** Opening it is always the first. */
     private fun actionsOf(video: Video) = listOf(
-        Action(string(R.string.open)) { allow { open(video) } },
+        Action(string(R.string.open)) { play(video) },
         Action(string(R.string.category)) { chooseCategory(video) },
         Action(string(if (video.isSeen) R.string.mark_unseen else R.string.mark_seen)) { videos.setSeen(video.key, !video.isSeen) },
         Action(string(R.string.share)) { share(video) },
         Action(string(R.string.delete)) { delete(video) },
     )
+
+    /** If its time for today is not over. */
+    fun play(video: Video) = allow { open(video) }
 
     /** In the app you chose or, without it, in another. */
     private fun open(video: Video) {

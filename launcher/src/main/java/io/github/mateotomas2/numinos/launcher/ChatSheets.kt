@@ -335,7 +335,7 @@ fun PrivacySheet(chat: ChatViewModel, onClose: () -> Unit) =
                 if (chat.apps.workProfile != null) Toggle(stringResource(R.string.include_work), chat.includeWork, chat::shareWork) { Switch(it, null) }
                 Column(Modifier.padding(vertical = 12.dp)) {
                     Quiet(stringResource(R.string.share_sections), Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
-                    for (access in Access.entries) {
+                    for (access in Access.entries.filter { it.isUseful }) {
                         Toggle(stringResource(access.label), access !in chat.never, { chat.letAsk(access, it) }) {
                             Quiet(stringResource(if (it) R.string.access_ask else R.string.access_never), Modifier.padding(end = 12.dp))
                             Switch(it, null)

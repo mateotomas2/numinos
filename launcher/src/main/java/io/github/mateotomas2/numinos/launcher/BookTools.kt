@@ -9,7 +9,7 @@ class BookTools(context: Context) : SectionTools(context, Section.BOOKS) {
     private val books = Books(context)
 
     /** Without the PDFs that you didn't choose, which can be bills or anything else. */
-    private val present get() = books.all.filter { it.isThere && (it.inMenu || !it.isPdf) }
+    private val visible get() = books.all.filter { it.isThere && (it.inMenu || !it.isPdf) }
 
     override val rules = "Books: you can see the list, order it and choose which ones they see in NuminOS. You can't read, add or delete them, and you don't see the PDFs that they have not chosen."
 
@@ -19,8 +19,12 @@ class BookTools(context: Context) : SectionTools(context, Section.BOOKS) {
         Tool("order_books", "Puts these books first, in this order. The others go after, as they are now.", IDS, run = ::order),
     )
 
+    override val search = searchTool("books, by their title and author,") { hit ->
+        visible.find { it.path == hit.key }?.let { JSONObject().put("id", idsOf(listOf(it.path))[it.path]).put("title", it.title).put("author", it.author) }
+    }
+
     private fun list(): Outcome {
-        val all = present
+        val all = visible
         val ids = idsOf(all.map { it.path })
         val rows = all.map { book ->
             val read = runCatching { books.progress(book.path) }.getOrNull() ?: 0.0
@@ -31,14 +35,14 @@ class BookTools(context: Context) : SectionTools(context, Section.BOOKS) {
     }
 
     private fun show(input: JSONObject, isShown: Boolean): Outcome {
-        val (found, warning) = find(input, "ids", present.map { it.path })
+        val (found, warning) = find(input, "ids", visible.map { it.path })
         if (found.isEmpty()) return failure("no books were changed.$warning")
         found.forEach { books.setInMenu(it, isShown) }
         return done("Done.$warning", context.getString(if (isShown) R.string.tool_books_shown else R.string.tool_books_hidden), titlesOf(found))
     }
 
     private fun order(input: JSONObject): Outcome {
-        val all = present.map { it.path }
+        val all = visible.map { it.path }
         val (first, warning) = find(input, "ids", all)
         if (first.isEmpty()) return failure("no books were moved.$warning")
         books.setOrder(first + (all - first.toSet()))

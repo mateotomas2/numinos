@@ -17,12 +17,17 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("VERSION_CODE")?.toInt() ?: 1
-        versionName = "0.25.0"
+        versionName = "0.26.0"
         versionNameSuffix = System.getenv("VERSION_SUFFIX")
     }
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true // The reader asks for it.
+    }
+
+    packaging.jniLibs {
+        useLegacyPackaging = true // Compressed, or every update would be twice as large.
+        excludes += listOf("armeabi-v7a", "x86", "x86_64").map { "lib/$it/libonnxruntime*.so" } // Other phones go without the search.
     }
 
     signingConfigs {
@@ -56,6 +61,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation("androidx.media3:media3-transformer:1.11.2") // Makes videos small enough to send.
     implementation("androidx.media3:media3-effect:1.11.2")
+
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0") // Runs the models of the search.
 
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation("androidx.fragment:fragment:1.9.0")

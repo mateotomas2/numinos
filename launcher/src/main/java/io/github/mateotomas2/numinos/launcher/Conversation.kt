@@ -165,6 +165,7 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
                     refreshAccess() // You may have changed it meanwhile.
                     // Read only now, as it covers a whole year.
                     if (name == CategoryTools.USAGE && !isRefused && tools.apps.canMeasure) tools.apps.habits = withContext(Dispatchers.IO) { usage.habits() }
+                    if (!isRefused) tools.lookUp(call)
                     val outcome = if (isRefused) tools.refuse(access) else tools.run(call)
                     val shown = JSONObject().put("title", outcome.title).put("lines", JSONArray(outcome.lines)).put("failed", outcome.failed)
                         .put("tool", name)
@@ -175,7 +176,7 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
                     if (isRefused || access == null) shown.put("refused", true) else when (name) { // The rest stands for something of yours.
                         CategoryTools.LIST -> shown.put("isList", true)
                         CategoryTools.USAGE -> if (!outcome.failed) shown.put("isUsage", true)
-                        JournalTools.READ -> shown.put("isPages", true)
+                        JournalTools.READ, JournalTools.FIND -> shown.put("isPages", true)
                     }
                     add(
                         JSONObject().put("role", "tool").put("tool_call_id", call.getString("id"))

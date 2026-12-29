@@ -2,7 +2,7 @@
 
 NuminOS is a calm home screen for Android: a clock, a phrase and the few apps you choose to see. It shows how long you use each one, and it is made for one hand.
 
-It has no account and no server. Your notes, journal, books and videos stay on your phone. The internet is used only to look for updates here, for YouTube titles and thumbnails, and for the chat, if you connect it.
+It has no account and no server. Your notes, journal, books and videos stay on your phone. The internet is used only to look for updates here, for YouTube titles and thumbnails, to download the model of the search if you turn it on, and for the chat, if you connect it.
 
 Requires Android 10 or newer. The living backgrounds need Android 13.
 
@@ -15,6 +15,7 @@ Requires Android 10 or newer. The living backgrounds need Android 13.
 - **Journal:** a blank page for each day, opened with your fingerprint, with questions to add when you want them.
 - **Books:** a reader for the EPUB and PDF files on your phone.
 - **Videos:** your YouTube links, in categories. They open in YouTube or SmartTube.
+- **Search:** finds your notes, videos, books, chats and journal by their meaning, with a model that runs on your phone. It is off until you choose one in the settings, about 220 MB from Hugging Face. The journal only comes up after your fingerprint. It needs a 64-bit ARM phone, which is almost every one.
 - **Backgrounds:** fog, sky, water, moon and breath move slowly behind it all.
 - **Chat:** with any model, through your own [OpenRouter](https://openrouter.ai) account. It can arrange your apps, paint backgrounds and make pictures and videos. It sees nothing of yours, not even the names of your apps, until it asks and you allow it, for each kind of thing in each chat. It can read your journal, after your fingerprint, but not change it.
 

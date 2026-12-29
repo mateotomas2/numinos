@@ -24,6 +24,9 @@ class Journal(private val context: Context) {
         ""
     }
 
+    /** Another one each time the page changes. */
+    fun stampOf(day: LocalDate) = fileOf(day).run { "${lastModified()}|${length()}" }
+
     /** An empty page goes away. */
     @Throws(IOException::class)
     fun save(day: LocalDate, markdown: String) {

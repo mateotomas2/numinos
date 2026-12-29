@@ -57,6 +57,8 @@ class JournalTools(context: Context) : SectionTools(context, Section.JOURNAL) {
         Tool(READ, "What the person wrote on those days, in Markdown.", """"days":{"type":"array","items":{"type":"string"},"description":"Such as 2026-01-31"}""", changes = false, run = ::read),
     )
 
+    override val search = searchTool("parts of the journal") { JSONObject().put("day", it.key).put("part", it.text) }
+
     private fun dayOf(text: String) = runCatching { LocalDate.parse(text.trim()) }.getOrNull()
 
     private fun list(from: LocalDate?, to: LocalDate?): Outcome {
@@ -89,6 +91,20 @@ class JournalTools(context: Context) : SectionTools(context, Section.JOURNAL) {
 
     companion object {
         const val READ = "read_journal_pages"
+        const val FIND = SEARCH + "journal"
         private const val MOST = 40_000 // Letters.
     }
+}
+
+/** What was said in the other chats. There is no other way to see them. */
+class OtherChatTools(context: Context) : SectionTools(context, Section.CHATS) {
+    override val rules = "Other chats: what the person and the AI said in them, which you can only search. Use it when they speak of something from another chat."
+
+    override val tools = emptyList<Tool>()
+
+    override val search = searchTool("other chats") { JSONObject().put("title", it.title).put("part", it.text) }
+
+    override fun state() = emptyMap<String, String>()
+
+    override fun putBack(values: Map<String, String?>) = true
 }

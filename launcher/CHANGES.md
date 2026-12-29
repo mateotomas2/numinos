@@ -1,5 +1,12 @@
 Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
 
+## 0.26.0
+- Buscar en lo tuyo: encuentra por el significado en tus notas, vídeos, libros, chats y diario. Está apagado; actívalo en Ajustes y elige un modelo.
+- Una vez activado, arrastra hacia arriba y elige Buscar en lo tuyo. El diario solo sale después de tu huella.
+- Todo pasa en tu móvil. Al apagarlo se borran el modelo y lo que había leído.
+- La IA del chat también puede buscar así, con los mismos permisos de siempre. También en tus otros chats, si la dejas.
+- La app ocupa más, por el motor de la búsqueda.
+
 ## 0.25.0
 - La IA ya no ve nada tuyo sin preguntarte. La primera vez que necesita algo en un chat, como tus apps o tus notas, te sale una tarjeta para permitirlo o no.
 - Si se lo permites con tu huella, también puede leer tu diario, pero no cambiarlo.

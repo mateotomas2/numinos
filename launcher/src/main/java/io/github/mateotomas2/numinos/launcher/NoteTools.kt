@@ -33,6 +33,10 @@ class NoteTools(context: Context) : SectionTools(context, Section.NOTES) {
         Tool("order_notes", "Puts these notes first, in this order. The others go after, as they are now.", IDS, run = ::order),
     )
 
+    override val search = searchTool("notes") { hit ->
+        idsOf(listOf(hit.key))[hit.key].takeIf { notes.read(hit.key) != null }?.let { JSONObject().put("id", it).put("title", hit.title).put("part", hit.text) }
+    }
+
     private fun list(search: String): Outcome {
         val words = search.searchable().split(' ').filter { it.isNotBlank() }
         val texts = if (words.isEmpty()) emptyMap() else notes.texts().mapValues { it.value.searchable() }

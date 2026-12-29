@@ -144,7 +144,8 @@ class HomeActivity : Activity() {
         home.canSwipeUp = { !scroll.canScrollVertically(1) }
         things.onSearch = null
         things.onOpening = {
-            things.items = listOf(R.string.notes to noteMenu::show, R.string.books to bookMenu::show, R.string.videos to videoMenu::show, R.string.journal to ::openJournal).map { (name, show) ->
+            val find = if (Search.of(this).isOn) listOf(R.string.search_things to ::openFinder) else emptyList()
+            things.items = (listOf(R.string.notes to noteMenu::show, R.string.books to bookMenu::show, R.string.videos to videoMenu::show, R.string.journal to ::openJournal) + find).map { (name, show) ->
                 AppCarousel.Item(null, getString(name), null, null, 1f, listOf(Action(getString(name)) {
                     things.close()
                     show()
@@ -317,6 +318,7 @@ class HomeActivity : Activity() {
         showUpdate()
         showLook()
         updater.refresh()
+        Search.of(this).forgetGone()
     }
 
     /** Until now the carousel stayed, or the clock would flash before the app appears. */
@@ -667,7 +669,9 @@ class HomeActivity : Activity() {
         return isOpen
     }
 
-    private fun openJournal() = startActivity(Intent(this, JournalActivity::class.java))
+    private fun openJournal() = JournalActivity.open(this)
+
+    private fun openFinder() = startActivity(Intent(this, SearchActivity::class.java))
 
     private fun openAlarms() = startOr(R.string.no_clock_app, Intent(AlarmClock.ACTION_SHOW_ALARMS))
 
