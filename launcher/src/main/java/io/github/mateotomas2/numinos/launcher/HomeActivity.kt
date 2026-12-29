@@ -37,7 +37,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.concurrent.thread
 
-/** The home screen: a clock and the latest apps. Drag down for the categories and their apps or, further, the search, left for the pinned apps, and up for the books. */
+/** The home screen: a clock and the latest apps. Drag down for the categories and their apps or, further, the search, left for the pinned apps, and up for the notes, books, videos and journal. */
 class HomeActivity : Activity() {
     override fun attachBaseContext(base: Context) = super.attachBaseContext(LetterSize.wrap(base))
 
@@ -144,7 +144,7 @@ class HomeActivity : Activity() {
         home.canSwipeUp = { !scroll.canScrollVertically(1) }
         things.onSearch = null
         things.onOpening = {
-            things.items = listOf(R.string.notes to noteMenu::show, R.string.books to bookMenu::show, R.string.videos to videoMenu::show).map { (name, show) ->
+            things.items = listOf(R.string.notes to noteMenu::show, R.string.books to bookMenu::show, R.string.videos to videoMenu::show, R.string.journal to ::openJournal).map { (name, show) ->
                 AppCarousel.Item(null, getString(name), null, null, 1f, listOf(Action(getString(name)) {
                     things.close()
                     show()
@@ -666,6 +666,8 @@ class HomeActivity : Activity() {
         }
         return isOpen
     }
+
+    private fun openJournal() = startActivity(Intent(this, JournalActivity::class.java))
 
     private fun openAlarms() = startOr(R.string.no_clock_app, Intent(AlarmClock.ACTION_SHOW_ALARMS))
 

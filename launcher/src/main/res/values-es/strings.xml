@@ -57,7 +57,7 @@
     <string name="open_videos_with">Abrir vídeos con</string>
     <string name="no_smart_tube">SmartTube no está instalado</string>
     <string name="gestures">Gestos</string>
-    <string name="gestures_about">Arrastra hacia abajo: categorías y, más abajo, el buscador.\nArrastra a la izquierda: tus fijadas.\nArrastra hacia arriba: tus notas, libros y vídeos.\n\nSin soltar, arriba y abajo eliges. A la izquierda entras en la categoría y, tras pararte en una app, salen sus opciones. A la derecha vuelves. Suelta para abrir, o más arriba o más abajo de la lista para no abrir nada.</string>
+    <string name="gestures_about">Arrastra hacia abajo: categorías y, más abajo, el buscador.\nArrastra a la izquierda: tus fijadas.\nArrastra hacia arriba: tus notas, libros, vídeos y diario.\n\nSin soltar, arriba y abajo eliges. A la izquierda entras en la categoría y, tras pararte en una app, salen sus opciones. A la derecha vuelves. Suelta para abrir, o más arriba o más abajo de la lista para no abrir nada.</string>
     <string name="version">Versión</string>
     <string name="update_available">Nueva versión disponible</string>
     <string name="update_title">NuminOS %1$s</string>
@@ -129,6 +129,43 @@
         <item quantity="one">%1$d nota guardada</item>
         <item quantity="other">%1$d notas guardadas</item>
     </plurals>
+    <string name="journal">Diario</string>
+    <string name="journal_locked">Tu diario está cerrado.</string>
+    <string name="journal_unprotected">Tu móvil no tiene bloqueo de pantalla, así que el diario tampoco</string>
+    <string name="journal_not_saved">No se ha podido guardar la página</string>
+    <string name="journal_today">Hoy, %1$s</string>
+    <string name="journal_days">Días</string>
+    <string name="journal_go_today">Hoy</string>
+    <string name="journal_previous">Mes anterior</string>
+    <string name="journal_next">Mes siguiente</string>
+    <string name="journal_written">%1$s, escrito</string>
+    <string name="journal_add_question">Añadir pregunta</string>
+    <string name="journal_your_questions">Preguntas del diario</string>
+    <string name="journal_edit_questions">Cambiar las preguntas…</string>
+    <string name="journal_ask_ideas">Pedir ideas a la IA…</string>
+    <string name="journal_questions_about">Escribe una en cada línea. La IA puede ver y cambiar estas preguntas si se lo pides, pero nunca lo que escribes en el diario.</string>
+    <string name="journal_question_hint">Escribe una pregunta…</string>
+    <string-array name="journal_questions">
+        <item>¿Qué quiero recordar de hoy?</item>
+        <item>¿Cómo me siento ahora mismo?</item>
+        <item>¿Qué agradezco?</item>
+        <item>¿Qué me preocupa y qué puedo hacer?</item>
+        <item>¿Qué he aprendido?</item>
+        <item>¿Qué quiero para mañana?</item>
+    </string-array>
+    <string name="journal_copies">Guardar copias</string>
+    <string name="journal_copies_about">Tendrás un archivo por cada día en la carpeta que elijas. La huella no los protege: quien abra esa carpeta podrá leerlos.</string>
+    <string name="journal_choose_folder">Elegir carpeta</string>
+    <string name="journal_not_exported">No se ha podido guardar el diario ahí</string>
+    <plurals name="journal_exported">
+        <item quantity="one">%1$d día guardado</item>
+        <item quantity="other">%1$d días guardados</item>
+    </plurals>
+    <string name="tool_journal_looking">Mirando las preguntas del diario…</string>
+    <string name="tool_journal_changing">Cambiando las preguntas del diario…</string>
+    <string name="tool_journal_looked">Ha mirado las preguntas del diario</string>
+    <string name="tool_journal_set">Ha cambiado las preguntas del diario</string>
+    <string name="journal_changed">Preguntas del diario cambiadas</string>
     <string name="videos">Vídeos</string>
     <string name="add_copied_link">Añadir enlace copiado</string>
     <string name="no_copied_link">No has copiado ningún enlace de YouTube</string>
@@ -241,13 +278,14 @@
     <string name="use_code">Conectar</string>
     <string name="connecting">Conectando…</string>
     <string name="disconnect">Desconectar</string>
-    <string name="organize_about">Habla con cualquier modelo, crea imágenes y vídeos y pídele que ordene tus apps. Lo que escribes y adjuntas va a OpenRouter y al modelo que elijas. Los nombres de tus apps, solo cuando preguntas por ellas. Tus notas, libros y vídeos, solo si lo activas.</string>
+    <string name="organize_about">Habla con cualquier modelo, crea imágenes y vídeos y pídele que ordene tus apps. Lo que escribes y adjuntas va a OpenRouter y al modelo que elijas. Los nombres de tus apps, solo cuando preguntas por ellas. Tus notas, libros y vídeos, solo si lo activas. Lo que escribes en el diario, nunca.</string>
     <string name="chat_welcome">¿En qué te ayudo?</string>
     <string-array name="chat_suggestions">
         <item>Organiza todas mis apps</item>
         <item>¿Qué apps no uso?</item>
         <item>¿Qué apps no tienen categoría?</item>
         <item>Crea un fondo de mar en calma</item>
+        <item>Propón preguntas para mi diario</item>
     </string-array>
     <string name="message_hint">Escribe un mensaje</string>
     <string name="send">Enviar</string>

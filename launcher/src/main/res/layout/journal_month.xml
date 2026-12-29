@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="16dp">
+
+    <GridLayout
+        android:id="@+id/days"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:columnCount="7" />
+
+    <!-- Next to the thumb. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <ImageView
+            android:id="@+id/previous"
+            style="@style/NoteButton"
+            android:contentDescription="@string/journal_previous"
+            android:src="@drawable/ic_previous" />
+
+        <TextView
+            android:id="@+id/today"
+            style="@style/JournalButton"
+            android:text="@string/journal_go_today" />
+
+        <ImageView
+            android:id="@+id/next"
+            style="@style/NoteButton"
+            android:contentDescription="@string/journal_next"
+            android:src="@drawable/ic_chevron" />
+    </LinearLayout>
+</LinearLayout>

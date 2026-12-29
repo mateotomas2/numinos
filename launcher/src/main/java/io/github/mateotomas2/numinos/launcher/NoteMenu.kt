@@ -1,24 +1,20 @@
 package io.github.mateotomas2.numinos.launcher
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.net.Uri
-import android.provider.DocumentsContract
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
-import java.io.IOException
-import java.time.LocalDate
-import kotlin.concurrent.thread
 
 /** Your notes on a board, as pieces of paper. */
 class NoteMenu(private val activity: Activity) {
     private val notes = Notes(activity)
+    private val copies = FileCopies(activity, EXPORT, "NuminOS", R.plurals.notes_exported, R.string.notes_not_exported) {
+        notes.all.map { fileNameOf(nameOf(it)) to notes.read(it.id).orEmpty() }
+    }
     private var board: Board<Note>? = null
 
     /** The one on screen, if any. */
@@ -34,7 +30,7 @@ class NoteMenu(private val activity: Activity) {
             reload()
         }
         next.setBar(R.string.note_new, { NoteActivity.open(activity) }) {
-            if (notes.all.isNotEmpty()) action(string(R.string.notes_export), ::chooseFolder)
+            if (notes.all.isNotEmpty()) action(string(R.string.notes_export), copies::chooseFolder)
             if (notes.trash.isNotEmpty()) action(string(R.string.notes_trash), ::showTrash)
         }
         reload()
@@ -115,37 +111,7 @@ class NoteMenu(private val activity: Activity) {
         activity.startActivity(Intent.createChooser(send, null))
     }
 
-    private fun chooseFolder() {
-        try {
-            @Suppress("DEPRECATION")
-            activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), EXPORT)
-        } catch (_: ActivityNotFoundException) {
-            say(string(R.string.notes_not_exported))
-        }
-    }
-
-    /** A copy of each note, in a new folder inside the chosen one. */
-    fun onResult(request: Int, data: Intent?) {
-        val tree = data?.data ?: return
-        if (request != EXPORT) return
-        val files = notes.all.map { fileNameOf(nameOf(it)) to notes.read(it.id).orEmpty() }
-        thread {
-            val isDone = runCatching { export(activity.applicationContext, tree, "NuminOS ${LocalDate.now()}", files) }.isSuccess
-            activity.runOnUiThread {
-                say(if (isDone) activity.resources.getQuantityString(R.plurals.notes_exported, files.size, files.size) else string(R.string.notes_not_exported))
-            }
-        }
-    }
-
-    private fun export(context: Context, tree: Uri, name: String, files: List<Pair<String, String>>) {
-        val resolver = context.contentResolver
-        val root = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-        val folder = DocumentsContract.createDocument(resolver, root, DocumentsContract.Document.MIME_TYPE_DIR, name) ?: throw IOException()
-        for ((file, markdown) in files) {
-            val uri = DocumentsContract.createDocument(resolver, folder, "text/markdown", file) ?: throw IOException() // It numbers those with the same name.
-            resolver.openOutputStream(uri)?.use { it.write(markdown.toByteArray()) } ?: throw IOException()
-        }
-    }
+    fun onResult(request: Int, data: Intent?) = copies.onResult(request, data)
 
     private fun nameOf(note: Note) = note.title.ifEmpty { string(R.string.note_untitled) }
 

@@ -57,7 +57,7 @@
     <string name="open_videos_with">Open videos with</string>
     <string name="no_smart_tube">SmartTube isn\'t installed</string>
     <string name="gestures">Gestures</string>
-    <string name="gestures_about">Drag down: categories, and further down the search.\nDrag left: your pinned apps.\nDrag up: your notes, books and videos.\n\nWithout lifting, up and down choose. Left enters the category and, after stopping on an app, shows what you can do with it. Right goes back. Lift to open.</string>
+    <string name="gestures_about">Drag down: categories, and further down the search.\nDrag left: your pinned apps.\nDrag up: your notes, books, videos and journal.\n\nWithout lifting, up and down choose. Left enters the category and, after stopping on an app, shows what you can do with it. Right goes back. Lift to open.</string>
     <string name="version">Version</string>
     <string name="update_available">New version available</string>
     <string name="update_title">NuminOS %1$s</string>
@@ -128,6 +128,43 @@
         <item quantity="one">%1$d note saved</item>
         <item quantity="other">%1$d notes saved</item>
     </plurals>
+    <string name="journal">Journal</string>
+    <string name="journal_locked">Your journal is locked.</string>
+    <string name="journal_unprotected">Your phone has no screen lock, so neither does your journal</string>
+    <string name="journal_not_saved">The page could not be saved</string>
+    <string name="journal_today">Today, %1$s</string>
+    <string name="journal_days">Days</string>
+    <string name="journal_go_today">Today</string>
+    <string name="journal_previous">Previous month</string>
+    <string name="journal_next">Next month</string>
+    <string name="journal_written">%1$s, written</string>
+    <string name="journal_add_question">Add question</string>
+    <string name="journal_your_questions">Journal questions</string>
+    <string name="journal_edit_questions">Change the questions…</string>
+    <string name="journal_ask_ideas">Ask the AI for ideas…</string>
+    <string name="journal_questions_about">Write one in each line. The AI can see and change these questions if you ask it, but never what you write in the journal.</string>
+    <string name="journal_question_hint">Write a question…</string>
+    <string-array name="journal_questions">
+        <item>What do I want to remember about today?</item>
+        <item>How do I feel right now?</item>
+        <item>What am I grateful for?</item>
+        <item>What worries me, and what can I do about it?</item>
+        <item>What have I learned?</item>
+        <item>What do I want for tomorrow?</item>
+    </string-array>
+    <string name="journal_copies">Save copies</string>
+    <string name="journal_copies_about">You will get a file for each day in the folder you choose. Your fingerprint doesn\'t protect them: whoever opens that folder can read them.</string>
+    <string name="journal_choose_folder">Choose folder</string>
+    <string name="journal_not_exported">The journal could not be saved there</string>
+    <plurals name="journal_exported">
+        <item quantity="one">%1$d day saved</item>
+        <item quantity="other">%1$d days saved</item>
+    </plurals>
+    <string name="tool_journal_looking">Looking at your journal questions…</string>
+    <string name="tool_journal_changing">Changing your journal questions…</string>
+    <string name="tool_journal_looked">Looked at your journal questions</string>
+    <string name="tool_journal_set">Changed your journal questions</string>
+    <string name="journal_changed">Journal questions changed</string>
     <string name="videos">Videos</string>
     <string name="add_copied_link">Add copied link</string>
     <string name="no_copied_link">You have not copied a YouTube link</string>
@@ -241,13 +278,14 @@
     <string name="use_code">Connect</string>
     <string name="connecting">Connecting…</string>
     <string name="disconnect">Disconnect</string>
-    <string name="organize_about">Chat with any model, make images and videos and ask it to sort your apps. What you write and attach goes to OpenRouter and the model you choose. The names of your apps, only when you ask about them. Your notes, books and videos, only if you turn it on.</string>
+    <string name="organize_about">Chat with any model, make images and videos and ask it to sort your apps. What you write and attach goes to OpenRouter and the model you choose. The names of your apps, only when you ask about them. Your notes, books and videos, only if you turn it on. What you write in the journal, never.</string>
     <string name="chat_welcome">What can I help you with?</string>
     <string-array name="chat_suggestions">
         <item>Organize all my apps</item>
         <item>Which apps don\'t I use?</item>
         <item>Which apps have no category?</item>
         <item>Make a background of a calm sea</item>
+        <item>Suggest questions for my journal</item>
     </string-array>
     <string name="message_hint">Write a message</string>
     <string name="send">Send</string>
@@ -431,6 +469,16 @@
         <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
         <item name="android:scaleType">center</item>
         <item name="android:tint">@color/tab</item>
+    </style>
+
+    <style name="JournalButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:textSize">18sp</item>
     </style>
 
     <style name="Paper">

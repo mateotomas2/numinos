@@ -114,6 +114,14 @@ class NoteField(context: Context, attrs: AttributeSet?) : EditText(context, attr
         }
     }
 
+    /** At the end, after an empty line, with the cursor on the line below it. */
+    fun addQuote(quote: String) = edit {
+        if (isBlank()) clear()
+        val breaks = if (isEmpty()) 0 else 2 - takeLastWhile { it == '\n' }.length.coerceAtMost(2)
+        append("\n".repeat(breaks)).append(noteText("${Kind.QUOTE.prefix}$quote\n"))
+        setSelection(length)
+    }
+
     private fun edit(change: Editable.() -> Unit) {
         remember()
         BaseInputConnection.removeComposingSpans(text)

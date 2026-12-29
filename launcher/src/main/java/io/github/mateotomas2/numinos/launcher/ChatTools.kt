@@ -38,7 +38,10 @@ enum class Section(val key: String, private val word: String, val label: Int, va
     NOTES("notes", "note", R.string.notes, R.string.tool_notes_looking, R.string.tool_notes_changing, R.string.notes_changed),
     BOOKS("books", "book", R.string.books, R.string.tool_books_looking, R.string.tool_books_changing, R.string.books_changed),
     VIDEOS("videos", "video", R.string.videos, R.string.tool_videos_looking, R.string.tool_videos_changing, R.string.videos_changed),
-    HOME("home_screen", "home", R.string.home_look, R.string.tool_home_looking, R.string.tool_home_changing, R.string.home_changed, isPrivate = false);
+    HOME("home_screen", "home", R.string.home_look, R.string.tool_home_looking, R.string.tool_home_changing, R.string.home_changed, isPrivate = false),
+
+    /** Only the questions. The pages are never shared. */
+    JOURNAL("journal_questions", "journal", R.string.journal_your_questions, R.string.tool_journal_looking, R.string.tool_journal_changing, R.string.journal_changed, isPrivate = false);
 
     /** What the chat shows while the model writes the call to this [tool]. */
     fun running(tool: String) = if (tool.startsWith("list") || tool.startsWith("read")) looking else changing
@@ -103,7 +106,7 @@ abstract class SectionTools(protected val context: Context, val section: Section
     companion object {
         const val ORDER = "order"
 
-        fun all(context: Context) = listOf(NoteTools(context), BookTools(context), VideoTools(context), HomeTools(context))
+        fun all(context: Context) = listOf(NoteTools(context), BookTools(context), VideoTools(context), HomeTools(context), JournalTools(context))
 
         fun namesIn(json: String) = JSONArray(json).run { List(length(), ::getString) }
     }

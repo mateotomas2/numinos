@@ -2,20 +2,21 @@
 
 NuminOS is a calm home screen for Android: a clock, a phrase and the few apps you choose to see. It shows how long you use each one, and it is made for one hand.
 
-It has no account and no server. Your notes, books and videos stay on your phone. The internet is used only to look for updates here, for YouTube titles and thumbnails, and for the chat, if you connect it.
+It has no account and no server. Your notes, journal, books and videos stay on your phone. The internet is used only to look for updates here, for YouTube titles and thumbnails, and for the chat, if you connect it.
 
 Requires Android 10 or newer. The living backgrounds need Android 13.
 
 ## What it does
 
 - **Home:** the clock, the date, a phrase of yours, today's screen time and your recent or most used apps.
-- **Gestures:** hold and drag down for your categories and the search, left for your pinned apps, or up for your notes, books and videos. Let go to open what is marked, or outside the list to open nothing.
+- **Gestures:** hold and drag down for your categories and the search, left for your pinned apps, or up for your notes, books, videos and journal. Let go to open what is marked, or outside the list to open nothing.
 - **Apps:** pin them, put each one in a category, or give it a daily limit. Work apps and web apps are there too.
 - **Notes:** with titles, lists, checkboxes and quotes, on a board of colored papers.
+- **Journal:** a blank page for each day, opened with your fingerprint, with questions to add when you want them.
 - **Books:** a reader for the EPUB and PDF files on your phone.
 - **Videos:** your YouTube links, in categories. They open in YouTube or SmartTube.
 - **Backgrounds:** fog, sky, water, moon and breath move slowly behind it all.
-- **Chat:** with any model, through your own [OpenRouter](https://openrouter.ai) account. It can arrange your apps, paint backgrounds and make pictures and videos. It only sees your notes, books, videos and screen time if you turn each of them on.
+- **Chat:** with any model, through your own [OpenRouter](https://openrouter.ai) account. It can arrange your apps, paint backgrounds and make pictures and videos. It only sees your notes, books, videos and screen time if you turn each of them on. Of the journal it can only see and change the questions, never what you write.
 
 ## Install
 

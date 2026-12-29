@@ -1,5 +1,11 @@
 Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
 
+## 0.24.0
+- Diario: arrastra hacia arriba y elige Diario. Una página en blanco para cada día, que se guarda sola.
+- Se abre con tu huella, o con el PIN del móvil. Se cierra al salir con Atrás o tras un minuto fuera.
+- En Días ves el mes, con un punto en los días escritos. Desde ahí también guardas copias como archivos.
+- Añade preguntas a la página cuando quieras. Puedes cambiarlas, o pedirle ideas a la IA, que nunca ve lo que escribes.
+
 ## 0.23.0
 - El launcher ya es NuminOS, y sustituye a la app del símbolo flotante.
 
