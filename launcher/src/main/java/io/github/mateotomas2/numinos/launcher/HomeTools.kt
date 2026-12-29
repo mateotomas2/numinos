@@ -162,6 +162,7 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
         val one = Wallpaper(find(name)?.name ?: name, code, controls = controls)
         try {
             Wallpapers.compile(one)
+            if (one.hasInk) Wallpapers.compileInk(one)
         } catch (error: IllegalArgumentException) {
             return failure("the code doesn't compile, and nothing changed. The line numbers count ${Wallpapers.LINES_BEFORE + controls.size} lines before yours. ${error.message?.take(1_500)}")
         }

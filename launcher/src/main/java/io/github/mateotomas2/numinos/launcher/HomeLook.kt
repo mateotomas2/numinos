@@ -24,6 +24,7 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
     private val icons = listOf(find<ImageView>(R.id.open_settings), find(R.id.open_chat))
     private val halo = context.getColor(R.color.background)
     private var glasses = emptyList<View>()
+    private val words: HomeWords?
 
     /** The room at both sides of an app, inside the glass if there is one. */
     private var inside = 0
@@ -35,7 +36,13 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
     val row get() = look[Look.Amount.ROWS].dp
 
     init {
-        wallpaper.onFrame = { glasses.forEach { it.background?.invalidateSelf() } }
+        val words = if (Build.VERSION.SDK_INT >= 33) HomeWords(root, wallpaper) else null
+        this.words = words
+        wallpaper.words = words
+        wallpaper.onFrame = {
+            glasses.forEach { it.background?.invalidateSelf() }
+            if (Build.VERSION.SDK_INT >= 33) words?.invalidate()
+        }
     }
 
     /** After the background has changed or started. */
@@ -86,10 +93,12 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
         face.setPadding(side, if (isGlass) 22.dp.roundToInt() else 0, side, 0)
         val texts = listOf<TextView>(find(R.id.date), find(R.id.usage), find(R.id.phrase))
         texts.forEach { it.letterSpacing = spacing }
-        texts.take(2).forEach { it.setTextColor(quiet) }
+        // Over glass the background is almost of the paper's color, whatever it is outside.
+        val isInked = Build.VERSION.SDK_INT >= 33 && words != null && words.dress(wallpaper.current.takeUnless { isGlass })
+        texts.take(2).forEach { it.setTextColor(if (isInked) (0xCC shl 24) else quiet) }
         // Without glass, a soft shadow of the paper's color keeps them apart from what is behind.
         // Even without color it lets the slanted letters go a little beyond their box.
-        (texts + time).forEach { it.setShadowLayer(10 * density, 0f, 0f, if (isLiving && !isGlass) halo else Color.TRANSPARENT) }
+        (texts + time).forEach { it.setShadowLayer(10 * density, 0f, 0f, if (isLiving && !isGlass && !isInked) halo else Color.TRANSPARENT) }
     }
 
     /** One app, which is [height] high. */

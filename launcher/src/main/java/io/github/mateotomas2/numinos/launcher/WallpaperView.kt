@@ -13,6 +13,7 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import android.widget.Toast
+import androidx.annotation.RequiresApi
 import java.time.LocalDateTime
 import kotlin.math.cos
 
@@ -20,7 +21,10 @@ import kotlin.math.cos
 class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     private val wallpapers = Wallpapers(context)
     private val paint = Paint()
-    private var current: Wallpaper? = null
+    /** The one that shows, or null for the plain one. */
+    var current: Wallpaper? = null
+        private set
+    private var values = emptyList<Pair<Control, Double>>() // Of its controls.
     private var isRunning = false
     private var isStill = false // To spare the battery, or because you turned the animations off.
     private var battery = 1f
@@ -37,6 +41,9 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
             field = value
             invalidate()
         }
+
+    /** What it knows of the texts over it. */
+    var words: HomeWords? = null
 
     /** Told each time that it is painted again. */
     var onFrame: () -> Unit = {}
@@ -83,12 +90,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
             removeCallbacks(working)
             postDelayed(working, 5_000)
         }
-        (paint.shader as? RuntimeShader)?.let { shader ->
-            for (one in chosen.controls) {
-                val value = wallpapers.valueOf(chosen, one)
-                if (one.isColor) shader.setColorUniform(one.key, value.toInt()) else shader.setFloatUniform(one.key, value.toFloat())
-            }
-        }
+        values = chosen.controls.map { it to wallpapers.valueOf(chosen, it) }
         battery = context.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100) / 100f
         isStill = context.getSystemService(PowerManager::class.java).isPowerSaveMode || !ValueAnimator.areAnimatorsEnabled()
         isRunning = true
@@ -122,28 +124,16 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
 
     override fun onDraw(canvas: Canvas) {
         val shader = paint.shader
-        if (current == null || Build.VERSION.SDK_INT < 33 || shader !is RuntimeShader) return
+        val one = current
+        if (one == null || Build.VERSION.SDK_INT < 33 || shader !is RuntimeShader) return
         val now = SystemClock.uptimeMillis()
         val step = ((now - lastFrame) / 400f).coerceIn(0f, 1f)
         lastFrame = now
         pressed = if (isPressed) (pressed + step).coerceAtMost(1f) else (pressed - step).coerceAtLeast(0f)
         val time = LocalDateTime.now()
         val isDark = resources.configuration.isNightModeActive
-        shader.run {
-            setFloatUniform("size", width.toFloat(), height.toFloat())
-            setFloatUniform("time", now % 3_600_000 / 1000f)
-            setFloatUniform("day", time.toLocalTime().toSecondOfDay() / 86_400f)
-            setFloatUniform("year", time.dayOfYear / 366f)
-            setFloatUniform("moon", moonAt(System.currentTimeMillis()))
-            setFloatUniform("breath", breathAt(now))
-            setFloatUniform("screenTime", screenTime)
-            setFloatUniform("battery", battery)
-            setFloatUniform("dark", if (isDark) 1f else 0f)
-            setFloatUniform("menu", menu)
-            setFloatUniform("finger", fingerX, fingerY, pressed)
-            setColorUniform("paper", context.getColor(R.color.background))
-            setColorUniform("ink", context.getColor(R.color.text))
-        }
+        val fill = { it: RuntimeShader -> fill(it, now, time, isDark) }
+        words?.prepare(shader, one, fill) ?: fill(shader)
         canvas.drawPaint(paint)
         val paper = context.getColor(R.color.background)
         canvas.drawColor(((menu * BEHIND_MENU * 255).toInt() shl 24) or (paper and 0xFFFFFF))
@@ -151,8 +141,26 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
         if (isRunning) postDelayed(nextFrame, if (isStill) 60_000 else 33)
     }
 
+    @RequiresApi(33)
+    private fun fill(shader: RuntimeShader, now: Long, time: LocalDateTime, isDark: Boolean) = shader.run {
+        setFloatUniform("size", width.toFloat(), height.toFloat())
+        setFloatUniform("time", now % 3_600_000 / 1000f)
+        setFloatUniform("day", time.toLocalTime().toSecondOfDay() / 86_400f)
+        setFloatUniform("year", time.dayOfYear / 366f)
+        setFloatUniform("moon", moonAt(System.currentTimeMillis()))
+        setFloatUniform("breath", breathAt(now))
+        setFloatUniform("screenTime", screenTime)
+        setFloatUniform("battery", battery)
+        setFloatUniform("dark", if (isDark) 1f else 0f)
+        setFloatUniform("menu", menu)
+        setFloatUniform("finger", fingerX, fingerY, pressed)
+        setColorUniform("paper", context.getColor(R.color.background))
+        setColorUniform("ink", context.getColor(R.color.text))
+        for ((control, value) in values) if (control.isColor) setColorUniform(control.key, value.toInt()) else setFloatUniform(control.key, value.toFloat())
+    }
+
     companion object {
-        private const val COARSE = 2
+        internal const val COARSE = 2 // How many pixels of the screen, at each side, are one of these.
         private const val BEHIND_MENU = 0.75f // How much of it an open menu covers, to be read.
 
         /** From 0, new, through 0.5, full. */

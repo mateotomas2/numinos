@@ -15,9 +15,18 @@ class Wallpaper(val name: String, val code: String, val title: Int = 0, val cont
     /** With what the code needs before it. */
     val whole get() = controls.joinToString("") { it.declaration } + code
 
+    /** If it has its own colors for the texts. */
+    val hasInk get() = INK.containsMatchIn(code)
+
+    /** If it does something with the shape of the texts. */
+    val usesWords get() = WORDS.any { it in code }
+
     fun toJson(): JSONObject = JSONObject().put("name", name).put("code", code).put("controls", JSONArray(controls.map { it.toJson() }))
 
     companion object {
+        private val INK = Regex("""half4\s+inkAt\s*\(\s*float2\s+\w+\s*\)""")
+        private val WORDS = listOf("clockAt", "clockGlow", "textsAt")
+
         fun of(json: JSONObject) = Wallpaper(json.getString("name"), json.getString("code"), controls = Control.listOf(json.optJSONArray("controls") ?: JSONArray()))
     }
 }
@@ -88,6 +97,12 @@ class Wallpapers(context: Context) {
         @RequiresApi(33)
         fun compile(one: Wallpaper) = RuntimeShader(SHARED + one.whole)
 
+        /** The same code, to color the texts instead of what is behind them. */
+        @RequiresApi(33)
+        fun compileInk(one: Wallpaper) = RuntimeShader(SHARED + one.whole.replace(MAIN, "half4 behind(") + "\nhalf4 main(float2 p) { return half4(inkAt(p).rgb, 1.0); }")
+
+        private val MAIN = Regex("""half4\s+main\s*\(""")
+
         /**
          * What every background has at hand. The names must be those that [WallpaperView] fills. The noise only counts with whole
          * numbers that a float holds exactly: phones round the rest differently on each side of a square, and the squares showed.
@@ -106,6 +121,11 @@ uniform float menu;
 uniform float3 finger;
 layout(color) uniform half4 paper;
 layout(color) uniform half4 ink;
+uniform shader homeWords;
+uniform float4 clockBox;
+float clockAt(float2 p) { return homeWords.eval(p).r * (1.0 - menu); }
+float clockGlow(float2 p) { return homeWords.eval(p).g * (1.0 - menu); }
+float textsAt(float2 p) { return homeWords.eval(p).b * (1.0 - menu); }
 float turn(float x) { return mod((x * 34.0 + 1.0) * x, 289.0); }
 float hash(float2 p) { p = mod(p, 289.0); return fract((turn(turn(p.x) + p.y) + 0.5) / 289.0); }
 float corner(float2 p) { return hash(floor(p + 0.5)); }
@@ -125,9 +145,12 @@ The code is AGSL (Android's shading language, like GLSL). Write helper functions
 These are already declared; don't declare them again:
 float2 size; float time (seconds); float day (0 to 1, 0.5 is noon); float year (0 to 1); float moon (0 new, 0.5 full); float breath (0 to 1, a slow breath); float screenTime (0 to 1, how much the phone was used today); float battery (0 to 1); float dark (1 in the dark theme, 0 in the light one); float menu (0 to 1 while a menu opens); float3 finger (x and y in pixels, z from 0 to 1 while it touches); half4 paper and half4 ink (the colors of the background and the letters).
 Functions already there: float hash(float2) (for whole numbers, such as those of a cell), float noise(float2), float fbm(float2), all from 0 to 1.
+It can play with the clock and the texts, which is worth doing, softly:
+float4 clockBox: the left, top, right and bottom of the numbers, in pixels. float clockAt(float2 p): 1 inside the numbers and 0 outside, with their exact shape, also useful to paint them elsewhere, as a reflection or a shadow. float clockGlow(float2 p): 1 at the numbers, fading to 0 around them. float textsAt(float2 p): the same near the other texts and the names of the apps, much closer.
+The numbers themselves are painted on top in the color of ink. To give them other colors, also write `half4 inkAt(float2 p)`, the color of the clock, the date and the phrase at each pixel, such as light where the background is dark and dark where it is light. Without it they get a soft halo of the color of paper. With it there is no halo, so they need strong contrast everywhere.
 It shows at full strength. The clock, in the color of ink, sits directly on it, and the list of apps below has frosted glass behind.
 Controls: what the person may want to adjust goes in "controls", from two to five, such as a color, the speed, the size or the amount. They get a slider for each in the settings. Each key is already declared for the code, a number as `uniform float` and a color as `uniform half4`, so don't declare it. For a speed, multiply time by it.
-Rules: calm and slow, but with color and contrast of its own, not a faint shade of paper. Keep every part clearly on the side of paper in lightness, so that ink can be read: in the dark theme no large area lighter than about 0.45, in the light one none darker than about 0.6. No pow of what can be negative: many phones paint garbage. No textures, no arrays with a variable index, loops only with constant limits and at most about 20 turns in total. Make it cheap: it runs 30 times a second.
+Rules: calm and slow, but with color and contrast of its own, not a faint shade of paper. Unless you write inkAt, keep every part clearly on the side of paper in lightness, so that ink can be read: in the dark theme no large area lighter than about 0.45, in the light one none darker than about 0.6. No pow of what can be negative: many phones paint garbage. No textures, no arrays with a variable index, loops only with constant limits and at most about 20 turns in total. Make it cheap: it runs 30 times a second.
 """
 
         private val OURS = listOf(
@@ -137,10 +160,13 @@ half4 main(float2 p) {
     float t = time * speed;
     float bend = fbm(q + float2(t * 0.02, 0.0));
     float fog = fbm(q + bend * 1.6 - float2(t * 0.012, t * 0.02));
-    float shown = smoothstep(0.25, 0.8, fog) * (0.45 + 0.55 * screenTime) * amount;
+    float near = clockGlow(p);
+    float around = smoothstep(0.03, 0.45, near) * (1.0 - smoothstep(0.55, 1.0, near));
+    float shown = smoothstep(0.25, 0.8, fog + around * 0.40 * effect) * (0.45 + 0.55 * screenTime) * amount;
+    shown *= 1.0 - effect * max(0.9 * smoothstep(0.6, 1.0, near), 0.4 * textsAt(p));
     half3 color = tint.rgb * half(mix(1.0, 0.62, dark));
     return half4(mix(paper.rgb, color, half(clamp(shown, 0.0, 1.0))), 1.0);
-}""", R.string.wallpaper_fog, listOf(tint(0xFF8CA1B3), Control("amount", R.string.control_amount, 1.0, 0.3, 1.8), speed())),
+}""", R.string.wallpaper_fog, listOf(tint(0xFF8CA1B3), Control("amount", R.string.control_amount, 1.0, 0.3, 1.8), speed(), effect())),
             Wallpaper("sky", """
 half3 at(half3 night, half3 dawn, half3 noon, half3 dusk) {
     float d = day * 24.0;
@@ -156,8 +182,15 @@ half4 main(float2 p) {
     float clouds = fbm(float2(p.x / size.x * 2.0 + time * speed * 0.01, h * 7.0));
     half3 c = mix(high, low, half(clamp(h + (clouds - 0.5) * 0.35 * amount, 0.0, 1.0)));
     c = mix(mix(c, half3(1.0), 0.35), c * 0.45, half(dark));
+    float2 sun = float2(clamp((12.0 - day * 24.0) / 9.0, -1.0, 1.0), 0.75) * size.x * 0.011;
+    float shade = 0.0;
+    float start = hash(floor(p)); // Or its steps would show.
+    for (int i = 0; i < 16; i++) shade += clockAt(p - sun * (float(i) + start)) * (1.0 - float(i) / 16.0);
+    float up = smoothstep(5.5, 8.0, day * 24.0) * (1.0 - smoothstep(18.5, 20.5, day * 24.0));
+    shade = min(shade * 0.3, 1.0) * up * effect * (1.0 - 0.7 * textsAt(p));
+    c = mix(c, mix(c * 0.72, c * 1.5 + 0.05, half(dark)), half(shade));
     return half4(c, 1.0);
-}""", R.string.wallpaper_sky, listOf(Control("amount", R.string.control_clouds, 1.0, 0.0, 3.0), speed())),
+}""", R.string.wallpaper_sky, listOf(Control("amount", R.string.control_clouds, 1.0, 0.0, 3.0), speed(), effect())),
             Wallpaper("water", """
 half4 main(float2 p) {
     float2 q = p / size.x;
@@ -166,8 +199,16 @@ half4 main(float2 p) {
     w += sin(d * 45.0 - time * 6.0) * exp(-d * 4.0) * finger.z * 2.0;
     half3 deep = mix(mix(half3(1.0), tint.rgb, 0.50), tint.rgb * 0.24, half(dark));
     half3 light = mix(mix(half3(1.0), tint.rgb, 0.14), tint.rgb * 0.55, half(dark));
-    return half4(mix(deep, light, half(0.5 + 0.22 * w)), 1.0);
-}""", R.string.wallpaper_water, listOf(tint(0xFF3F97A6), Control("scale", R.string.control_size, 1.0, 0.5, 3.0), speed())),
+    half3 c = mix(deep, light, half(0.5 + 0.22 * w));
+    float tall = max(clockBox.w - clockBox.y, 1.0);
+    float down = (p.y - clockBox.w) / tall - 0.62; // Under the date.
+    if (down > 0.0 && down < 1.2) {
+        float2 from = float2(p.x + (sin(p.y / tall * 26.0 + time * 1.4) + 0.6 * sin(p.y / tall * 11.0 - time * 0.9)) * tall * 0.022 * (0.4 + down), clockBox.w - down * tall * 0.9);
+        float mirror = clockAt(from) * (1.0 - down / 1.2) * (0.75 + 0.25 * w) * (1.0 - 0.75 * textsAt(p));
+        c = mix(c, mix(half3(0.10), half3(0.92), half(dark)), half(clamp(mirror * 0.55 * effect, 0.0, 1.0)));
+    }
+    return half4(c, 1.0);
+}""", R.string.wallpaper_water, listOf(tint(0xFF3F97A6), Control("scale", R.string.control_size, 1.0, 0.5, 3.0), speed(), effect())),
             Wallpaper("moon", """
 half4 main(float2 p) {
     float2 q = p / size.x;
@@ -185,9 +226,12 @@ half4 main(float2 p) {
         lit = (0.08 + 0.92 * lit) * (1.0 - smoothstep(0.96, 1.0, r)) * (0.85 + 0.15 * fbm(m * 2.5));
     }
     c = mix(c, mix(half3(1.0, 0.99, 0.95), half3(0.92, 0.89, 0.80), half(dark)), half(lit));
+    float near = clockGlow(p);
+    float full = 0.5 - 0.5 * cos(moon * 6.2831853);
+    c += mix(half3(0.10), half3(0.22, 0.25, 0.36), half(dark)) * half(smoothstep(0.0, 0.5, near) * (0.45 + 0.55 * full) * effect * (0.9 + 0.1 * sin(time * 0.5)));
     c += half3(half(0.10 * exp(-max(r - 1.0, 0.0) * 2.0) * (0.5 - 0.5 * cos(moon * 6.2831853))));
     return half4(c, 1.0);
-}""", R.string.wallpaper_moon, listOf(Control("scale", R.string.control_moon, 1.0, 0.5, 2.5), Control("stars", R.string.control_stars, 1.0, 0.0, 3.0))),
+}""", R.string.wallpaper_moon, listOf(Control("scale", R.string.control_moon, 1.0, 0.5, 2.5), Control("stars", R.string.control_stars, 1.0, 0.0, 3.0), effect())),
             Wallpaper("breath", """
 half4 main(float2 p) {
     float d = distance(p, float2(0.5 * size.x, 0.42 * size.y)) / size.x;
@@ -196,9 +240,42 @@ half4 main(float2 p) {
     float line = (d - r) * 16.0;
     float ring = exp(-line * line) * (1.0 - menu);
     half3 color = tint.rgb * half(mix(1.0, 0.52, dark));
-    return half4(mix(paper.rgb, color, half(clamp(halo * 0.7 + ring * 0.25, 0.0, 1.0))), 1.0);
-}""", R.string.wallpaper_breath, listOf(tint(0xFFEDC09C), Control("scale", R.string.control_size, 1.0, 0.5, 1.8))),
+    float light = clockGlow(p) * (0.15 + 0.85 * breath) * 0.45 * effect;
+    return half4(mix(paper.rgb, color, half(clamp(max(halo * 0.7, light) + ring * 0.25, 0.0, 1.0))), 1.0);
+}""", R.string.wallpaper_breath, listOf(tint(0xFFEDC09C), Control("scale", R.string.control_size, 1.0, 0.5, 1.8), effect())),
+            Wallpaper("yin", """
+float2 around(float2 p) {
+    float2 q = (p - 0.5 * (clockBox.xy + clockBox.zw)) / (size.x * 0.43 * scale);
+    float a = time * speed * 0.03;
+    return float2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
+}
+float light(float2 q) {
+    float soft = 0.006;
+    float v = smoothstep(-soft, soft, q.x);
+    v = mix(v, 1.0, 1.0 - smoothstep(0.5 - soft, 0.5 + soft, length(q - float2(0.0, 0.5))));
+    v = mix(v, 0.0, 1.0 - smoothstep(0.5 - soft, 0.5 + soft, length(q + float2(0.0, 0.5))));
+    v = mix(v, 0.0, 1.0 - smoothstep(0.12 - soft, 0.12 + soft, length(q - float2(0.0, 0.5))));
+    v = mix(v, 1.0, 1.0 - smoothstep(0.12 - soft, 0.12 + soft, length(q + float2(0.0, 0.5))));
+    return mix(dark > 0.5 ? 0.0 : 1.0, v, 1.0 - smoothstep(1.0 - soft, 1.0 + soft, length(q)));
+}
+half4 main(float2 p) {
+    float2 q = around(p);
+    float r = length(q);
+    half3 deep = tint.rgb * 0.22;
+    half3 pale = mix(half3(1.0), tint.rgb, 0.16);
+    half3 c = mix(deep, pale, half(light(q)));
+    c *= half(0.90 + 0.20 * fbm(q * 2.5 + time * speed * 0.04));
+    half3 outside = mix(paper.rgb, mix(half3(1.0), tint.rgb, half(mix(0.5, 1.0, dark))), half(0.35 * exp(-max(r - 1.0, 0.0) * 5.0)));
+    return half4(mix(c, outside, half(smoothstep(0.994, 1.006, r))), 1.0);
+}
+half4 inkAt(float2 p) {
+    float2 q = around(p);
+    return half4(mix(mix(half3(1.0), tint.rgb, 0.10), tint.rgb * 0.16, half(light(q))), 1.0);
+}""", R.string.wallpaper_yin, listOf(tint(0xFF6E8CA8), Control("scale", R.string.control_size, 1.0, 0.6, 1.4), speed())),
         )
+
+        /** What it does with the clock. */
+        private fun effect() = Control("effect", R.string.control_effect, 0.7, 0.0, 1.0)
 
         private fun tint(color: Long) = Control("tint", R.string.control_color, color)
 

@@ -44,7 +44,7 @@ class Glass(private val view: View, private val wallpaper: WallpaperView, privat
             canvas.drawRoundRect(bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat(), radius, radius, fallback)
             return
         }
-        val (x, y) = place()
+        val (x, y) = view.placeOver(wallpaper)
         behind.beginRecording().run {
             scale(1f / SMALLER, 1f / SMALLER)
             translate(-x, -y)
@@ -60,23 +60,6 @@ class Glass(private val view: View, private val wallpaper: WallpaperView, privat
         canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
         canvas.drawRenderNode(pane)
         canvas.restore()
-    }
-
-    /** Where it is over the background, also in a layout without a window. */
-    private fun place(): Pair<Float, Float> {
-        var x = 0f
-        var y = 0f
-        var one: View? = view
-        while (one != null && one != wallpaper.parent) {
-            x += one.x
-            y += one.y
-            one = one.parent as? View
-            if (one != null) {
-                x -= one.scrollX
-                y -= one.scrollY
-            }
-        }
-        return x to y
     }
 
     /** So that the touched rows don't stick out of the corners. */

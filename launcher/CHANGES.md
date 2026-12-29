@@ -1,5 +1,12 @@
 Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
 
+## 0.30.0
+- El fondo sabe dónde está la hora y juega con ella: la niebla la rodea, el agua la refleja, el sol le da sombra y la luna la ilumina. Con las apps es muy suave.
+- Cada fondo tiene el control «Efecto con la hora», en Ajustar este fondo. Con 0 % se quita.
+- Fondo nuevo: Yin y yang. La hora cambia de color donde cruza cada mitad.
+- La IA también puede hacer todo esto en los fondos que le pidas. Por ejemplo: «haz que la hora se invierta al cruzar el yin y yang».
+- En modo ahorro de batería, el fondo se queda quieto.
+
 ## 0.29.0
 - La IA diseña tu inicio: fondo, letra, espacios y cristal. Pídeselo en el chat y, si no te gusta, lo deshaces con un toque.
 - Si su modelo ve imágenes, mira cómo ha quedado y se corrige. Lo que ve lleva apps inventadas, no las tuyas.

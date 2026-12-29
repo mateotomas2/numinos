@@ -47,6 +47,8 @@
     <string name="wallpaper_water">Water</string>
     <string name="wallpaper_moon">Moon</string>
     <string name="wallpaper_breath">Breath</string>
+    <string name="wallpaper_yin">Yin and yang</string>
+    <string name="control_effect">Effect with the clock</string>
     <string name="wallpaper_about">Fog grows with your screen time, the sky follows the hour, water feels your finger and the moon is the one of tonight. You can also ask the AI for one of your own.</string>
     <string name="wallpaper_make">Ask the AI for one…</string>
     <string name="wallpaper_delete">Delete one of yours…</string>

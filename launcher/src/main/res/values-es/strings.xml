@@ -47,6 +47,8 @@
     <string name="wallpaper_water">Agua</string>
     <string name="wallpaper_moon">Luna</string>
     <string name="wallpaper_breath">Respiración</string>
+    <string name="wallpaper_yin">Yin y yang</string>
+    <string name="control_effect">Efecto con la hora</string>
     <string name="wallpaper_about">La niebla crece con tu tiempo de uso, el cielo sigue la hora, el agua nota tu dedo y la luna es la de esta noche. También puedes pedirle uno a la IA.</string>
     <string name="wallpaper_make">Pedir uno a la IA…</string>
     <string name="wallpaper_delete">Eliminar uno tuyo…</string>
