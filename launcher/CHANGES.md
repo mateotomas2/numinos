@@ -1,5 +1,10 @@
 Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
 
+## 0.25.0
+- La IA ya no ve nada tuyo sin preguntarte. La primera vez que necesita algo en un chat, como tus apps o tus notas, te sale una tarjeta para permitirlo o no.
+- Si se lo permites con tu huella, también puede leer tu diario, pero no cambiarlo.
+- En Qué se comparte eliges lo que no puede pedir nunca.
+
 ## 0.24.0
 - Diario: arrastra hacia arriba y elige Diario. Una página en blanco para cada día, que se guarda sola.
 - Se abre con tu huella, o con el PIN del móvil. Se cierra al salir con Atrás o tras un minuto fuera.

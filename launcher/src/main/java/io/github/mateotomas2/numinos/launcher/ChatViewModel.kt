@@ -51,12 +51,14 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
     val partial get() = current.partial
     val making get() = current.making
     val isWorking get() = current.isWorking || isConnecting
+    val asking get() = current.asking
     val error get() = connectionError ?: current.error
 
     /** What can be undone is only the last change, whichever chat made it. */
     var changedBy by mutableStateOf(undo.changedBy)
     val canUndo get() = changedBy == chatId
 
+    fun isAsking(id: String) = open[id]?.asking != null
     fun isWorking(id: String) = open[id]?.isWorking == true
 
     /** Photos and videos to send with the next message. */
@@ -93,12 +95,13 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
         private set
     var includeWork by mutableStateOf(prefs.getBoolean("ai_work", false))
         private set
-    var sharesUsage by mutableStateOf(prefs.getBoolean("ai_usage", false))
+
+    /** What the model may not even ask for. */
+    var never by mutableStateOf(prefs.getStringSet("ai_never", null).orEmpty().mapNotNull { name -> Access.entries.find { it.name == name } }.toSet())
         private set
 
-    /** What the model may also see and change. */
-    var sections by mutableStateOf(Section.entries.filter { !it.isPrivate || prefs.getBoolean(SHARED + it.key, false) }.toSet())
-        private set
+    /** What you have allowed in each chat, until Android closes the app. */
+    private val allowed = mutableMapOf<String, Set<Access>>()
     var excluded by mutableStateOf(prefs.getStringSet("ai_excluded", null).orEmpty())
         private set
 
@@ -203,6 +206,7 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
         open -= id
         unseen = unseen - id
         store.delete(id)
+        allowed -= id
         undo.forget(id)
         refreshChats()
     }
@@ -244,7 +248,8 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
     }
 
     fun disconnect() {
-        open.values.forEach { it.stop() }
+        open.values.toList().forEach { it.stop() } // Each leaves the list as it ends.
+        allowed.clear()
         newChat()
         secret.clear()
         isConnected = false
@@ -306,14 +311,17 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
         prefs.edit { putBoolean("ai_work", on) }
     }
 
-    fun shareUsage(on: Boolean) {
-        sharesUsage = on
-        prefs.edit { putBoolean("ai_usage", on) }
+    /** Turning it off also takes back what you had allowed. */
+    fun letAsk(access: Access, on: Boolean) {
+        never = if (on) never - access else never + access
+        if (!on) for (id in allowed.keys.toList()) allowed[id] = allowed.getValue(id) - access
+        prefs.edit { putStringSet("ai_never", never.map { it.name }.toSet()) }
     }
 
-    fun share(section: Section, on: Boolean) {
-        sections = if (on) sections + section else sections - section
-        prefs.edit { putBoolean(SHARED + section.key, on) }
+    fun allowedIn(id: String) = allowed[id].orEmpty() - never
+
+    fun allow(id: String, access: Access) {
+        if (access !in never) allowed[id] = allowed[id].orEmpty() + access
     }
 
     fun share(app: App, on: Boolean) {
@@ -383,6 +391,12 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
 
     fun undo() = current.undo()
 
+    fun decide(access: Access, isAllowed: Boolean) = current.decide(access, isAllowed)
+
+    fun onAsking(chat: Conversation) {
+        if (!isVisible || chat != current) unseen = unseen + chat.id
+    }
+
     /** Every chat calls this when it stops working. */
     fun onEnded(chat: Conversation) {
         val isSeen = isVisible && chat == current
@@ -416,7 +430,6 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
     companion object {
         /** For all the photos and videos in one request. */
         const val MAX_BYTES = 20_000_000L
-        private const val SHARED = "ai_shares_"
         private const val OPTION = "ai_option_"
     }
 }

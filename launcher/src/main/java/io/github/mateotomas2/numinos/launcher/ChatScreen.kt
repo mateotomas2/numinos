@@ -110,13 +110,14 @@ import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.rememberMarkdownState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
 @Composable
-fun ChatScreen(chat: ChatViewModel, onOpenPage: (Uri) -> Unit, onShowActions: (App) -> Unit) {
+fun ChatScreen(chat: ChatViewModel, onOpenPage: (Uri) -> Unit, onShowActions: (App) -> Unit, onAllow: (Access) -> Unit) {
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -142,7 +143,7 @@ fun ChatScreen(chat: ChatViewModel, onOpenPage: (Uri) -> Unit, onShowActions: (A
                 if (!chat.isConnected) {
                     Connect(chat, onOpenPage)
                 } else {
-                    Conversation(chat, onShowActions, Modifier.weight(1f))
+                    Conversation(chat, onShowActions, onAllow, Modifier.weight(1f))
                     Composer(chat, onChooseModel = { sheet = "model" })
                 }
             }
@@ -178,6 +179,7 @@ private fun ChatList(chat: ChatViewModel, onClose: () -> Unit) = ModalDrawerShee
             val date = DateUtils.getRelativeTimeSpanString(saved.changedAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
             val isNew = saved.id in chat.unseen
             val note = when {
+                chat.isAsking(saved.id) -> stringResource(R.string.asking)
                 chat.isWorking(saved.id) -> stringResource(R.string.answering)
                 isNew -> stringResource(R.string.new_answer)
                 else -> date
@@ -246,8 +248,8 @@ private fun Connect(chat: ChatViewModel, onOpenPage: (Uri) -> Unit) {
 }
 
 @Composable
-private fun Conversation(chat: ChatViewModel, onShowActions: (App) -> Unit, modifier: Modifier) {
-    val items by remember { derivedStateOf { chatItems(chat.messages, chat.partial, chat.making, chat.isWorking) } }
+private fun Conversation(chat: ChatViewModel, onShowActions: (App) -> Unit, onAllow: (Access) -> Unit, modifier: Modifier) {
+    val items by remember { derivedStateOf { chatItems(chat.messages, chat.partial, chat.making, chat.isWorking, chat.asking) } }
     if (items.isEmpty() && chat.error == null) return Welcome(chat, modifier)
     val list = key(chat.chatId) { rememberLazyListState() }
     // Upside down, so the newest text stays in view while it grows, unless you scroll up to read.
@@ -263,7 +265,7 @@ private fun Conversation(chat: ChatViewModel, onShowActions: (App) -> Unit, modi
         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Top),
     ) {
         chat.error?.let { item("error") { Failed(it, chat::retry) } }
-        items(items.size, key = { items.lastIndex - it }) { Item(items[items.lastIndex - it], chat, onShowActions) }
+        items(items.size, key = { items.lastIndex - it }) { Item(items[items.lastIndex - it], chat, onShowActions, onAllow) }
     }
 }
 
@@ -292,7 +294,7 @@ private fun Welcome(chat: ChatViewModel, modifier: Modifier) = Column(
 }
 
 @Composable
-private fun Item(item: ChatItem, chat: ChatViewModel, onShowActions: (App) -> Unit) = when (item) {
+private fun Item(item: ChatItem, chat: ChatViewModel, onShowActions: (App) -> Unit, onAllow: (Access) -> Unit) = when (item) {
     is ChatItem.Mine -> Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.End) {
         if (item.media.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
@@ -361,6 +363,30 @@ private fun Item(item: ChatItem, chat: ChatViewModel, onShowActions: (App) -> Un
         }
     }
     ChatItem.Waiting -> Expandable(stringResource(R.string.working), emptyList(), isRunning = true)
+    is ChatItem.Ask -> Ask(item.access, chat, onAllow)
+}
+
+/** What the model wants to use, where it goes and your answer. */
+@Composable
+private fun Ask(access: Access, chat: ChatViewModel, onAllow: (Access) -> Unit) = Surface(
+    Modifier.fillMaxWidth(), RoundedCornerShape(22.dp), MaterialTheme.colorScheme.surfaceContainer,
+) {
+    val context = LocalContext.current
+    // Another question may come in the same place, and a second tap was not for it.
+    var isReady by remember(access) { mutableStateOf(false) }
+    LaunchedEffect(access) {
+        delay(500)
+        isReady = true
+    }
+    Column(Modifier.padding(20.dp), Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(access.question), style = MaterialTheme.typography.titleMedium)
+        Quiet(stringResource(R.string.ask_where, chat.model.name))
+        if (!chat.onlyPrivate || !chat.model.isPrivate) Quiet(stringResource(R.string.ask_kept))
+        if (access == Access.JOURNAL) Quiet(stringResource(R.string.ask_journal_about))
+        if (access == Access.USAGE && !Usage(context).isAllowed) Quiet(stringResource(R.string.ask_usage_about))
+        Button({ if (isReady) onAllow(access) }, Modifier.padding(top = 8.dp).fillMaxWidth()) { Text(stringResource(R.string.ask_yes), style = MaterialTheme.typography.titleMedium) }
+        TextButton({ if (isReady) chat.decide(access, false) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.ask_no), style = MaterialTheme.typography.titleMedium) }
+    }
 }
 
 /** Tap an app to open its Android page, where you can uninstall it. */

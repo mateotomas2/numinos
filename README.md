@@ -16,7 +16,7 @@ Requires Android 10 or newer. The living backgrounds need Android 13.
 - **Books:** a reader for the EPUB and PDF files on your phone.
 - **Videos:** your YouTube links, in categories. They open in YouTube or SmartTube.
 - **Backgrounds:** fog, sky, water, moon and breath move slowly behind it all.
-- **Chat:** with any model, through your own [OpenRouter](https://openrouter.ai) account. It can arrange your apps, paint backgrounds and make pictures and videos. It only sees your notes, books, videos and screen time if you turn each of them on. Of the journal it can only see and change the questions, never what you write.
+- **Chat:** with any model, through your own [OpenRouter](https://openrouter.ai) account. It can arrange your apps, paint backgrounds and make pictures and videos. It sees nothing of yours, not even the names of your apps, until it asks and you allow it, for each kind of thing in each chat. It can read your journal, after your fingerprint, but not change it.
 
 ## Install
 

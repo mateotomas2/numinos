@@ -143,7 +143,7 @@
     <string name="journal_your_questions">Preguntas del diario</string>
     <string name="journal_edit_questions">Cambiar las preguntas…</string>
     <string name="journal_ask_ideas">Pedir ideas a la IA…</string>
-    <string name="journal_questions_about">Escribe una en cada línea. La IA puede ver y cambiar estas preguntas si se lo pides, pero nunca lo que escribes en el diario.</string>
+    <string name="journal_questions_about">Escribe una en cada línea. La IA puede ayudarte con ellas si se lo permites en el chat.</string>
     <string name="journal_question_hint">Escribe una pregunta…</string>
     <string-array name="journal_questions">
         <item>¿Qué quiero recordar de hoy?</item>
@@ -191,8 +191,32 @@
     <string name="move_after">Poner después</string>
     <string name="books_choose">Elegir cuáles ver…</string>
     <string name="book_hide">Quitar de aquí</string>
-    <string name="share_sections">El modelo también puede ver y cambiar esto si lo activas. El texto de tus notas le llega cuando las lee.</string>
-    <string name="tool_section_off">%1$s: sin compartir</string>
+    <string name="share_sections">La IA te pregunta la primera vez que necesita cada cosa en un chat. Apaga lo que no quieras que pida nunca.</string>
+    <string name="tool_section_off">Sin permiso: %1$s</string>
+    <string name="ask_apps">¿Puede ver tus apps y cambiar sus categorías?</string>
+    <string name="ask_usage">¿Puede ver cuánto usas cada app?</string>
+    <string name="ask_notes">¿Puede ver y cambiar tus notas?</string>
+    <string name="ask_books">¿Puede ver tus libros y ordenarlos?</string>
+    <string name="ask_videos">¿Puede ver y cambiar tus vídeos?</string>
+    <string name="ask_journal">¿Puede leer tu diario?</string>
+    <string name="ask_questions">¿Puede ver y cambiar las preguntas del diario?</string>
+    <string name="ask_home">¿Puede ver y cambiar tu frase y tu fondo?</string>
+    <string name="ask_where">Lo que mire se enviará a OpenRouter y al modelo que uses en este chat, ahora %1$s.</string>
+    <string name="ask_kept">Es posible que lo guarden.</string>
+    <string name="ask_journal_about">No puede cambiar lo que has escrito. Lo que diga sobre ello se queda en este chat, que no pide huella.</string>
+    <string name="ask_journal_owner">Para que la IA pueda leerlo en este chat</string>
+    <string name="ask_usage_about">Primero, Android te pide activarlo en los ajustes. Después vuelve y toca Permitir otra vez.</string>
+    <string name="ask_yes">Permitir en este chat</string>
+    <string name="ask_no">No</string>
+    <string name="access_ask">Preguntar</string>
+    <string name="access_never">Nunca</string>
+    <string name="asking">Te pide permiso</string>
+    <string name="tool_pages_looking">Mirando tu diario…</string>
+    <string name="tool_pages_listed">Ha mirado qué días has escrito</string>
+    <plurals name="tool_pages_read">
+        <item quantity="one">Ha leído %1$d día de tu diario</item>
+        <item quantity="other">Ha leído %1$d días de tu diario</item>
+    </plurals>
     <string name="tool_notes_looking">Mirando tus notas…</string>
     <string name="tool_notes_changing">Cambiando tus notas…</string>
     <string name="tool_notes_looked">Ha mirado tus notas</string>
@@ -278,7 +302,7 @@
     <string name="use_code">Conectar</string>
     <string name="connecting">Conectando…</string>
     <string name="disconnect">Desconectar</string>
-    <string name="organize_about">Habla con cualquier modelo, crea imágenes y vídeos y pídele que ordene tus apps. Lo que escribes y adjuntas va a OpenRouter y al modelo que elijas. Los nombres de tus apps, solo cuando preguntas por ellas. Tus notas, libros y vídeos, solo si lo activas. Lo que escribes en el diario, nunca.</string>
+    <string name="organize_about">Habla con cualquier modelo, crea imágenes y vídeos y pídele que ordene tus apps. Lo que escribes y adjuntas va a OpenRouter y al modelo que elijas. Tus apps, tus notas, tu diario y lo demás, solo cuando te lo pide y lo permites, en cada chat.</string>
     <string name="chat_welcome">¿En qué te ayudo?</string>
     <string-array name="chat_suggestions">
         <item>Organiza todas mis apps</item>
@@ -338,7 +362,7 @@
     <string name="apps_to_send">Apps que se comparten</string>
     <string name="answering">Respondiendo…</string>
     <string name="new_answer">Respuesta nueva</string>
-    <string name="tool_usage_off">No compartes tu tiempo de uso</string>
+    <string name="tool_usage_off">Android no deja ver tu tiempo de uso</string>
     <string name="chats">Chats</string>
     <string name="delete">Eliminar</string>
     <string name="delete_chat">¿Eliminar este chat?</string>

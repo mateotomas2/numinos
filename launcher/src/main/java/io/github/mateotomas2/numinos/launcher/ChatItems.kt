@@ -22,13 +22,16 @@ sealed interface ChatItem {
     /** [apps] is how many changed, 0 if only the order of their categories did, or null if nothing about them. */
     data class Changed(val apps: Int?, val sections: List<Section>, val wasUndone: Boolean, val isPartly: Boolean, val isLast: Boolean) : ChatItem
     data object Waiting : ChatItem
+
+    /** It waits for you to let it use something. */
+    data class Ask(val access: Access) : ChatItem
 }
 
 /** [key] is the app's, whose name stays here in case you uninstall it. */
 data class AppCard(val key: String, val name: String, val note: String)
 
-/** Builds the list from the stored messages plus the [partial] one that is arriving. */
-fun chatItems(messages: List<JSONObject>, partial: JSONObject?, making: Model.Kind?, isWorking: Boolean): List<ChatItem> = buildList {
+/** Builds the list from the stored messages plus the [partial] one that is arriving. While it is [asking] for something, that goes instead of the steps that wait for it. */
+fun chatItems(messages: List<JSONObject>, partial: JSONObject?, making: Model.Kind?, isWorking: Boolean, asking: Access? = null): List<ChatItem> = buildList {
     val results = messages.filter { it.text("role") == "tool" }.associateBy { it.text("tool_call_id") }
     val lastChange = messages.indexOfLast { it.optJSONObject(LOCAL)?.has("changed") == true }
 
@@ -45,6 +48,7 @@ fun chatItems(messages: List<JSONObject>, partial: JSONObject?, making: Model.Ki
         if (message.media.isNotEmpty()) add(ChatItem.Made(message.media))
         for (call in calls) {
             val shown = results[call.text("id")]?.optJSONObject(LOCAL)
+            if (shown == null && asking != null) continue
             val cards = shown?.optJSONArray("cards")?.objects()?.map { AppCard(it.getString("key"), it.getString("name"), it.text("note")) }
             if (!cards.isNullOrEmpty()) {
                 add(ChatItem.Cards(cards))
@@ -76,7 +80,7 @@ fun chatItems(messages: List<JSONObject>, partial: JSONObject?, making: Model.Ki
     }
     val before = size
     if (partial != null) addAnswer(partial, isArriving = true)
-    if (isWorking && size == before) add(making?.let(ChatItem::Making) ?: ChatItem.Waiting)
+    if (asking != null) add(ChatItem.Ask(asking)) else if (isWorking && size == before) add(making?.let(ChatItem::Making) ?: ChatItem.Waiting)
 }
 
 /** The names of the photos and videos in a message. */

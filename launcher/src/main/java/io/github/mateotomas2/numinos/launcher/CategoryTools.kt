@@ -7,7 +7,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** What the model can do on the phone: arrange the apps into categories, show some of them and, if you share it, see how long you use them. Use it on the main thread. */
+/** What the model can do on the phone: arrange the apps into categories, show some of them and see how long you use them. Use it on the main thread. */
 class CategoryTools(private val context: Context, private val chatId: String) {
 
     private val organizer = Organizer.of(context)
@@ -38,15 +38,15 @@ class CategoryTools(private val context: Context, private val chatId: String) {
             .put("category", organizer.categoryOf(app) ?: JSONObject.NULL)
     })).toString()
 
-    var sharesUsage = false
+    /** Whether Android lets it be measured. */
+    var canMeasure = false
 
     /** What Android knows about each package. Only needed when the model asks for it. */
     var habits: Map<String, Usage.Habit> = emptyMap()
 
     private fun usage(): Outcome {
-        if (!sharesUsage) {
-            val answer = "Error: the person doesn't share how long they use their apps. If they want to, they can turn on " +
-                "\"${context.getString(R.string.share_usage)}\" in the ⋮ menu, \"${context.getString(R.string.privacy)}\", and ask again."
+        if (!canMeasure) {
+            val answer = "Error: Android doesn't let this app see how long they use the others. They can allow it by tapping the screen time on the home screen."
             return Outcome(answer, context.getString(R.string.tool_usage_off), emptyList(), true)
         }
         val rows = apps.map { app ->
@@ -66,7 +66,7 @@ class CategoryTools(private val context: Context, private val chatId: String) {
 
     /** An earlier answer of [usage], without what you no longer share. */
     fun stillShared(usage: String): String {
-        if (!sharesUsage) return "The person no longer shares this."
+        if (!canMeasure) return "The person no longer shares this."
         val shared = apps.map { idOf(it) }.toSet()
         val answer = JSONObject(usage)
         return answer.put("apps", JSONArray(answer.getJSONArray("apps").objects().filter { it.getInt("id") in shared })).toString()

@@ -33,6 +33,7 @@ class ChatActivity : ComponentActivity() {
     private var letterSize = 1f
     private val chat by viewModels<ChatViewModel>()
     private val changes by lazy { AppChanges(this, chat::refreshApps) }
+    private val owner by lazy { OwnerCheck(this) }
     private val appActions by lazy { AppActions(this, ::open, chat::refreshApps, chat::refreshApps) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,7 +44,7 @@ class ChatActivity : ComponentActivity() {
             ChatTheme {
                 // Going back only hides the chat, so an answer can go on.
                 BackHandler { moveTaskToBack(true) }
-                ChatScreen(chat, onOpenPage = ::openPage, onShowActions = appActions::show)
+                ChatScreen(chat, onOpenPage = ::openPage, onShowActions = appActions::show, onAllow = ::allow)
             }
         }
     }
@@ -59,6 +60,23 @@ class ChatActivity : ComponentActivity() {
         super.onStop()
         chat.onHidden()
         changes.stop()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        owner.cancel()
+    }
+
+    /** The journal also needs your fingerprint, and Android asks for the screen time in its settings. */
+    private fun allow(access: Access) {
+        val id = chat.chatId
+        when {
+            access == Access.USAGE && !Usage(this).isAllowed -> Usage.openSettings(this)
+            access == Access.JOURNAL && owner.isPossible -> owner.ask(R.string.journal, R.string.ask_journal_owner) {
+                if (chat.chatId == id) chat.decide(access, true)
+            }
+            else -> chat.decide(access, true)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

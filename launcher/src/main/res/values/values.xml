@@ -142,7 +142,7 @@
     <string name="journal_your_questions">Journal questions</string>
     <string name="journal_edit_questions">Change the questions…</string>
     <string name="journal_ask_ideas">Ask the AI for ideas…</string>
-    <string name="journal_questions_about">Write one in each line. The AI can see and change these questions if you ask it, but never what you write in the journal.</string>
+    <string name="journal_questions_about">Write one in each line. The AI can help you with them if you allow it in the chat.</string>
     <string name="journal_question_hint">Write a question…</string>
     <string-array name="journal_questions">
         <item>What do I want to remember about today?</item>
@@ -190,8 +190,32 @@
     <string name="move_after">Move after</string>
     <string name="books_choose">Choose which to see…</string>
     <string name="book_hide">Remove from here</string>
-    <string name="share_sections">The model can also see and change these if you turn them on. The text of your notes goes to it when it reads them.</string>
-    <string name="tool_section_off">%1$s: not shared</string>
+    <string name="share_sections">The AI asks you the first time it needs each thing in a chat. Turn off what it should never ask for.</string>
+    <string name="tool_section_off">Without permission: %1$s</string>
+    <string name="ask_apps">Can it see your apps and change their categories?</string>
+    <string name="ask_usage">Can it see how long you use each app?</string>
+    <string name="ask_notes">Can it see and change your notes?</string>
+    <string name="ask_books">Can it see your books and order them?</string>
+    <string name="ask_videos">Can it see and change your videos?</string>
+    <string name="ask_journal">Can it read your journal?</string>
+    <string name="ask_questions">Can it see and change your journal questions?</string>
+    <string name="ask_home">Can it see and change your phrase and background?</string>
+    <string name="ask_where">What it looks at goes to OpenRouter and to the model you use in this chat, now %1$s.</string>
+    <string name="ask_kept">They may keep it.</string>
+    <string name="ask_journal_about">It can\'t change what you wrote. What it says about it stays in this chat, without your fingerprint.</string>
+    <string name="ask_journal_owner">So that the AI can read it in this chat</string>
+    <string name="ask_usage_about">First, Android asks you to allow it in the settings. Then come back and tap Allow again.</string>
+    <string name="ask_yes">Allow in this chat</string>
+    <string name="ask_no">No</string>
+    <string name="access_ask">Ask me</string>
+    <string name="access_never">Never</string>
+    <string name="asking">It is asking for permission</string>
+    <string name="tool_pages_looking">Looking at your journal…</string>
+    <string name="tool_pages_listed">Looked at which days you have written</string>
+    <plurals name="tool_pages_read">
+        <item quantity="one">Read %1$d day of your journal</item>
+        <item quantity="other">Read %1$d days of your journal</item>
+    </plurals>
     <string name="tool_notes_looking">Looking at your notes…</string>
     <string name="tool_notes_changing">Changing your notes…</string>
     <string name="tool_notes_looked">Looked at your notes</string>
@@ -278,7 +302,7 @@
     <string name="use_code">Connect</string>
     <string name="connecting">Connecting…</string>
     <string name="disconnect">Disconnect</string>
-    <string name="organize_about">Chat with any model, make images and videos and ask it to sort your apps. What you write and attach goes to OpenRouter and the model you choose. The names of your apps, only when you ask about them. Your notes, books and videos, only if you turn it on. What you write in the journal, never.</string>
+    <string name="organize_about">Chat with any model, make images and videos and ask it to sort your apps. What you write and attach goes to OpenRouter and the model you choose. Your apps, notes, journal and everything else, only when it asks you and you allow it, in each chat.</string>
     <string name="chat_welcome">What can I help you with?</string>
     <string-array name="chat_suggestions">
         <item>Organize all my apps</item>
@@ -337,7 +361,7 @@
     <string name="apps_to_send">Apps to share</string>
     <string name="answering">Answering…</string>
     <string name="new_answer">New answer</string>
-    <string name="tool_usage_off">You don\'t share your screen time</string>
+    <string name="tool_usage_off">Android doesn\'t let your screen time be seen</string>
     <string name="chats">Chats</string>
     <string name="delete">Delete</string>
     <string name="delete_chat">Delete this chat?</string>

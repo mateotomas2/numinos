@@ -1,14 +1,10 @@
 package io.github.mateotomas2.numinos.launcher
 
 import android.app.Activity
-import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
-import android.hardware.biometrics.BiometricManager.Authenticators
-import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.Bundle
-import android.os.CancellationSignal
 import android.os.SystemClock
 import android.text.format.DateFormat
 import android.view.View
@@ -43,7 +39,7 @@ class JournalActivity : Activity() {
     private var leftAt = 0L
     private var wasToday = true // The page on screen when you left. The next day it gives way to the new one.
     private var shouldAsk = true // Only once each time you come, or cancelling would never end.
-    private var asking: CancellationSignal? = null
+    private val owner by lazy { OwnerCheck(this) }
     private var afterUnlocking: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -96,7 +92,7 @@ class JournalActivity : Activity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        asking?.cancel()
+        owner.cancel()
     }
 
     @Suppress("OVERRIDE_DEPRECATION")
@@ -114,35 +110,11 @@ class JournalActivity : Activity() {
         if (isUnlocked) copies.onResult(requestCode, data) else afterUnlocking = { copies.onResult(requestCode, data) }
     }
 
-    /** Android asks for the fingerprint, or for the PIN, pattern or password of the phone. */
     private fun ask() {
-        if (asking != null) return
         shouldAsk = false
-        if (!getSystemService(KeyguardManager::class.java).isDeviceSecure) {
-            say(getString(R.string.journal_unprotected))
-            return unlock()
-        }
-        val prompt = BiometricPrompt.Builder(this).setTitle(getString(R.string.journal)).setConfirmationRequired(false)
-        if (Build.VERSION.SDK_INT >= 30) {
-            prompt.setAllowedAuthenticators(Authenticators.BIOMETRIC_STRONG or Authenticators.DEVICE_CREDENTIAL)
-        } else {
-            @Suppress("DEPRECATION")
-            prompt.setDeviceCredentialAllowed(true)
-        }
-        val cancel = CancellationSignal()
-        asking = cancel
-        prompt.build().authenticate(cancel, mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                asking = null
-                if (!isDestroyed) unlock()
-            }
-
-            override fun onAuthenticationError(code: Int, message: CharSequence?) {
-                asking = null
-                val isCancelled = code == BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED || code == BiometricPrompt.BIOMETRIC_ERROR_CANCELED
-                if (!isCancelled && !isDestroyed && message != null) say(message.toString())
-            }
-        })
+        if (owner.isPossible) return owner.ask(R.string.journal) { unlock() }
+        say(getString(R.string.journal_unprotected))
+        unlock()
     }
 
     private fun unlock(cursor: Int? = null) {
