@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
 
 /**
  * The settings: a short list with what each one is now, and a sheet for each. [onShown] hears when the home screen shows
- * other apps, [onCount] when it shows more or fewer, [onLook] when its phrase or background change, and after [onLetters] the screen has to be made again.
+ * other apps, [onCount] when it shows more, fewer or in another order, [onLook] when its phrase or background change, and after [onLetters] the screen has to be made again.
  */
 class SettingsMenu(
     private val activity: Activity,
@@ -40,14 +40,22 @@ class SettingsMenu(
     private fun showApps() = actions.show(string(R.string.settings_apps)) {
         val choices = mutableMapOf<HomeSettings.Shown, View>()
         lateinit var amount: View
+        lateinit var order: View
         for (one in HomeSettings.Shown.entries) {
             choices[one] = choice(string(one.title), one == settings.shown) {
                 settings.shown = one
                 choices.forEach { (each, row) -> mark(row, each == one) }
                 amount.visibility = visibleIf(one != HomeSettings.Shown.NONE)
+                order.visibility = visibleIf(one.isByUse)
                 onShown()
             }
         }
+        order = choice(string(R.string.most_used_last), settings.isMostUsedLast) { row ->
+            settings.isMostUsedLast = !row.isSelected
+            mark(row, settings.isMostUsedLast)
+            onCount()
+        }
+        order.visibility = visibleIf(settings.shown.isByUse)
         val least = HomeSettings.LEAST
         amount = slider(R.string.how_many, HomeSettings.MOST - least, settings.count - least, { "${least + it}" }) {
             settings.count = least + it

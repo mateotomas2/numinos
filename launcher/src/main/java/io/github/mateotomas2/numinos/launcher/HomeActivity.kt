@@ -74,7 +74,9 @@ class HomeActivity : Activity() {
     private val usage by lazy { Usage(applicationContext) }
     private var today: Map<String, Long>? = null // Null without the permission.
     private var lastSeen = emptyMap<String, Long>()
-    private var averages: Map<String, Long>? = null // Only when the home screen shows the most used.
+
+    /** The time that the home screen counts for the most used apps, if it shows them, and which of the choices it is for. */
+    private var counted: Pair<HomeSettings.Shown, Map<String, Long>>? = null
     private var category: String? = null // The one the list is narrowed to.
     private val settings by lazy { HomeSettings(prefs) }
     private val actions by lazy {
@@ -391,13 +393,20 @@ class HomeActivity : Activity() {
             val loaded = loadApps(applicationContext)
             val times = if (usage.isAllowed) usage.days(1).values.single() else null
             val seen = if (times != null) usage.lastSeen() else emptyMap()
-            val average = if (times != null && settings.shown.isByUse) usage.days(7).values.average(loaded.all) else null
+            val shown = settings.shown
+            val count = if (times == null) null else when (shown) {
+                HomeSettings.Shown.TODAY -> times
+                HomeSettings.Shown.WEEK -> usage.days(7).values.average(loaded.all)
+                HomeSettings.Shown.MONTH -> usage.lastMonth()
+                HomeSettings.Shown.ALWAYS -> usage.always()
+                HomeSettings.Shown.RECENT, HomeSettings.Shown.NONE -> null
+            }
             runOnUiThread {
                 if (turn != refreshes) return@runOnUiThread // A newer one is on its way.
                 apps = loaded
                 today = times
                 lastSeen = seen
-                averages = average
+                counted = count?.let { shown to it }
                 showRecent()
                 showPinned()
                 showResults(keepPosition = true)
@@ -489,15 +498,20 @@ class HomeActivity : Activity() {
     private fun showRecent() {
         recent.removeAllViews()
         showUsageToday()
-        val averages = averages
-        val isByUse = settings.shown.isByUse && averages != null // Without the permission they are the recent ones.
-        for (app in if (isByUse) mostUsed(averages!!) else recents.latest(apps.all, lastSeen, if (settings.shown == HomeSettings.Shown.NONE) 0 else settings.count)) {
+        val shown = settings.shown
+        val times = counted?.takeIf { it.first == shown }?.second // Without the permission they are the recent ones.
+        for (app in if (times != null) mostUsed(times) else recents.latest(apps.all, lastSeen, if (shown == HomeSettings.Shown.NONE) 0 else settings.count)) {
             val row = layoutInflater.inflate(R.layout.recent_row, recent, false)
             row.findViewById<TextView>(R.id.label).run {
                 text = nameOf(app)
                 alpha = strengthOf(app)
             }
-            row.findViewById<TextView>(R.id.time).text = if (isByUse) getString(R.string.per_day, duration(averages!!.of(app))) else timeOf(app)
+            row.findViewById<TextView>(R.id.time).text = when {
+                times == null || shown == HomeSettings.Shown.TODAY -> timeOf(app)
+                shown == HomeSettings.Shown.WEEK -> getString(R.string.per_day, duration(times.of(app)))
+                shown == HomeSettings.Shown.MONTH -> getString(R.string.per_month, roughly(times.of(app)))
+                else -> getString(R.string.in_all, roughly(times.of(app)))
+            }
             row.setOnClickListener { open(app) }
             row.setOnLongClickListener { actions.show(app); true }
             recent.addView(row)
@@ -505,13 +519,24 @@ class HomeActivity : Activity() {
         fitRecent()
     }
 
-    private fun mostUsed(averages: Map<String, Long>): List<App> {
-        val most = apps.all.filter { averages.of(it) >= WORTH_SHOWING }.distinctBy { it.packageName }.sortedByDescending { averages.of(it) }.take(settings.count)
-        return if (settings.shown == HomeSettings.Shown.MOST_USED_LAST) most.reversed() else most
+    private fun mostUsed(times: Map<String, Long>): List<App> {
+        val used = apps.all.filter { times.of(it) >= WORTH_SHOWING }.distinctBy { it.packageName }.sortedByDescending { times.of(it) }
+        // Early in the day there are few, so the recent ones fill the rest.
+        val names = used.map { it.packageName }
+        val more = if (settings.shown == HomeSettings.Shown.TODAY) {
+            recents.latest(apps.all, lastSeen, apps.all.size).filter { !it.isMeasured || it.packageName !in names }
+        } else {
+            emptyList()
+        }
+        val most = (used + more).take(settings.count)
+        return if (settings.isMostUsedLast) most.reversed() else most
     }
 
+    /** Nobody needs the minutes of many hours. */
+    private fun roughly(millis: Long) = duration(if (millis >= 10 * 3_600_000L) millis / 3_600_000 * 3_600_000 else millis)
+
     private fun showWhatWasChosen() = when {
-        !settings.shown.isByUse || averages != null -> showRecent()
+        !settings.shown.isByUse || counted?.first == settings.shown -> showRecent()
         usage.isAllowed -> refreshApps()
         else -> offerUsage()
     }

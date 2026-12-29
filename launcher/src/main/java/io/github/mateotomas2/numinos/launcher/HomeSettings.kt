@@ -9,16 +9,32 @@ class HomeSettings(private val prefs: SharedPreferences) {
 
     enum class Shown(val title: Int, val short: Int = title) {
         RECENT(R.string.show_recent, R.string.show_recent_short),
-        MOST_USED_FIRST(R.string.show_most_first, R.string.show_most_short),
-        MOST_USED_LAST(R.string.show_most_last, R.string.show_most_short),
+        TODAY(R.string.show_today, R.string.show_today_short),
+        WEEK(R.string.show_week, R.string.show_week_short),
+        MONTH(R.string.show_month, R.string.show_month_short),
+        ALWAYS(R.string.show_always, R.string.show_always_short),
         NONE(R.string.show_none);
 
-        val isByUse get() = this == MOST_USED_FIRST || this == MOST_USED_LAST
+        val isByUse get() = this != RECENT && this != NONE
     }
 
     var shown: Shown
-        get() = Shown.entries.find { it.name == prefs.getString("home_shown", null) } ?: Shown.RECENT
-        set(value) = prefs.edit { putString("home_shown", value.name) }
+        get() = when (val saved = prefs.getString("home_shown", null)) {
+            OLD_FIRST, OLD_LAST -> Shown.WEEK
+            else -> Shown.entries.find { it.name == saved } ?: Shown.RECENT
+        }
+        set(value) {
+            val isLast = isMostUsedLast // An old choice said both things at once.
+            prefs.edit {
+                putString("home_shown", value.name)
+                putBoolean("home_most_last", isLast)
+            }
+        }
+
+    /** The most used one goes at the bottom, nearer the thumb. */
+    var isMostUsedLast: Boolean
+        get() = prefs.getBoolean("home_most_last", prefs.getString("home_shown", null) == OLD_LAST)
+        set(value) = prefs.edit { putBoolean("home_most_last", value) }
 
     var count: Int
         get() = prefs.getInt("home_count", 5)
@@ -38,6 +54,8 @@ class HomeSettings(private val prefs: SharedPreferences) {
         set(value) = prefs.edit { putInt("phrase_size", value) }
 
     companion object {
+        private const val OLD_FIRST = "MOST_USED_FIRST" // Until 0.21.1.
+        private const val OLD_LAST = "MOST_USED_LAST"
         const val LEAST = 3
         const val MOST = 15
         const val SMALLEST = 12

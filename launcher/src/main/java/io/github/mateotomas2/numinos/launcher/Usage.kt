@@ -64,6 +64,16 @@ class Usage(private val context: Context) {
         }
     }
 
+    /** The time in each app in the last month, more or less, as Android only keeps whole weeks or months of it. Blocks. */
+    fun lastMonth(): Map<String, Long> {
+        val now = System.currentTimeMillis()
+        return manager.queryAndAggregateUsageStats(now - 30 * 86_400_000L, now).mapValues { it.value.totalTimeInForeground }
+    }
+
+    /** The time in each app in all that Android remembers, which is about two years. Blocks. */
+    fun always(): Map<String, Long> = manager.queryUsageStats(UsageStatsManager.INTERVAL_YEARLY, 0, System.currentTimeMillis()).orEmpty()
+        .groupBy { it.packageName }.mapValues { (_, years) -> years.sumOf { it.totalTimeInForeground } }
+
     class Visit(val app: String, val start: Long, val end: Long)
 
     private fun visits(from: Long, to: Long): List<Visit> {

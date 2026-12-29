@@ -1,5 +1,9 @@
 Launcher experimental. Se instala junto a NuminOS y cada versión sustituye a la anterior.
 
+## 0.22.0
+- Elige qué apps salen en el inicio: recientes, o las más usadas hoy, esta semana, este mes o siempre. Está en Ajustes, en Apps.
+- La más usada puede ir arriba o abajo, con cualquiera de ellas.
+
 ## 0.21.1
 - Los fondos ya no se ven rotos en cuadros, y tienen más detalle.
 

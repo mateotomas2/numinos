@@ -17,7 +17,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("VERSION_CODE")?.toInt() ?: 1
-        versionName = "0.21.1"
+        versionName = "0.22.0"
         versionNameSuffix = System.getenv("VERSION_SUFFIX")
     }
 
