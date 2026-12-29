@@ -2,13 +2,16 @@ name: Release
 
 # A pull request publishes one pre-release, replaced on every push and removed
 # when the PR closes. Merging to main publishes the final release.
+# The launcher has its own, launcher.yml, so only changes in app/ count here.
 
 on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, closed]
+    paths: [app/**]
   push:
     branches: [main]
+    paths: [app/**]
 
 permissions:
   contents: read
@@ -70,7 +73,7 @@ jobs:
       - name: Build and check
         env:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
-        run: ./gradlew assembleRelease lintRelease
+        run: ./gradlew :app:assembleRelease :app:lintRelease
 
       - name: Publish the pre-release
         if: env.CAN_PUBLISH == 'true' && github.event_name == 'pull_request'
