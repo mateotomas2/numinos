@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A category. The chosen one stands out, as in the chat. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetTop="5dp" android:insetBottom="5dp">
+    <ripple android:color="@color/text_quiet">
+        <item>
+            <selector>
+                <item android:state_selected="true">
+                    <shape>
+                        <solid android:color="@color/text" />
+                        <corners android:radius="30dp" />
+                    </shape>
+                </item>
+                <item>
+                    <shape>
+                        <solid android:color="@color/card" />
+                        <corners android:radius="30dp" />
+                    </shape>
+                </item>
+            </selector>
+        </item>
+    </ripple>
+</inset>

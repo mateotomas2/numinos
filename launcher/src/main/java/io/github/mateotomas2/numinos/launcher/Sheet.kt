@@ -7,6 +7,7 @@ import android.os.Build
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -15,6 +16,7 @@ import android.widget.TextView
 open class Sheet(context: Context, title: String) : Dialog(context, R.style.Launcher_Sheet) {
 
     val rows: LinearLayout
+    private var target: LinearLayout // Where the next row goes: all of them, or a group.
     protected val panel: LinearLayout
     private var isLeaving = false
 
@@ -25,6 +27,7 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
         Look(context).dress(getContext().theme)
         setContentView(R.layout.sheet)
         rows = findViewById(R.id.rows)
+        target = rows
         panel = findViewById(R.id.panel)
         findViewById<TextView>(R.id.title).text = title
         val root = findViewById<View>(R.id.sheet)
@@ -61,7 +64,11 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
     }
 
     /** A setting, with what it is [now]. */
-    fun value(name: String, now: String, onTap: () -> Unit) = add<View>(R.layout.sheet_value).run {
+    fun value(name: String, now: String, icon: Int = 0, onTap: () -> Unit) = add<View>(R.layout.sheet_value).run {
+        if (icon != 0) findViewById<ImageView>(R.id.icon).run {
+            setImageResource(icon)
+            visibility = View.VISIBLE
+        }
         findViewById<TextView>(R.id.label).text = name
         findViewById<TextView>(R.id.value).text = now
         setOnClickListener {
@@ -136,10 +143,17 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
         panel.background.mutate().alpha = (255 * rest).toInt()
     }
 
+    /** What [fill] adds goes together, in a card of its own. */
+    fun group(fill: () -> Unit) {
+        target = add(R.layout.sheet_group)
+        fill()
+        target = rows
+    }
+
     fun <T : View> add(layout: Int): T {
-        layoutInflater.inflate(layout, rows, true)
+        layoutInflater.inflate(layout, target, true)
         @Suppress("UNCHECKED_CAST")
-        return rows.getChildAt(rows.childCount - 1) as T
+        return target.getChildAt(target.childCount - 1) as T
     }
 
     private fun row(name: String) = add<View>(R.layout.sheet_row).also { it.findViewById<TextView>(R.id.label).text = name }

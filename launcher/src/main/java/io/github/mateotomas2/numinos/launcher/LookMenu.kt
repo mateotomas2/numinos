@@ -15,12 +15,12 @@ class LookMenu(private val activity: Activity, private val actions: AppActions, 
 
     fun addTo(sheet: Sheet) = sheet.run {
         if (Wallpapers.IS_POSSIBLE) {
-            value(string(R.string.wallpaper), wallpapers.chosen?.nameIn(activity) ?: string(R.string.wallpaper_plain), ::showWallpapers)
-            value(string(R.string.glass), string(nameOfGlass()), ::showGlass)
+            value(string(R.string.wallpaper), wallpapers.chosen?.nameIn(activity) ?: string(R.string.wallpaper_plain), R.drawable.ic_image, ::showWallpapers)
+            value(string(R.string.glass), string(nameOfGlass()), R.drawable.ic_glass, ::showGlass)
         }
         val kinds = listOf(look.clockLetter.title, look.letter.title).distinct().joinToString(", ")
-        value(string(R.string.letters), kinds, ::showLetters)
-        value(string(R.string.spaces), "", ::showSpaces)
+        value(string(R.string.letters), kinds, R.drawable.ic_letters, ::showLetters)
+        value(string(R.string.spaces), "", R.drawable.ic_spaces, ::showSpaces)
     }
 
     private fun nameOfGlass() = when {

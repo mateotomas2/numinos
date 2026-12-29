@@ -16,9 +16,6 @@ class GestureLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
     /** The same for dragging up, which first scrolls to the end. */
     var canSwipeUp: () -> Boolean = { true }
 
-    /** Asked with the height where a touch starts. */
-    var canDragLeft: (Float) -> Boolean = { true }
-
     lateinit var carousel: AppCarousel
 
     /** Without one, dragging down does nothing. */
@@ -34,7 +31,6 @@ class GestureLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
     private var startY = 0f
     private var allowsDown = false
     private var allowsUp = false
-    private var allowsLeft = false
     private var drag = Drag.NONE
 
     /** Scrolling content asks for this as soon as it moves, which would hide the drags from us. */
@@ -55,13 +51,12 @@ class GestureLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                 startY = event.y
                 allowsDown = browser != null && canSwipeDown()
                 allowsUp = things != null && canSwipeUp()
-                allowsLeft = canDragLeft(event.y)
                 drag = Drag.NONE
             }
             MotionEvent.ACTION_MOVE -> if (drag == Drag.NONE) {
                 val down = event.y - startY
                 val left = startX - event.x
-                if (allowsLeft && left > distance && left > abs(down)) {
+                if (left > distance && left > abs(down)) {
                     drag = Drag.LEFT
                 } else if (allowsDown && down > distance && down > abs(left)) {
                     drag = Drag.DOWN

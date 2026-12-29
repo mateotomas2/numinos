@@ -54,8 +54,14 @@
 
         <TextView
             android:id="@+id/more"
-            style="@style/Tab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/pill_wide"
+            android:gravity="center"
             android:minHeight="52dp"
+            android:paddingHorizontal="20dp"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp"
             android:text="@string/more" />
 
         <TextView

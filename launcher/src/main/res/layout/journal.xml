@@ -18,15 +18,16 @@
             android:accessibilityHeading="true"
             android:paddingHorizontal="24dp"
             android:paddingTop="20dp"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textSize="16sp" />
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="22sp" />
 
         <include layout="@layout/note_editor" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="8dp">
+            android:paddingHorizontal="8dp"
+            android:paddingBottom="12dp">
 
             <TextView
                 android:id="@+id/see_days"

@@ -54,8 +54,7 @@ class HomeActivity : Activity() {
     private lateinit var things: AppCarousel
     private lateinit var hint: View
     private lateinit var usageToday: TextView
-    private lateinit var search: GestureLayout
-    private lateinit var results: AppCarousel
+    private lateinit var search: View
     private lateinit var field: SearchField
     private lateinit var categoryBar: HorizontalScrollView
     private lateinit var categoryTabs: LinearLayout
@@ -65,9 +64,9 @@ class HomeActivity : Activity() {
     private lateinit var look: HomeLook
     private lateinit var workPaused: View
     private lateinit var nothingFound: View
-    private lateinit var listArea: View
     private lateinit var list: ListView
     private lateinit var adapter: ArrayAdapter<App>
+    private lateinit var beside: ArrayAdapter<App> // The category at a side of the list.
 
     private var apps = Apps(emptyList(), null, false)
     private val organizer by lazy { Organizer.of(this) }
@@ -125,7 +124,8 @@ class HomeActivity : Activity() {
         menu = findViewById(R.id.menu)
         browser = findViewById(R.id.browser)
         val content = findViewById<View>(R.id.content)
-        connect(home, menu, content)
+        home.carousel = menu
+        menu.onShown = { cover(content, it) }
         home.browser = browser
         browser.onOpening = {
             browser.groups = groups()
@@ -185,11 +185,7 @@ class HomeActivity : Activity() {
         chooseHome.setOnClickListener { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
 
         search = findViewById(R.id.search)
-        results = findViewById(R.id.results)
-        connect(search, results, findViewById(R.id.search_content))
         search.setOnDragListener { _, event -> moveCategory(event) }
-        results.actionsOf = actions::of
-        results.onChosen = { app -> if (!open(app)) results.close() }
         field = findViewById(R.id.field)
         field.onBack = ::closeSearch
         field.addTextChangedListener(object : TextWatcher {
@@ -209,13 +205,21 @@ class HomeActivity : Activity() {
         workPaused = findViewById(R.id.work_paused)
         findViewById<View>(R.id.activate_work).setOnClickListener { activateWork() }
         nothingFound = findViewById(R.id.nothing_found)
-        listArea = findViewById(R.id.list_area)
-        search.canDragLeft = { it > listArea.top } // The categories above move sideways themselves.
-        results.onOpening = ::showResultsInCarousel
 
         adapter = ArrayAdapter(this, R.layout.app_row)
         list = findViewById(R.id.apps)
         list.adapter = adapter
+        beside = ArrayAdapter(this, R.layout.app_row)
+        findViewById<ListView>(R.id.beside).adapter = beside
+        findViewById<SidePager>(R.id.list_area).run {
+            onPeek = { side ->
+                val next = sectionBeside(side)
+                beside.clear()
+                if (next != null && !(next.isWork && apps.isWorkPaused)) beside.addAll(appsIn(next))
+                next != null
+            }
+            onTurned = { side -> sectionBeside(side)?.let(::enter) }
+        }
         list.setOnItemClickListener { _, _, position, _ -> open(adapter.getItem(position)!!) }
         list.setOnItemLongClickListener { _, _, position, _ -> actions.show(adapter.getItem(position)!!); true }
         list.setOnScrollListener(object : AbsListView.OnScrollListener {
@@ -227,12 +231,7 @@ class HomeActivity : Activity() {
         if (savedInstanceState?.getBoolean("settings") == true) home.post { settingsMenu.showLetters() }
     }
 
-    /** The [content] gives way to the carousel. */
-    private fun connect(layout: GestureLayout, carousel: AppCarousel, content: View) {
-        layout.carousel = carousel
-        carousel.onShown = { cover(content, it) }
-    }
-
+    /** The [content] gives way to a carousel. */
     private fun cover(content: View, shown: Float) {
         content.alpha = 1 - shown
         wallpaper.menu = shown
@@ -241,14 +240,6 @@ class HomeActivity : Activity() {
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         wallpaper.touch(event)
         return super.dispatchTouchEvent(event)
-    }
-
-    /** The carousel takes what the list shows. */
-    private fun showResultsInCarousel(): Boolean {
-        if (list.visibility != View.VISIBLE || adapter.isEmpty) return false
-        results.items = List(adapter.count) { itemOf(adapter.getItem(it)!!) }
-        hideKeyboard()
-        return true
     }
 
     /** Its limit counts the same from a video. */
@@ -331,7 +322,6 @@ class HomeActivity : Activity() {
         things.close(animate = false)
         menu.close(animate = false)
         browser.close(animate = false)
-        results.close(animate = false)
     }
 
     @Suppress("OVERRIDE_DEPRECATION")
@@ -345,7 +335,6 @@ class HomeActivity : Activity() {
         things.close(animate = false)
         menu.close(animate = false)
         browser.close(animate = false)
-        results.close(animate = false)
         showRecent() // With the app just opened, so little moves on the way back.
         scroll.scrollTo(0, 0)
         wallpaper.stop()
@@ -422,10 +411,9 @@ class HomeActivity : Activity() {
     private fun showResults(keepPosition: Boolean = false) {
         val isPaused = onWorkTab && apps.isWorkPaused
         val sections = sections()
-        val section = sections.find { it.category == category && it.isWork == onWorkTab } ?: sections.first { it.category == null && it.isWork == onWorkTab }
+        val section = chosenOf(sections)
         category = section.category
-        val inSection = apps.all.filter { section.holds(it, organizer) }
-        val results = if (field.text.isBlank()) inSection else inSection.search(field.text.toString(), organizer::categoryOf)
+        val results = appsIn(section)
         adapter.setNotifyOnChange(false)
         adapter.clear()
         adapter.addAll(results)
@@ -439,6 +427,23 @@ class HomeActivity : Activity() {
         nothingFound.visibility = visibleIf(!isPaused && results.isEmpty() && field.text.isNotBlank())
     }
 
+    private fun chosenOf(sections: List<Section>) =
+        sections.find { it.category == category && it.isWork == onWorkTab } ?: sections.first { it.category == null && it.isWork == onWorkTab }
+
+    /** With what is written, if anything. */
+    private fun appsIn(section: Section): List<App> {
+        val all = apps.all.filter { section.holds(it, organizer) }
+        return if (field.text.isBlank()) all else all.search(field.text.toString(), organizer::categoryOf)
+    }
+
+    private fun sectionBeside(side: Int): Section? = sections().let { it.getOrNull(it.indexOf(chosenOf(it)) + side) }
+
+    private fun enter(section: Section) {
+        onWorkTab = section.isWork
+        category = section.category
+        showResults()
+    }
+
     private fun showTabs(sections: List<Section>, chosen: Section) {
         if (sections != (0 until categoryTabs.childCount).map { categoryTabs.getChildAt(it).tag }) {
             categoryTabs.removeAllViews()
@@ -446,11 +451,7 @@ class HomeActivity : Activity() {
                 val tab = layoutInflater.inflate(R.layout.category_tab, categoryTabs, false) as TextView
                 tab.text = section.name
                 tab.tag = section
-                tab.setOnClickListener {
-                    onWorkTab = section.isWork
-                    category = section.category
-                    showResults()
-                }
+                tab.setOnClickListener { enter(section) }
                 if (section.category != null && section.category != OTHERS) tab.setOnLongClickListener {
                     tab.startDragAndDrop(null, View.DragShadowBuilder(tab), tab, 0).also { if (it) tab.alpha = 0.3f }
                 }
@@ -661,7 +662,7 @@ class HomeActivity : Activity() {
         return true
     }
 
-    private fun closeCarousels() = listOf(menu, browser, results).forEach { it.close() }
+    private fun closeCarousels() = listOf(menu, browser).forEach { it.close() }
 
     private fun openNow(app: App): Boolean {
         val isOpen = start(app)

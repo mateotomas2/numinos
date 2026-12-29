@@ -80,7 +80,7 @@
     <string name="open_videos_with">Abrir vídeos con</string>
     <string name="no_smart_tube">SmartTube no está instalado</string>
     <string name="gestures">Gestos</string>
-    <string name="gestures_about">Arrastra hacia abajo: categorías y, más abajo, el buscador.\nArrastra a la izquierda: tus fijadas.\nArrastra hacia arriba: tus notas, libros, vídeos y diario.\n\nSin soltar, arriba y abajo eliges. A la izquierda entras en la categoría y, tras pararte en una app, salen sus opciones. A la derecha vuelves. Suelta para abrir, o más arriba o más abajo de la lista para no abrir nada.</string>
+    <string name="gestures_about">Arrastra hacia abajo: categorías y, más abajo, el buscador.\nArrastra a la izquierda: tus fijadas.\nArrastra hacia arriba: tus notas, libros, vídeos y diario.\nEn el buscador, desliza a los lados: otra categoría.\n\nSin soltar, arriba y abajo eliges. A la izquierda entras en la categoría y, tras pararte en una app, salen sus opciones. A la derecha vuelves. Suelta para abrir, o más arriba o más abajo de la lista para no abrir nada.</string>
     <string name="version">Versión</string>
     <string name="update_available">Nueva versión disponible</string>
     <string name="update_title">NuminOS %1$s</string>

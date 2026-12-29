@@ -29,13 +29,19 @@ class SettingsMenu(
 
     fun show() = actions.show(string(R.string.settings)) {
         val apps = if (settings.shown == HomeSettings.Shown.NONE) string(R.string.show_none) else "${string(settings.shown.short)}, ${settings.count}"
-        value(string(R.string.settings_apps), apps, ::showApps)
-        value(string(R.string.phrase), settings.phrase ?: string(R.string.phrase_none), ::showPhrases)
-        look.addTo(this)
-        value(string(R.string.videos), nameOfPlayer(VideoPlayer.isSmartTube(activity)), ::showPlayers)
-        if (Search.IS_POSSIBLE) value(string(R.string.search_things), nameOf(search.state), ::showSearch)
-        value(string(R.string.gestures), "", ::showGestures)
-        value(string(R.string.version), updater.version, updater::search)
+        group {
+            value(string(R.string.settings_apps), apps, R.drawable.ic_apps, ::showApps)
+            value(string(R.string.phrase), settings.phrase ?: string(R.string.phrase_none), R.drawable.ic_phrase, ::showPhrases)
+        }
+        group { look.addTo(this) }
+        group {
+            value(string(R.string.videos), nameOfPlayer(VideoPlayer.isSmartTube(activity)), R.drawable.ic_video, ::showPlayers)
+            if (Search.IS_POSSIBLE) value(string(R.string.search_things), nameOf(search.state), R.drawable.ic_search, ::showSearch)
+        }
+        group {
+            value(string(R.string.gestures), "", R.drawable.ic_gestures, ::showGestures)
+            value(string(R.string.version), updater.version, R.drawable.ic_version, updater::search)
+        }
     }
 
     private fun showApps() = actions.show(string(R.string.settings_apps)) {

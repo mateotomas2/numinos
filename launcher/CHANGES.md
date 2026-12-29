@@ -1,5 +1,12 @@
 Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
 
+## 0.28.0
+- En la lista de apps, desliza a los lados para pasar de una categoría a otra. La lista sigue a tu dedo.
+- En esa lista, arrastrar a la izquierda ya no abre el menú rápido. En el inicio sigue igual.
+- Todo se parece al chat: buscadores en una caja redondeada, categorías en píldoras y resultados en tarjetas.
+- Ajustes: las opciones van agrupadas en tarjetas, con iconos.
+- Notas y diario: los botones van en barras y píldoras redondeadas.
+
 ## 0.27.0
 - El fondo se ve entero, sin apagarse. Las apps van sobre un cristal que lo desenfoca, para leerlas bien. En Ajustes, Cristal, eliges dónde sale y cómo es.
 - Inicio más limpio: la fecha y el tiempo de uso van juntos, pegados a la hora. Ajustes y Chat son dos iconos en las esquinas.

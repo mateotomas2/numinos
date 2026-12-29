@@ -81,7 +81,7 @@
     <string name="open_videos_with">Open videos with</string>
     <string name="no_smart_tube">SmartTube isn\'t installed</string>
     <string name="gestures">Gestures</string>
-    <string name="gestures_about">Drag down: categories, and further down the search.\nDrag left: your pinned apps.\nDrag up: your notes, books, videos and journal.\n\nWithout lifting, up and down choose. Left enters the category and, after stopping on an app, shows what you can do with it. Right goes back. Lift to open.</string>
+    <string name="gestures_about">Drag down: categories, and further down the search.\nDrag left: your pinned apps.\nDrag up: your notes, books, videos and journal.\nIn the search, swipe to the sides: another category.\n\nWithout lifting, up and down choose. Left enters the category and, after stopping on an app, shows what you can do with it. Right goes back. Lift to open.</string>
     <string name="version">Version</string>
     <string name="update_available">New version available</string>
     <string name="update_title">NuminOS %1$s</string>
@@ -504,6 +504,7 @@
     <color name="text_over">#474440</color> <!-- Quiet too, but over a background. -->
     <color name="background">#FAF8F4</color>
     <color name="background_raised">#FFFFFF</color>
+    <color name="background_box">#FFFFFF</color>
     <color name="card">#EFECE6</color>
     <color name="paper_yellow">#F5EBC4</color>
     <color name="paper_rose">#F2DAD4</color>
@@ -596,12 +597,13 @@
 
     <style name="JournalButton">
         <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">56dp</item>
+        <item name="android:layout_height">52dp</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:layout_marginHorizontal">4dp</item>
+        <item name="android:background">@drawable/pill_wide</item>
         <item name="android:gravity">center</item>
         <item name="android:textColor">?android:attr/textColorPrimary</item>
-        <item name="android:textSize">18sp</item>
+        <item name="android:textSize">16sp</item>
     </style>
 
     <style name="Paper">
