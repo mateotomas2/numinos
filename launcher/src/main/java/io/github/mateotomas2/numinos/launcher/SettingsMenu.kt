@@ -7,10 +7,8 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.ProgressBar
-import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import kotlin.math.roundToInt
 
 /**
  * The settings: a short list with what each one is now, and a sheet for each. [onShown] hears when the home screen shows
@@ -24,17 +22,16 @@ class SettingsMenu(
     private val onShown: () -> Unit,
     private val onCount: () -> Unit,
     private val onLook: () -> Unit,
-    private val onLetters: () -> Unit,
+    onLetters: () -> Unit,
 ) {
-    private val wallpapers = Wallpapers(activity)
+    private val look = LookMenu(activity, actions, onLook, onLetters)
     private val search by lazy { Search.of(activity) }
 
     fun show() = actions.show(string(R.string.settings)) {
         val apps = if (settings.shown == HomeSettings.Shown.NONE) string(R.string.show_none) else "${string(settings.shown.short)}, ${settings.count}"
         value(string(R.string.settings_apps), apps, ::showApps)
         value(string(R.string.phrase), settings.phrase ?: string(R.string.phrase_none), ::showPhrases)
-        if (Wallpapers.IS_POSSIBLE) value(string(R.string.wallpaper), wallpapers.chosen?.nameIn(activity) ?: string(R.string.wallpaper_plain), ::showWallpapers)
-        value(string(R.string.letters_everywhere), percent(LetterSize.of(activity)), ::showLetters)
+        look.addTo(this)
         value(string(R.string.videos), nameOfPlayer(VideoPlayer.isSmartTube(activity)), ::showPlayers)
         if (Search.IS_POSSIBLE) value(string(R.string.search_things), nameOf(search.state), ::showSearch)
         value(string(R.string.gestures), "", ::showGestures)
@@ -85,48 +82,7 @@ class SettingsMenu(
         window!!.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     }
 
-    /** The home screen changes behind it with each tap. */
-    private fun showWallpapers(): Unit = actions.show(string(R.string.wallpaper)) {
-        window!!.setDimAmount(0f)
-        val chosen = wallpapers.chosen
-        val rows = mutableListOf<View>()
-        for (one in listOf(null) + wallpapers.all) {
-            rows += choice(one?.nameIn(activity) ?: string(R.string.wallpaper_plain), one?.name == chosen?.name) { row ->
-                wallpapers.chosen = one
-                rows.forEach { mark(it, it == row) }
-                onLook()
-            }
-        }
-        slider(R.string.wallpaper_strength, STRENGTHS.lastIndex, STRENGTHS.indexOfFirst { it >= wallpapers.strength - 0.01f }.coerceAtLeast(0), { percent(STRENGTHS[it]) }) {
-            wallpapers.strength = STRENGTHS[it]
-            onLook()
-        }
-        text(string(R.string.wallpaper_about))
-        action(string(R.string.wallpaper_make)) { activity.startActivity(Intent(activity, ChatActivity::class.java)) }
-        if (wallpapers.own.isNotEmpty()) action(string(R.string.wallpaper_delete), ::showOwn)
-    }
-
-    private fun showOwn() = actions.show(string(R.string.wallpaper_delete)) {
-        for (one in wallpapers.own) action(one.name) {
-            wallpapers.remove(one.name)
-            onLook()
-            showWallpapers()
-        }
-    }
-
-    /** The title takes the size chosen, and the rest when you lift the finger. */
-    fun showLetters() = actions.show(string(R.string.letters_everywhere)) {
-        val sizes = LetterSize.CHOICES
-        val current = LetterSize.of(activity)
-        val sample = text(string(R.string.letters_sample))
-        val size = sample.textSize
-        slider(R.string.letters_everywhere, sizes.lastIndex, sizes.indexOf(current).coerceAtLeast(0), { percent(sizes[it]) }, onChosen = {
-            if (sizes[it] != LetterSize.of(activity)) {
-                LetterSize.set(activity, sizes[it])
-                onLetters()
-            }
-        }) { sample.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * sizes[it] / current) }
-    }
+    fun showLetters() = look.showLetters()
 
     private fun showPlayers() = actions.show(string(R.string.open_videos_with)) {
         for (isSmartTube in listOf(false, true)) {
@@ -190,34 +146,5 @@ class SettingsMenu(
 
     private fun nameOfPlayer(isSmartTube: Boolean) = if (isSmartTube) "SmartTube" else "YouTube"
 
-    private fun percent(part: Float) = activity.getString(R.string.percent, (part * 100).roundToInt())
-
     private fun string(id: Int) = activity.getString(id)
-
-    /** [onMoved] hears every change and [onChosen] the last one. */
-    private fun Sheet.slider(title: Int, most: Int, now: Int, textOf: (Int) -> String, onChosen: (Int) -> Unit = {}, onMoved: (Int) -> Unit): View {
-        val row = add<View>(R.layout.sheet_amount)
-        row.findViewById<TextView>(R.id.amount_title).setText(title)
-        val number = row.findViewById<TextView>(R.id.number)
-        number.text = textOf(now)
-        row.findViewById<SeekBar>(R.id.bar).run {
-            contentDescription = context.getString(title)
-            max = most
-            progress = now
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onStartTrackingTouch(bar: SeekBar) = Unit
-                override fun onStopTrackingTouch(bar: SeekBar) = onChosen(bar.progress)
-                override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
-                    if (!fromUser) return
-                    number.text = textOf(progress)
-                    onMoved(progress)
-                }
-            })
-        }
-        return row
-    }
-
-    private companion object {
-        val STRENGTHS = listOf(0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1f)
-    }
 }

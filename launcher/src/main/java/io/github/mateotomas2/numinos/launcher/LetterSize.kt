@@ -6,11 +6,15 @@ import androidx.core.content.edit
 
 /** The size of the letters in all of NuminOS, on top of the one chosen in Android. */
 object LetterSize {
-    val CHOICES = listOf(0.85f, 1f, 1.15f, 1.3f, 1.5f)
+    const val KEY = "letter_size"
 
-    fun of(context: Context) = prefs(context).getFloat("letter_size", 1f)
+    /** In percent. */
+    const val LEAST = 80
+    const val MOST = 150
 
-    fun set(context: Context, size: Float) = prefs(context).edit { putFloat("letter_size", size) }
+    fun of(context: Context) = prefs(context).getFloat(KEY, 1f)
+
+    fun set(context: Context, size: Float) = prefs(context).edit { putFloat(KEY, size) }
 
     /** For attachBaseContext of every activity. */
     fun wrap(base: Context): Context {

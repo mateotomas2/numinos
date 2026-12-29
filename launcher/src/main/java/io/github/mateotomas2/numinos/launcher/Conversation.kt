@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.mateotomas2.numinos.launcher.ReplyBuilder.Companion.LOCAL
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -416,7 +417,7 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
         error = null
         isWorking = true
         val previous = job
-        job = shared.viewModelScope.launch {
+        val next = shared.viewModelScope.launch(start = CoroutineStart.LAZY) {
             previous?.join()
             isWorking = true
             try {
@@ -430,6 +431,8 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
                 if (job == coroutineContext[Job] && !isDiscarded) shared.onEnded(this@Conversation)
             }
         }
+        job = next // Before it starts, as it could end at once.
+        next.start()
     }
 
     private fun isLeftWaiting() = messages.lastOrNull()?.text("role") in listOf("user", "tool") || messages.pendingVideo() != null

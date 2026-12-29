@@ -24,7 +24,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="6dp"
                 android:ellipsize="end"
-                android:fontFamily="@font/note"
                 android:maxLines="2"
                 android:textColor="?android:attr/textColorPrimary"
                 android:textSize="16sp"
@@ -35,7 +34,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:fontFamily="@font/note"
                 android:lineSpacingMultiplier="1.1"
                 android:textColor="?android:attr/textColorPrimary"
                 android:textSize="14sp" />

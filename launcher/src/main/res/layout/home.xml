@@ -42,68 +42,98 @@
                         android:orientation="vertical"
                         android:paddingBottom="16dp">
 
-                        <!-- The room that the apps leave goes mostly above the clock, to have it closer. -->
+                        <!-- The room that the apps leave is shared as you want, to have the clock higher or closer. -->
                         <Space
+                            android:id="@+id/above"
                             android:layout_width="match_parent"
                             android:layout_height="0dp"
-                            android:layout_weight="3" />
+                            android:layout_weight="75" />
 
                         <LinearLayout
                             android:id="@+id/clock"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="16dp"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
                             android:gravity="center_horizontal"
-                            android:orientation="vertical">
+                            android:orientation="vertical"
+                            android:paddingTop="16dp">
 
-                            <TextClock
+                            <LinearLayout
+                                android:id="@+id/face"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:format12Hour="h:mm"
-                                android:format24Hour="H:mm"
-                                android:includeFontPadding="false"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="80sp" />
+                                android:layout_marginHorizontal="16dp"
+                                android:clipChildren="false"
+                                android:clipToPadding="false"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical">
 
-                            <TextClock
-                                android:id="@+id/date"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="-8dp"
-                                android:paddingHorizontal="24dp"
-                                android:paddingBottom="8dp"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="18sp" />
+                                <TextClock
+                                    android:id="@+id/time_now"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:format12Hour="h:mm"
+                                    android:format24Hour="H:mm"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="1"
+                                    android:textColor="?android:attr/textColorPrimary" />
 
-                            <TextView
-                                android:id="@+id/phrase"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:background="?android:attr/selectableItemBackground"
-                                android:gravity="center"
-                                android:lineSpacingMultiplier="1.1"
-                                android:paddingHorizontal="40dp"
-                                android:paddingVertical="8dp"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:visibility="gone" />
+                                <!-- Taller than it looks, to be easy to touch. -->
+                                <LinearLayout
+                                    android:id="@+id/date_line"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:clipChildren="false"
+                                    android:orientation="horizontal">
 
-                            <TextView
-                                android:id="@+id/usage"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:background="?android:attr/selectableItemBackground"
-                                android:gravity="center"
-                                android:minHeight="48dp"
-                                android:paddingHorizontal="24dp"
-                                android:textColor="?android:attr/textColorSecondary"
-                                android:textSize="16sp"
-                                android:visibility="gone" />
+                                    <TextClock
+                                        android:id="@+id/date"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="1"
+                                        android:minHeight="40dp"
+                                        android:paddingStart="8dp"
+                                        android:paddingEnd="3dp"
+                                        android:textColor="?android:attr/textColorSecondary"
+                                        android:textSize="17sp" />
+
+                                    <TextView
+                                        android:id="@+id/usage"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="1"
+                                        android:minHeight="40dp"
+                                        android:paddingStart="3dp"
+                                        android:paddingEnd="8dp"
+                                        android:textColor="?android:attr/textColorSecondary"
+                                        android:textSize="17sp"
+                                        android:visibility="gone" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/phrase"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="?android:attr/selectableItemBackground"
+                                    android:gravity="center"
+                                    android:lineSpacingMultiplier="1.1"
+                                    android:paddingHorizontal="24dp"
+                                    android:paddingBottom="16dp"
+                                    android:textColor="?android:attr/textColorPrimary"
+                                    android:visibility="gone" />
+                            </LinearLayout>
                         </LinearLayout>
 
                         <Space
+                            android:id="@+id/below"
                             android:layout_width="match_parent"
                             android:layout_height="0dp"
-                            android:layout_weight="1" />
+                            android:layout_weight="25" />
 
                         <LinearLayout
                             android:id="@+id/recent"
@@ -137,39 +167,45 @@
                     android:textColor="?android:attr/textColorSecondary"
                     android:textSize="14sp" />
 
-                <TextView
-                    android:id="@+id/update"
-                    style="@style/Tab"
-                    android:layout_marginHorizontal="20dp"
-                    android:text="@string/update_available"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="16sp"
-                    android:visibility="gone" />
-
                 <LinearLayout
+                    android:id="@+id/corners"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:paddingHorizontal="20dp">
+                    android:layout_height="wrap_content">
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/open_settings"
-                        style="@style/Tab"
-                        android:text="@string/settings"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="16sp" />
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/settings"
+                        android:scaleType="center"
+                        android:src="@drawable/ic_settings" />
 
-                    <Space
+                    <FrameLayout
                         android:layout_width="0dp"
-                        android:layout_height="0dp"
-                        android:layout_weight="1" />
+                        android:layout_height="48dp"
+                        android:layout_weight="1">
 
-                    <TextView
+                        <TextView
+                            android:id="@+id/update"
+                            style="@style/Tab"
+                            android:layout_gravity="center"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/update_available"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="16sp"
+                            android:visibility="gone" />
+                    </FrameLayout>
+
+                    <ImageView
                         android:id="@+id/open_chat"
-                        style="@style/Tab"
-                        android:text="@string/chat"
-                        android:textColor="?android:attr/textColorSecondary"
-                        android:textSize="16sp" />
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/chat"
+                        android:scaleType="center"
+                        android:src="@drawable/ic_chat" />
                 </LinearLayout>
             </LinearLayout>
 

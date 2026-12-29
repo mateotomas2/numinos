@@ -17,6 +17,8 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -30,7 +32,7 @@ import androidx.compose.ui.unit.sp
 class ChatActivity : ComponentActivity() {
     override fun attachBaseContext(base: Context) = super.attachBaseContext(LetterSize.wrap(base))
 
-    private var letterSize = 1f
+    private var letters = ""
     private val chat by viewModels<ChatViewModel>()
     private val changes by lazy { AppChanges(this, chat::refreshApps) }
     private val owner by lazy { OwnerCheck(this) }
@@ -38,7 +40,7 @@ class ChatActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        letterSize = LetterSize.of(this)
+        letters = Look(this).letters
         if (savedInstanceState == null) intent.getStringExtra(CHAT)?.let(chat::open)
         enableEdgeToEdge()
         setContent {
@@ -52,7 +54,7 @@ class ChatActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (LetterSize.of(this) != letterSize) recreate() // Changed in the settings meanwhile.
+        if (Look(this).letters != letters) recreate() // Changed in the settings meanwhile.
         chat.onShown()
         changes.start()
     }
@@ -115,6 +117,8 @@ fun ChatTheme(content: @Composable () -> Unit) {
     val background = colorResource(R.color.background)
     val raised = colorResource(R.color.background_raised)
     val base = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
+    val context = LocalContext.current
+    val letters = remember { Look(context).run { familyOf(letter, weight) } }
     MaterialTheme(
         colorScheme = base.copy(
             primary = text, onPrimary = background, secondary = quiet, onSecondary = background,
@@ -124,7 +128,7 @@ fun ChatTheme(content: @Composable () -> Unit) {
             surfaceContainerHigh = raised, surfaceContainerHighest = raised,
         ),
         typography = Typography().run {
-            fun TextStyle.calm() = copy(fontFamily = NUNITO, letterSpacing = 0.sp)
+            fun TextStyle.calm() = copy(fontFamily = letters, letterSpacing = 0.sp)
             copy(
                 headlineSmall = headlineSmall.calm(), titleLarge = titleLarge.calm(), titleMedium = titleMedium.calm(),
                 titleSmall = titleSmall.calm(), bodyLarge = bodyLarge.calm(), bodyMedium = bodyMedium.calm(),
@@ -136,12 +140,10 @@ fun ChatTheme(content: @Composable () -> Unit) {
     )
 }
 
+/** A little bolder than elsewhere, as there is more to read. */
 @OptIn(ExperimentalTextApi::class)
-private fun nunito(weight: FontWeight, drawn: Int) =
-    Font(R.font.nunito_variable, weight, variationSettings = FontVariation.Settings(FontVariation.weight(drawn)))
-
-private val NUNITO = FontFamily(
-    nunito(FontWeight.Normal, 350),
-    nunito(FontWeight.Medium, 450),
-    nunito(FontWeight.Bold, 650),
-)
+private fun familyOf(letter: Letter, weight: Int): FontFamily {
+    fun font(name: FontWeight, drawn: Int) =
+        Font(letter.file, name, variationSettings = FontVariation.Settings(FontVariation.weight(drawn.coerceIn(letter.lightest, letter.boldest))))
+    return FontFamily(font(FontWeight.Normal, weight + 50), font(FontWeight.Medium, weight + 150), font(FontWeight.Bold, weight + 350))
+}

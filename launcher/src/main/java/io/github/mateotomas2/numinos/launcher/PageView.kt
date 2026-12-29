@@ -79,7 +79,7 @@ class PageView(context: Context, private val scope: CoroutineScope) : View(conte
     private val place = RectF()
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16f, resources.displayMetrics)
-        typeface = resources.getFont(R.font.nunito)
+        typeface = Look(context).typeface
         textAlign = Paint.Align.CENTER
         color = context.getColor(R.color.text_quiet)
     }

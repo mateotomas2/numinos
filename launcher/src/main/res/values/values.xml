@@ -47,13 +47,37 @@
     <string name="wallpaper_water">Water</string>
     <string name="wallpaper_moon">Moon</string>
     <string name="wallpaper_breath">Breath</string>
-    <string name="wallpaper_strength">Strength</string>
     <string name="wallpaper_about">Fog grows with your screen time, the sky follows the hour, water feels your finger and the moon is the one of tonight. You can also ask the AI for one of your own.</string>
     <string name="wallpaper_make">Ask the AI for one…</string>
     <string name="wallpaper_delete">Delete one of yours…</string>
     <string name="wallpaper_failed">The background failed, so NuminOS took it away.</string>
     <string name="letters_sample">This is how you will read everything.</string>
     <string name="letters_everywhere">Size of the letters</string>
+    <string name="glass">Glass</string>
+    <string name="glass_apps">Behind the apps</string>
+    <string name="glass_clock">Behind the clock</string>
+    <string name="glass_both">Apps and clock</string>
+    <string name="glass_none">None</string>
+    <string name="glass_blur">Blur</string>
+    <string name="glass_round">Rounded corners</string>
+    <string name="glass_about">It only shows over a living background. Choose one in Background.</string>
+    <string name="letters">Letters</string>
+    <string name="letters_clock">Letter of the clock</string>
+    <string name="letters_rest">Letter of the rest</string>
+    <string name="letters_weight">Thickness of the rest</string>
+    <string name="clock_size">Size of the clock</string>
+    <string name="clock_weight">Thickness of the clock</string>
+    <string name="weight_light">Light</string>
+    <string name="weight_normal">Normal</string>
+    <string name="weight_medium">Medium</string>
+    <string name="look_reset">Leave it as it came</string>
+    <string name="spaces">Spacing</string>
+    <string name="clock_height">Height of the clock, from the top</string>
+    <string name="clock_gap">Between the time and the date</string>
+    <string name="space_rows">Between the apps</string>
+    <string name="space_margins">At the sides</string>
+    <string name="space_letters">Between the letters</string>
+    <string name="usage_beside" translatable="false">· %1$s</string>
     <string name="open_videos_with">Open videos with</string>
     <string name="no_smart_tube">SmartTube isn\'t installed</string>
     <string name="gestures">Gestures</string>
@@ -477,6 +501,7 @@
 
     <color name="text">#2B2926</color>
     <color name="text_quiet">#6F6A62</color>
+    <color name="text_over">#474440</color> <!-- Quiet too, but over a background. -->
     <color name="background">#FAF8F4</color>
     <color name="background_raised">#FFFFFF</color>
     <color name="card">#EFECE6</color>
@@ -486,6 +511,55 @@
     <color name="paper_blue">#D8E3EB</color>
     <color name="paper_sand">#E9E4DA</color>
     <color name="paper_quiet">#5F5A52</color>
+
+    <!-- One of each goes over the theme of every screen. -->
+    <style name="Letter" />
+
+    <style name="Letter.Nunito">
+        <item name="android:fontFamily">@font/nunito</item>
+    </style>
+
+    <style name="Letter.Outfit">
+        <item name="android:fontFamily">@font/outfit</item>
+    </style>
+
+    <style name="Letter.Comfortaa">
+        <item name="android:fontFamily">@font/comfortaa</item>
+    </style>
+
+    <style name="Letter.SpaceGrotesk">
+        <item name="android:fontFamily">@font/space_grotesk</item>
+    </style>
+
+    <style name="Letter.JetBrainsMono">
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+    </style>
+
+    <style name="Letter.Cormorant">
+        <item name="android:fontFamily">@font/cormorant</item>
+    </style>
+
+    <style name="Letter.Lora">
+        <item name="android:fontFamily">@font/lora</item>
+    </style>
+
+    <style name="Letter.Caveat">
+        <item name="android:fontFamily">@font/caveat</item>
+    </style>
+
+    <style name="Weight" />
+
+    <style name="Weight.Light">
+        <item name="android:textFontWeight">300</item>
+    </style>
+
+    <style name="Weight.Normal">
+        <item name="android:textFontWeight">400</item>
+    </style>
+
+    <style name="Weight.Medium">
+        <item name="android:textFontWeight">500</item>
+    </style>
 
     <style name="Launcher" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowLightStatusBar">true</item>

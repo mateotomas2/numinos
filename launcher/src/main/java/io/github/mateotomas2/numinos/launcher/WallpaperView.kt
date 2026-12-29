@@ -21,7 +21,6 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
     private val wallpapers = Wallpapers(context)
     private val paint = Paint()
     private var current: Wallpaper? = null
-    private var strength = 1f
     private var isRunning = false
     private var isStill = false // To spare the battery, or because you turned the animations off.
     private var battery = 1f
@@ -33,11 +32,23 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
 
     /** How much a menu covers the home screen, up to 1. */
     var menu = 0f
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
+    /** Told each time that it is painted again. */
+    var onFrame: () -> Unit = {}
 
     /** How much you used the phone today, up to 1. */
     var screenTime = 0f
 
     private val working = Runnable(wallpapers::worked)
+    private val nextFrame = Runnable {
+        invalidate()
+        onFrame()
+    }
 
     init {
         setLayerType(LAYER_TYPE_HARDWARE, Paint(Paint.FILTER_BITMAP_FLAG)) // Painted at its own size and then enlarged.
@@ -53,7 +64,6 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
     /** When the home screen shows, or another one was chosen. */
     fun start() {
         val chosen = wallpapers.chosen
-        strength = wallpapers.strength
         visibility = visibleIf(chosen != null)
         if (chosen == null || Build.VERSION.SDK_INT < 33) {
             current = null
@@ -76,12 +86,13 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
         battery = context.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100) / 100f
         isStill = context.getSystemService(PowerManager::class.java).isPowerSaveMode || !ValueAnimator.areAnimatorsEnabled()
         isRunning = true
-        invalidate()
+        nextFrame.run()
     }
 
     fun stop() {
         isRunning = false
         isPressed = false
+        removeCallbacks(nextFrame)
     }
 
     override fun onDetachedFromWindow() {
@@ -94,6 +105,13 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
         isPressed = event.actionMasked != MotionEvent.ACTION_UP && event.actionMasked != MotionEvent.ACTION_CANCEL
         fingerX = event.x / COARSE
         fingerY = event.y / COARSE
+    }
+
+    /** The same that shows now, for a [canvas] as large as the window. */
+    fun paintOn(canvas: Canvas) {
+        if (paint.shader == null) return
+        canvas.scale(COARSE.toFloat(), COARSE.toFloat())
+        canvas.drawPaint(paint)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -122,12 +140,14 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
         }
         canvas.drawPaint(paint)
         val paper = context.getColor(R.color.background)
-        canvas.drawColor((((1 - strength) * 255).toInt() shl 24) or (paper and 0xFFFFFF))
-        if (isRunning) postInvalidateDelayed(if (isStill) 60_000 else 33)
+        canvas.drawColor(((menu * BEHIND_MENU * 255).toInt() shl 24) or (paper and 0xFFFFFF))
+        removeCallbacks(nextFrame)
+        if (isRunning) postDelayed(nextFrame, if (isStill) 60_000 else 33)
     }
 
     companion object {
         private const val COARSE = 2
+        private const val BEHIND_MENU = 0.75f // How much of it an open menu covers, to be read.
 
         /** From 0, new, through 0.5, full. */
         fun moonAt(millis: Long): Float {

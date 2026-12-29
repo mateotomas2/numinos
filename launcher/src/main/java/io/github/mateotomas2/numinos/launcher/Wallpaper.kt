@@ -29,11 +29,6 @@ class Wallpapers(context: Context) {
             remove("trying")
         }
 
-    /** How much of it shows, up to 1. The rest is the color of the paper, so that the letters can be read. */
-    var strength: Float
-        get() = prefs.getFloat("strength", 0.6f)
-        set(value) = prefs.edit { putFloat("strength", value) }
-
     /** Replaces the one with the same name. */
     fun add(one: Wallpaper) = saveOwn(own.filter { it.name != one.name } + one)
 
@@ -107,7 +102,8 @@ The code is AGSL (Android's shading language, like GLSL). Write helper functions
 These are already declared; don't declare them again:
 float2 size; float time (seconds); float day (0 to 1, 0.5 is noon); float year (0 to 1); float moon (0 new, 0.5 full); float breath (0 to 1, a slow breath); float screenTime (0 to 1, how much the phone was used today); float battery (0 to 1); float dark (1 in the dark theme, 0 in the light one); float menu (0 to 1 while a menu opens); float3 finger (x and y in pixels, z from 0 to 1 while it touches); half4 paper and half4 ink (the colors of the background and the letters).
 Functions already there: float hash(float2) (for whole numbers, such as those of a cell), float noise(float2), float fbm(float2), all from 0 to 1.
-Rules: calm, slow and soft, as it is behind text. Stay near paper in lightness, in both themes. No textures, no arrays with a variable index, loops only with constant limits and at most about 20 turns in total. Make it cheap: it runs 30 times a second.
+It shows at full strength. The clock, in the color of ink, sits directly on it, and the list of apps below has frosted glass behind.
+Rules: calm and slow, but with color and contrast of its own, not a faint shade of paper. Keep every part clearly on the side of paper in lightness, so that ink can be read: in the dark theme no large area lighter than about 0.45, in the light one none darker than about 0.6. No pow of what can be negative: many phones paint garbage. No textures, no arrays with a variable index, loops only with constant limits and at most about 20 turns in total. Make it cheap: it runs 30 times a second.
 """
 
         private val OURS = listOf(
@@ -172,7 +168,8 @@ half4 main(float2 p) {
     float d = distance(p, float2(0.5 * size.x, 0.42 * size.y)) / size.x;
     float r = 0.22 + 0.24 * breath;
     float halo = (1.0 - smoothstep(r - 0.15, r + 0.25, d)) * (1.0 - 0.6 * menu);
-    float ring = exp(-pow((d - r) * 16.0, 2.0)) * (1.0 - menu);
+    float line = (d - r) * 16.0;
+    float ring = exp(-line * line) * (1.0 - menu);
     half3 color = mix(half3(0.93, 0.76, 0.62), half3(0.48, 0.32, 0.24), half(dark));
     return half4(mix(paper.rgb, color, half(clamp(halo * 0.7 + ring * 0.25, 0.0, 1.0))), 1.0);
 }""", R.string.wallpaper_breath),

@@ -1,5 +1,11 @@
 Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
 
+## 0.27.0
+- El fondo se ve entero, sin apagarse. Las apps van sobre un cristal que lo desenfoca, para leerlas bien. En Ajustes, Cristal, eliges dónde sale y cómo es.
+- Inicio más limpio: la fecha y el tiempo de uso van juntos, pegados a la hora. Ajustes y Chat son dos iconos en las esquinas.
+- Letra: ocho tipos para elegir, uno para la hora y otro para el resto, con su grosor. El tamaño ya cambia poco a poco.
+- Espacios: la altura de la hora y el espacio entre las apps, a los lados y entre las letras. Lo ves cambiar mientras mueves cada control.
+
 ## 0.26.0
 - Buscar en lo tuyo: encuentra por el significado en tus notas, vídeos, libros, chats y diario. Está apagado; actívalo en Ajustes y elige un modelo.
 - Una vez activado, arrastra hacia arriba y elige Buscar en lo tuyo. El diario solo sale después de tu huella.

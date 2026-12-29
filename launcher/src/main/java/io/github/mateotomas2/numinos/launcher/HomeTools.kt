@@ -26,9 +26,8 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
             """"name":{"type":"string","description":"One or two words in the person's language"},"code":{"type":"string","description":"AGSL"}""", run = ::make,
         ),
         Tool(
-            "choose_home_wallpaper", "Shows one of the backgrounds there are, or changes how strong it is.",
-            """"name":{"type":"string","description":"Empty for the plain one"},"strength":{"type":"number","description":"From 0.2, almost plain, to 1"}""",
-            setOf("name", "strength"), run = ::choose,
+            "choose_home_wallpaper", "Shows one of the backgrounds there are.",
+            """"name":{"type":"string","description":"Empty for the plain one"}""", run = ::choose,
         ),
         Tool("remove_home_wallpaper", "Deletes a background that you made.", """"name":{"type":"string"}""") { remove(it.getString("name")) },
     )
@@ -38,7 +37,7 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
         val answer = JSONObject().put("phrases", JSONArray(phrases())).put("phrase_size", settings.phraseSize)
         if (Wallpapers.IS_POSSIBLE) {
             answer.put("backgrounds", JSONArray(wallpapers.all.map { it.nameIn(context) })).put("made_by_you", JSONArray(wallpapers.own.map { it.name }))
-                .put("showing", chosen?.nameIn(context) ?: "the plain one").put("strength", wallpapers.strength.toString()).put("code", chosen?.code)
+                .put("showing", chosen?.nameIn(context) ?: "the plain one").put("code", chosen?.code)
                 .put("how_to_write_one", Wallpapers.GUIDE.trim())
         } else {
             answer.put("backgrounds", OLD)
@@ -74,15 +73,10 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
 
     private fun choose(input: JSONObject): Outcome {
         if (!Wallpapers.IS_POSSIBLE) return failure(OLD)
-        if (!input.isNull("name")) {
-            val name = input.getString("name").trim()
-            val one = find(name)
-            if (one == null && name.isNotEmpty()) return failure("there is no background called $name. They are: ${wallpapers.all.map { it.nameIn(context) }}")
-            wallpapers.chosen = one
-        } else if (input.isNull("strength")) {
-            return failure("say a name or a strength")
-        }
-        if (!input.isNull("strength")) wallpapers.strength = input.getDouble("strength").toFloat().coerceIn(0.2f, 1f)
+        val name = input.getString("name").trim()
+        val one = find(name)
+        if (one == null && name.isNotEmpty()) return failure("there is no background called $name. They are: ${wallpapers.all.map { it.nameIn(context) }}")
+        wallpapers.chosen = one
         val shown = wallpapers.chosen?.nameIn(context) ?: context.getString(R.string.wallpaper_plain)
         return done("Done. It shows $shown.", context.getString(R.string.tool_home_chosen, shown))
     }
@@ -98,7 +92,7 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
     private fun find(name: String) = wallpapers.all.find { it.nameIn(context).equals(name, ignoreCase = true) || it.name.equals(name, ignoreCase = true) }
 
     override fun state() = wallpapers.own.associate { OWN + it.name to it.code } + mapOf(
-        PHRASES to settings.phrases, SIZE to settings.phraseSize.toString(), STRENGTH to wallpapers.strength.toString(), CHOSEN to wallpapers.chosen?.name.orEmpty(),
+        PHRASES to settings.phrases, SIZE to settings.phraseSize.toString(), CHOSEN to wallpapers.chosen?.name.orEmpty(),
     )
 
     override fun putBack(values: Map<String, String?>): Boolean {
@@ -108,7 +102,6 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
         }
         values[PHRASES]?.let { settings.phrases = it }
         values[SIZE]?.let { settings.phraseSize = it.toInt() }
-        values[STRENGTH]?.let { wallpapers.strength = it.toFloat() }
         values[CHOSEN]?.let { name -> wallpapers.chosen = wallpapers.all.find { it.name == name } }
         return true
     }
@@ -119,7 +112,6 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
         const val OWN = "own:"
         const val PHRASES = "phrases"
         const val SIZE = "size"
-        const val STRENGTH = "strength"
         const val CHOSEN = "chosen"
     }
 }

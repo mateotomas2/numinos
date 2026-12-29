@@ -1,0 +1,22 @@
+package io.github.mateotomas2.numinos.launcher
+
+import android.app.Activity
+import android.app.Application
+import android.os.Bundle
+
+/** Gives every screen the letters that you chose, before it is made. */
+class NuminOS : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityPreCreated(activity: Activity, state: Bundle?) = Look(activity).dress(activity.theme)
+            override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+            override fun onActivityStarted(activity: Activity) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
+    }
+}

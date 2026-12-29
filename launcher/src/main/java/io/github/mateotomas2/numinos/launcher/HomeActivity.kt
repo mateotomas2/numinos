@@ -62,6 +62,7 @@ class HomeActivity : Activity() {
     private lateinit var update: View
     private lateinit var phrase: TextView
     private lateinit var wallpaper: WallpaperView
+    private lateinit var look: HomeLook
     private lateinit var workPaused: View
     private lateinit var nothingFound: View
     private lateinit var listArea: View
@@ -116,6 +117,7 @@ class HomeActivity : Activity() {
         scroll = findViewById(R.id.scroll)
         clock = findViewById(R.id.clock)
         scroll.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom -> if (bottom - top != oldBottom - oldTop) scroll.post(::fitRecent) }
+        clock.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom -> if (bottom - top != oldBottom - oldTop) scroll.post(::fitRecent) }
         home.canSwipeDown = { scroll.scrollY == 0 }
         recent = findViewById(R.id.recent)
         hint = findViewById(R.id.hint)
@@ -169,10 +171,11 @@ class HomeActivity : Activity() {
         phrase = findViewById(R.id.phrase)
         phrase.setOnClickListener { settingsMenu.showPhrases() }
         wallpaper = findViewById(R.id.wallpaper)
+        look = HomeLook(this, wallpaper)
         update = findViewById(R.id.update)
         update.setOnClickListener { updater.offered?.let(updater::show) }
         findViewById<View>(R.id.open_settings).setOnClickListener { settingsMenu.show() }
-        val datePattern = DateFormat.getBestDateTimePattern(resources.configuration.locales[0], "EEEEdMMMM")
+        val datePattern = DateFormat.getBestDateTimePattern(resources.configuration.locales[0], "EEEdMMM")
         findViewById<TextClock>(R.id.date).run {
             format12Hour = datePattern
             format24Hour = datePattern
@@ -382,7 +385,7 @@ class HomeActivity : Activity() {
         field.text.clear()
         search.visibility = View.GONE
         home.visibility = View.VISIBLE
-        wallpaper.start()
+        showLook()
     }
 
     private fun hideKeyboard() {
@@ -543,12 +546,16 @@ class HomeActivity : Activity() {
         else -> offerUsage()
     }
 
-    /** The phrase and the background. */
+    /** The phrase, the background and the rest of the look. */
     private fun showLook() {
         phrase.text = settings.phrase
         phrase.textSize = settings.phraseSize.toFloat()
         phrase.visibility = visibleIf(settings.phrase != null)
-        if (search.visibility != View.VISIBLE) wallpaper.start()
+        if (search.visibility == View.VISIBLE) return
+        val before = wallpaper.visibility
+        wallpaper.start()
+        look.show()
+        if (wallpaper.visibility == before) fitRecent() else showRecent() // Names fade less over a background.
     }
 
     /** The settings stay open, to try another size. */
@@ -570,12 +577,9 @@ class HomeActivity : Activity() {
     private fun fitRecent() {
         if (scroll.height == 0 || recent.childCount == 0) return
         val density = resources.displayMetrics.density
-        val room = scroll.height - clock.height - 40 * density // With some air around them.
-        val height = (room / recent.childCount).coerceIn(32 * density, 48 * density)
-        for (i in 0 until recent.childCount) recent.getChildAt(i).run {
-            minimumHeight = height.toInt()
-            findViewById<TextView>(R.id.label).textSize = if (height < 40 * density) 18f else 22f
-        }
+        val room = scroll.height - clock.height - 48 * density // With some air around them.
+        val height = (room / recent.childCount).coerceIn(32 * density, look.row)
+        for (i in 0 until recent.childCount) look.fit(recent.getChildAt(i), height)
     }
 
     private fun showPinned() {
@@ -595,13 +599,14 @@ class HomeActivity : Activity() {
     /** Names fade as you use the app more. Paused ones are faint too. */
     private fun strengthOf(app: App) = when {
         app.isWork && apps.isWorkPaused -> 0.5f
-        else -> 1 - FADE * ((today?.of(app) ?: 0).toFloat() / LONG_USE).coerceAtMost(1f)
+        else -> 1 - (if (wallpaper.visibility == View.VISIBLE) FADE_OVER else FADE) * ((today?.of(app) ?: 0).toFloat() / LONG_USE).coerceAtMost(1f)
     }
 
     private fun showUsageToday() {
         val total = today?.inAll(apps.all)
         wallpaper.screenTime = ((total ?: 0).toFloat() / MUCH_USE).coerceAtMost(1f)
-        usageToday.text = if (total == null) getString(R.string.see_usage) else getString(R.string.usage_today, duration(total))
+        usageToday.text = if (total == null) getString(R.string.see_usage) else getString(R.string.usage_beside, duration(total))
+        usageToday.contentDescription = if (total == null) null else getString(R.string.usage_today, duration(total))
         usageToday.visibility = visibleIf(if (total == null) !prefs.getBoolean("usage_refused", false) else total >= 60_000)
     }
 
@@ -705,6 +710,7 @@ class HomeActivity : Activity() {
         const val WORTH_SHOWING = 60_000L
         const val LONG_USE = 60 * 60_000L // A day's use that fades the name completely...
         const val MUCH_USE = 4 * 3_600_000L // Of all the apps, in a day.
-        const val FADE = 0.6f // ...which still leaves it readable.
+        const val FADE = 0.6f // ...which still leaves it readable...
+        const val FADE_OVER = 0.4f // ...also over a background.
     }
 }

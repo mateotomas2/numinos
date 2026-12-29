@@ -128,7 +128,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
 
     private fun paint(size: Float, color: Int) = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
         textSize = size.sp
-        typeface = resources.getFont(R.font.nunito)
+        typeface = Look(context).typeface
         this.color = context.getColor(color)
     }
 

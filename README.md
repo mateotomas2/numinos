@@ -51,4 +51,4 @@ Until 0.7.0, NuminOS was a small symbol above your other apps, with a sentence, 
 
 ## License
 
-[GPL-3.0](LICENSE). The letters are [Nunito](launcher/src/main/assets/nunito_license.txt).
+[GPL-3.0](LICENSE). The letters are [Nunito](launcher/src/main/assets/nunito_license.txt) and [others](launcher/src/main/assets/letters_license.txt), all under the SIL Open Font License.

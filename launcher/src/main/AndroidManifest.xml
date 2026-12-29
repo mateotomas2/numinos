@@ -42,6 +42,7 @@
     </queries>
 
     <application
+        android:name=".NuminOS"
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="false"
         android:icon="@mipmap/ic_launcher"

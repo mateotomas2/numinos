@@ -8,6 +8,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 
 /** A menu that comes up from the bottom, within reach of one hand, like those of the chat. Pull its title down, tap outside or go back to close it. */
@@ -21,6 +22,7 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
     val isOpen get() = isShowing && !isLeaving
 
     init {
+        Look(context).dress(getContext().theme)
         setContentView(R.layout.sheet)
         rows = findViewById(R.id.rows)
         panel = findViewById(R.id.panel)
@@ -91,6 +93,47 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
             dismiss()
             run()
         }
+    }
+
+    /** [onMoved] hears every change and [onChosen] the last one. With [isSeenAlone] the rest of the sheet steps aside meanwhile, to see what changes behind it. */
+    fun slider(title: Int, most: Int, now: Int, textOf: (Int) -> String, onChosen: (Int) -> Unit = {}, isSeenAlone: Boolean = false, onMoved: (Int) -> Unit): View {
+        val row = add<View>(R.layout.sheet_amount)
+        row.findViewById<TextView>(R.id.amount_title).setText(title)
+        val number = row.findViewById<TextView>(R.id.number)
+        number.text = textOf(now)
+        row.findViewById<SeekBar>(R.id.bar).run {
+            contentDescription = context.getString(title)
+            max = most
+            progress = now
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onStartTrackingTouch(bar: SeekBar) {
+                    if (isSeenAlone) leaveOnly(row)
+                }
+
+                override fun onStopTrackingTouch(bar: SeekBar) {
+                    if (isSeenAlone) leaveOnly(null)
+                    onChosen(bar.progress)
+                }
+
+                override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                    if (!fromUser) return
+                    number.text = textOf(progress)
+                    onMoved(progress)
+                }
+            })
+        }
+        return row
+    }
+
+    /** Null brings everything back. */
+    private fun leaveOnly(row: View?) {
+        val rest = if (row == null) 1f else 0f
+        for (i in 0 until rows.childCount) rows.getChildAt(i).run {
+            alpha = if (this == row) 1f else rest
+            if (this == row) setBackgroundResource(R.drawable.slider_alone) else if (this is LinearLayout && findViewById<View>(R.id.bar) != null) background = null
+        }
+        findViewById<View>(R.id.header).alpha = rest
+        panel.background.mutate().alpha = (255 * rest).toInt()
     }
 
     fun <T : View> add(layout: Int): T {
