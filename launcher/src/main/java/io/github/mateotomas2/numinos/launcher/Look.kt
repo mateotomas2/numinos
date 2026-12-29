@@ -30,20 +30,21 @@ class Look(context: Context) {
     private val prefs = context.getSharedPreferences("launcher", Context.MODE_PRIVATE)
     private val resources = context.resources
 
-    enum class Amount(val title: Int, val least: Int, val most: Int, val usual: Int) {
-        CLOCK_SIZE(R.string.clock_size, 40, 160, 80),
-        CLOCK_WEIGHT(R.string.clock_weight, 100, 900, 300),
+    /** The AI knows each one by its [word]. */
+    enum class Amount(val word: String, val title: Int, val least: Int, val most: Int, val usual: Int) {
+        CLOCK_SIZE("clock_size", R.string.clock_size, 40, 160, 80),
+        CLOCK_WEIGHT("clock_thickness", R.string.clock_weight, 100, 900, 300),
 
         /** How low it is, in percent of the room that it has. */
-        CLOCK_HEIGHT(R.string.clock_height, 0, 100, 75),
-        CLOCK_GAP(R.string.clock_gap, 0, 40, 10),
-        ROWS(R.string.space_rows, 32, 72, 44),
-        MARGINS(R.string.space_margins, 12, 64, 32),
+        CLOCK_HEIGHT("clock_height", R.string.clock_height, 0, 100, 75),
+        CLOCK_GAP("clock_gap", R.string.clock_gap, 0, 40, 10),
+        ROWS("app_height", R.string.space_rows, 32, 72, 44),
+        MARGINS("side_margins", R.string.space_margins, 12, 64, 32),
 
         /** In hundredths of the size of the letter. */
-        LETTERS(R.string.space_letters, 0, 20, 0),
-        BLUR(R.string.glass_blur, 0, 100, 50),
-        ROUND(R.string.glass_round, 0, 40, 24),
+        LETTERS("letter_spacing", R.string.space_letters, 0, 20, 0),
+        BLUR("glass_blur", R.string.glass_blur, 0, 100, 50),
+        ROUND("glass_corners", R.string.glass_round, 0, 40, 24),
     }
 
     operator fun get(amount: Amount) = prefs.getInt("look_${amount.name}", amount.usual).coerceIn(amount.least, amount.most)
@@ -78,6 +79,24 @@ class Look(context: Context) {
     fun resetLetters() {
         reset(Amount.CLOCK_SIZE, Amount.CLOCK_WEIGHT)
         prefs.edit { listOf("clock_letter", "letter", "letter_weight", LetterSize.KEY).forEach(::remove) }
+    }
+
+    /** All of it, except the size of the letters, which is for your eyes and not for the looks. */
+    fun values(): Map<String, String> = Amount.entries.associate { "look_${it.name}" to "${this[it]}" } + mapOf(
+        "clock_letter" to clockLetter.name, "letter" to letter.name, "letter_weight" to "$weight", "glass_apps" to "$isGlassOnApps", "glass_clock" to "$isGlassOnClock",
+    )
+
+    /** Those of [values] that are null, or make no sense, go back to how they came. */
+    fun put(values: Map<String, String?>) = prefs.edit {
+        for ((key, value) in values) {
+            val amount = Amount.entries.find { "look_${it.name}" == key }
+            when {
+                amount != null -> value?.toIntOrNull()?.let { putInt(key, it.coerceIn(amount.least, amount.most)) } ?: remove(key)
+                key == "letter_weight" -> value?.toIntOrNull()?.takeIf { it in WEIGHTS }?.let { putInt(key, it) } ?: remove(key)
+                key == "clock_letter" || key == "letter" -> if (Letter.entries.any { it.name == value }) putString(key, value) else remove(key)
+                key == "glass_apps" || key == "glass_clock" -> value?.toBooleanStrictOrNull()?.let { putBoolean(key, it) } ?: remove(key)
+            }
+        }
     }
 
     /** Changes when a screen has to be made again for them. */

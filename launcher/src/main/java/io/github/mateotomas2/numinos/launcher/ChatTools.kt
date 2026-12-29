@@ -4,10 +4,11 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.io.File
 import java.io.IOException
 
-/** [answer] goes to the model. The chat shows [title], with [lines] when you open it. */
-class Outcome(val answer: String, val title: String, val lines: List<String>, val failed: Boolean, val cards: List<AppCard> = emptyList())
+/** [answer] goes to the model, with the [picture] if there is one. The chat shows [title], with [lines] when you open it. */
+class Outcome(val answer: String, val title: String, val lines: List<String>, val failed: Boolean, val cards: List<AppCard> = emptyList(), val picture: File? = null)
 
 /**
  * Something that the model can do. [input] has the JSON schema of each thing it has to say, which it may leave out if it is
@@ -162,6 +163,9 @@ class ChatTools(private val context: Context, private val chatId: String) {
     /** ...and what it may not even ask for. */
     var never: Set<Access> = emptySet()
 
+    /** Where the pictures for the model go, or null if it can't see them. */
+    var pictures: File? = null
+
     /** The sections that changed since [startTurn]. The apps know about themselves. */
     val changed = mutableSetOf<Section>()
 
@@ -186,6 +190,18 @@ class ChatTools(private val context: Context, private val chatId: String) {
     suspend fun lookUp(call: JSONObject) {
         val function = call.getJSONObject("function")
         val name = function.text("name")
+        if (name == HomeTools.PICTURE && isAllowed(name)) {
+            val home = sections.filterIsInstance<HomeTools>().single()
+            home.picture = pictures?.let { folder ->
+                try {
+                    HomePicture.take(context, folder)
+                } catch (_: IOException) {
+                    null
+                } catch (_: RuntimeException) { // The graphics of the phone gave up. A cancelled chat also passes by here, and ends at its next step.
+                    null
+                }
+            }
+        }
         if (!name.startsWith(SectionTools.SEARCH) || !Search.isUsed || !isAllowed(name)) return
         val place = Place.entries.find { it.access == Access.of(name) } ?: return
         val question = runCatching { JSONObject(function.text("arguments")).getString("query") }.getOrNull() ?: return

@@ -69,8 +69,8 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
             current = null
             return stop()
         }
-        if (chosen.code != current?.code) {
-            val shader = if (wallpapers.startTrying()) runCatching { Wallpapers.compile(chosen.code) }.getOrNull() else null
+        if (chosen.whole != current?.whole) {
+            val shader = if (wallpapers.startTrying()) runCatching { Wallpapers.compile(chosen) }.getOrNull() else null
             if (shader == null) {
                 wallpapers.chosen = null
                 current = null
@@ -82,6 +82,12 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
             current = chosen
             removeCallbacks(working)
             postDelayed(working, 5_000)
+        }
+        (paint.shader as? RuntimeShader)?.let { shader ->
+            for (one in chosen.controls) {
+                val value = wallpapers.valueOf(chosen, one)
+                if (one.isColor) shader.setColorUniform(one.key, value.toInt()) else shader.setFloatUniform(one.key, value.toFloat())
+            }
         }
         battery = context.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100) / 100f
         isStill = context.getSystemService(PowerManager::class.java).isPowerSaveMode || !ValueAnimator.areAnimatorsEnabled()

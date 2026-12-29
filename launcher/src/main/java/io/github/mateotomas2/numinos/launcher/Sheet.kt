@@ -64,7 +64,7 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
     }
 
     /** A setting, with what it is [now]. */
-    fun value(name: String, now: String, icon: Int = 0, onTap: () -> Unit) = add<View>(R.layout.sheet_value).run {
+    fun value(name: String, now: String, icon: Int = 0, onTap: () -> Unit) = add<View>(R.layout.sheet_value).apply {
         if (icon != 0) findViewById<ImageView>(R.id.icon).run {
             setImageResource(icon)
             visibility = View.VISIBLE
@@ -103,13 +103,16 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
     }
 
     /** [onMoved] hears every change and [onChosen] the last one. With [isSeenAlone] the rest of the sheet steps aside meanwhile, to see what changes behind it. */
-    fun slider(title: Int, most: Int, now: Int, textOf: (Int) -> String, onChosen: (Int) -> Unit = {}, isSeenAlone: Boolean = false, onMoved: (Int) -> Unit): View {
+    fun slider(title: Int, most: Int, now: Int, textOf: (Int) -> String, onChosen: (Int) -> Unit = {}, isSeenAlone: Boolean = false, onMoved: (Int) -> Unit) =
+        slider(context.getString(title), most, now, textOf, onChosen, isSeenAlone, onMoved)
+
+    fun slider(title: String, most: Int, now: Int, textOf: (Int) -> String, onChosen: (Int) -> Unit = {}, isSeenAlone: Boolean = false, onMoved: (Int) -> Unit): View {
         val row = add<View>(R.layout.sheet_amount)
-        row.findViewById<TextView>(R.id.amount_title).setText(title)
+        row.findViewById<TextView>(R.id.amount_title).text = title
         val number = row.findViewById<TextView>(R.id.number)
         number.text = textOf(now)
         row.findViewById<SeekBar>(R.id.bar).run {
-            contentDescription = context.getString(title)
+            contentDescription = title
             max = most
             progress = now
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {

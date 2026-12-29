@@ -62,6 +62,7 @@ class HomeActivity : Activity() {
     private lateinit var phrase: TextView
     private lateinit var wallpaper: WallpaperView
     private lateinit var look: HomeLook
+    private var letters = "" // Those that this screen was made with.
     private lateinit var workPaused: View
     private lateinit var nothingFound: View
     private lateinit var list: ListView
@@ -171,7 +172,8 @@ class HomeActivity : Activity() {
         phrase = findViewById(R.id.phrase)
         phrase.setOnClickListener { settingsMenu.showPhrases() }
         wallpaper = findViewById(R.id.wallpaper)
-        look = HomeLook(this, wallpaper)
+        look = HomeLook(findViewById(android.R.id.content), wallpaper)
+        letters = Look(this).letters
         update = findViewById(R.id.update)
         update.setOnClickListener { updater.offered?.let(updater::show) }
         findViewById<View>(R.id.open_settings).setOnClickListener { settingsMenu.show() }
@@ -296,6 +298,7 @@ class HomeActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        if (Look(this).letters != letters) recreate() // The AI changed them meanwhile.
         if (SystemClock.elapsedRealtime() - lastOpened < TOO_SOON) lastLog?.addMistake()
         lastLog = null
         val isHome = getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_HOME)
@@ -559,9 +562,9 @@ class HomeActivity : Activity() {
         if (wallpaper.visibility == before) fitRecent() else showRecent() // Names fade less over a background.
     }
 
-    /** The settings stay open, to try another size. */
-    private fun changeLetters() {
-        isChangingLetters = true
+    /** The settings can stay open, to try others. */
+    private fun changeLetters(staysOpen: Boolean) {
+        isChangingLetters = staysOpen
         recreate()
     }
 

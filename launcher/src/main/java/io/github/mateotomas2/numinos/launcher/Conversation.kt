@@ -173,6 +173,7 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
                     if (outcome.cards.isNotEmpty()) {
                         shown.put("cards", JSONArray(outcome.cards.map { JSONObject().put("key", it.key).put("name", it.name).put("note", it.note) }))
                     }
+                    outcome.picture?.let { shown.put("picture", it.name) }
                     if (!outcome.failed && tools.changes(name)) shown.put("isChange", true)
                     if (isRefused || access == null) shown.put("refused", true) else when (name) { // The rest stands for something of yours.
                         CategoryTools.LIST -> shown.put("isList", true)
@@ -213,6 +214,7 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
         tools.apps.canMeasure = usage.isAllowed
         tools.allowed = shared.allowedIn(id)
         tools.never = shared.never
+        tools.pictures = shared.store.mediaOf(id).takeIf { "image" in model.inputs }
     }
 
     private suspend fun ask(): JSONObject {
@@ -347,13 +349,17 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
         var room = ChatViewModel.MAX_BYTES // The newest photos and videos matter most.
         val hidden = hiddenIn(messages)
         val lastAsked = messages.indexOfLast { it.text("role") == "user" } // From there on, models need their own thoughts back.
-        val history = messages.withIndex().reversed().mapNotNull { (i, message) ->
+        val seen = if ("image" in model.inputs) messages.indices.lastOrNull { it > lastAsked && it !in hidden && pictureOf(messages[it]) != null } else null // Only how it looks now.
+        val afterSeen = seen?.let { from -> (from..messages.lastIndex).takeWhile { messages[it].text("role") == "tool" }.last() } // All the answers of the tools go together.
+        val history = messages.withIndex().reversed().flatMap { (i, message) ->
             val fitting = message.media.map(::media).filter { file ->
                 val fits = (if (file.isVideo) "video" else "image") in model.inputs && file.file.exists() && file.file.length() <= room
                 if (fits) room -= file.file.length()
                 fits
             }
-            forModel(message, fitting, list, i in hidden, hidden.any { it > lastAsked || i < lastAsked })
+            val sent = forModel(message, fitting, list, i in hidden, hidden.any { it > lastAsked || i < lastAsked })
+            if (i != seen && i !in hidden && message.optJSONObject(LOCAL)?.has("picture") == true) sent?.put("content", "You saw it then. To see how it looks now, call the tool again.")
+            listOfNotNull(if (i == afterSeen) showing(pictureOf(messages[seen])!!) else null, sent)
         }.asReversed()
         val request = newRequest().put("stream", true).put("messages", JSONArray(listOf(system) + history))
         if (model.canUseTools) {
@@ -363,6 +369,12 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
         if (model.efforts.isNotEmpty()) effort?.let { request.put("reasoning", JSONObject().put("effort", it)) }
         return request
     }
+
+    private fun pictureOf(message: JSONObject) = message.optJSONObject(LOCAL)?.text("picture")?.ifEmpty { null }?.let(::media)?.takeIf { it.file.exists() }
+
+    /** Not every model takes pictures from a tool, so it goes as if you had sent it. */
+    private fun showing(picture: Media) = JSONObject().put("role", "user")
+        .put("content", JSONArray(listOf(JSONObject().put("type", "text").put("text", "[From the app, not the person: the picture of the home screen that you asked for, with made-up apps.]"), part(picture))))
 
     /** The message as the API wants it, with the photos and videos in [fitting]. Reasoning only makes sense to the model that wrote it. */
     private fun forModel(message: JSONObject, fitting: List<Media>, list: String, isHidden: Boolean, isAnyHidden: Boolean): JSONObject? {
@@ -462,7 +474,7 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
     }
 
     private companion object {
-        const val MAX_STEPS = 8
+        const val MAX_STEPS = 14
 
         fun extensionOf(type: String) = when (type) {
             "image/jpeg" -> "jpg"

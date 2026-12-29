@@ -1,6 +1,5 @@
 package io.github.mateotomas2.numinos.launcher
 
-import android.app.Activity
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Rect
@@ -13,16 +12,17 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.roundToInt
 
-/** Gives the home screen its [Look]. */
-class HomeLook(private val activity: Activity, private val wallpaper: WallpaperView) {
-    private val look = Look(activity)
-    private val density = activity.resources.displayMetrics.density
+/** Gives its [Look] to the home screen, whose layout is in [root]. */
+class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
+    private val context = root.context
+    private val look = Look(context)
+    private val density = context.resources.displayMetrics.density
     private val time = find<TextView>(R.id.time_now)
     private val line = find<View>(R.id.date_line)
     private val face = find<View>(R.id.face)
     private val recent = find<View>(R.id.recent)
     private val icons = listOf(find<ImageView>(R.id.open_settings), find(R.id.open_chat))
-    private val halo = activity.getColor(R.color.background)
+    private val halo = context.getColor(R.color.background)
     private var glasses = emptyList<View>()
 
     /** The room at both sides of an app, inside the glass if there is one. */
@@ -41,7 +41,7 @@ class HomeLook(private val activity: Activity, private val wallpaper: WallpaperV
     /** After the background has changed or started. */
     fun show() {
         val isLiving = wallpaper.visibility == View.VISIBLE
-        quiet = activity.getColor(if (isLiving) R.color.text_over else R.color.text_quiet)
+        quiet = context.getColor(if (isLiving) R.color.text_over else R.color.text_quiet)
         showClock(isLiving)
         val margins = look[Look.Amount.MARGINS].dp
         inside = (margins / 2).coerceAtMost(16 * density).roundToInt()
@@ -72,7 +72,7 @@ class HomeLook(private val activity: Activity, private val wallpaper: WallpaperV
         val spacing = look[Look.Amount.LETTERS] / 100f
         time.letterSpacing = spacing
         time.setTextSize(TypedValue.COMPLEX_UNIT_DIP, look[Look.Amount.CLOCK_SIZE].toFloat())
-        val room = activity.resources.displayMetrics.widthPixels - 64 * density
+        val room = context.resources.displayMetrics.widthPixels - 64 * density
         val wide = time.paint.measureText("20:08")
         if (wide > room) time.setTextSize(TypedValue.COMPLEX_UNIT_PX, time.textSize * room / wide)
         val numbers = Rect()
@@ -122,5 +122,5 @@ class HomeLook(private val activity: Activity, private val wallpaper: WallpaperV
 
     private val Int.dp get() = this * density
 
-    private fun <T : View> find(id: Int): T = activity.findViewById(id)
+    private fun <T : View> find(id: Int): T = root.findViewById(id)
 }

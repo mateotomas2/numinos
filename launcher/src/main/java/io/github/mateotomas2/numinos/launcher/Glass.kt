@@ -22,7 +22,6 @@ class Glass(private val view: View, private val wallpaper: WallpaperView, privat
     private val behind = RenderNode("behind the glass") // Small, as nobody sees the detail once it is blurred.
     private val pane = RenderNode("glass")
     private val fallback = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = (view.context.getColor(R.color.background_raised) and 0xFFFFFF) or (0xCC shl 24) }
-    private val at = IntArray(2)
 
     override fun onBoundsChange(bounds: android.graphics.Rect) {
         if (bounds.isEmpty) return
@@ -45,10 +44,10 @@ class Glass(private val view: View, private val wallpaper: WallpaperView, privat
             canvas.drawRoundRect(bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat(), radius, radius, fallback)
             return
         }
-        view.getLocationInWindow(at)
+        val (x, y) = place()
         behind.beginRecording().run {
             scale(1f / SMALLER, 1f / SMALLER)
-            translate(-at[0].toFloat(), -at[1].toFloat())
+            translate(-x, -y)
             wallpaper.paintOn(this)
         }
         behind.endRecording()
@@ -61,6 +60,23 @@ class Glass(private val view: View, private val wallpaper: WallpaperView, privat
         canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
         canvas.drawRenderNode(pane)
         canvas.restore()
+    }
+
+    /** Where it is over the background, also in a layout without a window. */
+    private fun place(): Pair<Float, Float> {
+        var x = 0f
+        var y = 0f
+        var one: View? = view
+        while (one != null && one != wallpaper.parent) {
+            x += one.x
+            y += one.y
+            one = one.parent as? View
+            if (one != null) {
+                x -= one.scrollX
+                y -= one.scrollY
+            }
+        }
+        return x to y
     }
 
     /** So that the touched rows don't stick out of the corners. */

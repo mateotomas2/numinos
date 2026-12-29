@@ -2,47 +2,141 @@ package io.github.mateotomas2.numinos.launcher
 
 import android.content.Context
 import android.os.Build
+import io.github.mateotomas2.numinos.launcher.Look.Amount
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
+import java.io.File
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
-/** The phrase and the background of the home screen for the model, which can paint new ones. */
+/** The home screen for the model, which designs it: phrases, backgrounds that it paints, letters, spaces and glass. */
 class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
     private val settings = HomeSettings(context.getSharedPreferences("launcher", Context.MODE_PRIVATE))
     private val wallpapers = Wallpapers(context)
+    private val look = Look(context)
+    private val styles = HomeStyles(context)
 
-    override val rules = "Home screen: under the date it can show a phrase, a different one each day if there are several, and behind everything a living " +
-        "background. Change them only when the person asks for it. To make or change a background, first call read_home_look, which says how to write one. " +
-        "If its code fails, correct it and try again, three times at most. You can't change anything else of the home screen."
+    /** For the next [PICTURE], or null if it couldn't be taken. */
+    var picture: File? = null
+
+    override val rules = "Home screen: a clock with the date, sometimes a phrase that changes each day, a short list of apps and behind everything a living " +
+        "background. You design it: the background, the letters, the spaces and the glass behind the apps. Change it only when the person asks for it, and only what they ask. " +
+        "First call read_home_look, which has how it is now and how to write a background. If the code of a background fails, correct it and try again, three times at most. " +
+        "If you can see pictures, call $PICTURE after you change how it looks, and correct what looks bad or can't be read, twice at most. " +
+        "When they want something new or a big change, first save how it is with save_home_style, unless it is already saved."
 
     override val tools = listOf(
-        Tool("read_home_look", "The phrases and the backgrounds there are, which one shows, its code, and how to write a new one.", changes = false) { read() },
+        Tool("read_home_look", "How the home screen is: phrases, backgrounds, controls, design and saved styles, and how to write a new background.", changes = false) { read() },
+        Tool(PICTURE, "A picture of how the home screen looks now, with made-up apps.", changes = false) { showPicture() },
         Tool(
             "set_home_phrases", "Replaces all the phrases of the home screen. Keep those that the person doesn't want to change. None leaves it without phrase.",
             """"phrases":{"type":"array","items":{"type":"string"},"description":"Short, without quotation marks"},"size":{"type":"integer","description":"Of the letters, from ${HomeSettings.SMALLEST} to ${HomeSettings.LARGEST}"}""",
             setOf("size"), run = ::setPhrases,
         ),
+        Tool("set_home_design", "Changes the letters, the spaces and the glass. Say only what changes.", DESIGN, DESIGN_WORDS, run = ::setDesign),
         Tool(
             "make_home_wallpaper", "Saves a background and shows it. With the name of one that you made before, it replaces it.",
-            """"name":{"type":"string","description":"One or two words in the person's language"},"code":{"type":"string","description":"AGSL"}""", run = ::make,
+            """"name":{"type":"string","description":"One or two words in the person's language"},"code":{"type":"string","description":"AGSL"},"controls":{"type":"array","description":"What the person can adjust",
+            "items":{"type":"object","properties":{"key":{"type":"string","description":"Its name in the code"},"label":{"type":"string","description":"One or two words in the person's language"},
+            "value":{"description":"To begin with: a number, or a color like #2A6F7F"},"min":{"type":"number"},"max":{"type":"number"}},"required":["key","label","value"]}}""",
+            setOf("controls"), run = ::make,
         ),
         Tool(
             "choose_home_wallpaper", "Shows one of the backgrounds there are.",
             """"name":{"type":"string","description":"Empty for the plain one"}""", run = ::choose,
         ),
+        Tool(
+            "set_home_controls", "Moves the controls of the background that shows.",
+            """"values":{"type":"object","description":"The key of each control that changes, with its number or its color like #2A6F7F"}""", run = ::setControls,
+        ),
         Tool("remove_home_wallpaper", "Deletes a background that you made.", """"name":{"type":"string"}""") { remove(it.getString("name")) },
+        Tool("save_home_style", "Saves how everything looks now under a name, to come back to it. The same name replaces it.", """"name":{"type":"string","description":"One or two words in the person's language"}""") { saveStyle(it.getString("name")) },
+        Tool("use_home_style", "Makes everything look as in a saved style.", """"name":{"type":"string"}""") { useStyle(it.getString("name")) },
     )
 
     private fun read(): Outcome {
         val chosen = wallpapers.chosen
-        val answer = JSONObject().put("phrases", JSONArray(phrases())).put("phrase_size", settings.phraseSize)
+        val answer = JSONObject().put("phrases", JSONArray(phrases())).put("phrase_size", settings.phraseSize).put("design", design()).put("styles", JSONArray(styles.ours.keys + styles.own.keys))
         if (Wallpapers.IS_POSSIBLE) {
             answer.put("backgrounds", JSONArray(wallpapers.all.map { it.nameIn(context) })).put("made_by_you", JSONArray(wallpapers.own.map { it.name }))
                 .put("showing", chosen?.nameIn(context) ?: "the plain one").put("code", chosen?.code)
-                .put("how_to_write_one", Wallpapers.GUIDE.trim())
+            if (chosen != null) {
+                answer.put("controls", JSONArray(chosen.controls.map { it.toJson().put("label", it.nameIn(context)).put("value", it.say(wallpapers.valueOf(chosen, it))) }))
+            }
+            answer.put("how_to_write_one", Wallpapers.GUIDE.trim())
         } else {
             answer.put("backgrounds", OLD)
         }
         return done(answer.toString(), context.getString(R.string.tool_home_looked))
+    }
+
+    private fun showPicture(): Outcome {
+        val taken = picture ?: return failure("you can't see pictures, or the phone couldn't take it. Go on without it and ask the person how it looks")
+        picture = null
+        return Outcome("The picture comes next.", context.getString(R.string.tool_home_picture), emptyList(), false, picture = taken)
+    }
+
+    private fun design() = JSONObject().apply {
+        for (amount in Amount.entries) put(amount.word, look[amount])
+        put("clock_letter", look.clockLetter.title).put("letter", look.letter.title).put("letter_thickness", look.weight)
+        put("letter_size", (LetterSize.of(context) * 100).roundToInt()).put("glass_on_apps", look.isGlassOnApps).put("glass_on_clock", look.isGlassOnClock)
+    }
+
+    private fun setDesign(input: JSONObject): Outcome {
+        val before = design()
+        fun letter(word: String) = if (input.isNull(word)) null else {
+            Letter.entries.find { it.title.equals(input.getString(word).trim(), ignoreCase = true) } ?: throw JSONException("$word has to be one of ${Letter.entries.map { it.title }}")
+        }
+        val clockLetter = letter("clock_letter")
+        val letter = letter("letter")
+        clockLetter?.let { look.clockLetter = it }
+        letter?.let { look.letter = it }
+        for (amount in Amount.entries) if (!input.isNull(amount.word)) look[amount] = input.getInt(amount.word).coerceIn(amount.least, amount.most)
+        if (!input.isNull("letter_thickness")) look.weight = Look.WEIGHTS.keys.minBy { abs(it - input.getInt("letter_thickness")) }
+        if (!input.isNull("letter_size")) LetterSize.set(context, input.getInt("letter_size").coerceIn(LetterSize.LEAST, LetterSize.MOST) / 100f)
+        if (!input.isNull("glass_on_apps")) look.isGlassOnApps = input.getBoolean("glass_on_apps")
+        if (!input.isNull("glass_on_clock")) look.isGlassOnClock = input.getBoolean("glass_on_clock")
+        val after = design()
+        val names = Amount.entries.associate { it.word to it.title } + mapOf(
+            "clock_letter" to R.string.letters_clock, "letter" to R.string.letters_rest, "letter_thickness" to R.string.letters_weight,
+            "letter_size" to R.string.letters_everywhere, "glass_on_apps" to R.string.glass_apps, "glass_on_clock" to R.string.glass_clock,
+        )
+        val lines = after.keys().asSequence().filter { after.get(it) != before.get(it) }.map { word ->
+            val value = after.get(word)
+            "${context.getString(names.getValue(word))}: ${if (value is Boolean) context.getString(if (value) R.string.yes else R.string.no) else value}"
+        }.toList()
+        return done("Done. Now it is $after", context.getString(R.string.tool_home_design), lines)
+    }
+
+    private fun setControls(input: JSONObject): Outcome {
+        val one = wallpapers.chosen ?: return failure("the plain background has no controls")
+        val given = input.getJSONObject("values")
+        val lines = mutableListOf<String>()
+        val values = wallpapers.valuesOf(one.name)
+        for (key in given.keys()) {
+            val control = one.controls.find { it.key == key } ?: return failure("it has no control called $key. It has: ${one.controls.map { it.key }}")
+            val value = control.hear(given.get(key)) ?: return failure("$key has to be ${if (control.isColor) "a color like #2A6F7F" else "a number"}")
+            values.put(key, value)
+            lines += "${control.nameIn(context)}: ${control.say(value)}"
+        }
+        wallpapers.setValues(one.name, values)
+        return done("Done", context.getString(R.string.tool_home_controls, one.nameIn(context)), lines)
+    }
+
+    private fun saveStyle(given: String): Outcome {
+        val name = given.trim().take(30)
+        if (name.isEmpty()) return failure("the name is empty")
+        if (styles.ours.keys.any { it.equals(name, ignoreCase = true) }) return failure("$name is one of those of the app. Use another name.")
+        styles.save(styles.own.keys.find { it.equals(name, ignoreCase = true) } ?: name)
+        return done("Done", context.getString(R.string.tool_home_style_saved, name))
+    }
+
+    private fun useStyle(name: String): Outcome {
+        val all = styles.ours + styles.own
+        val found = all.keys.find { it.equals(name.trim(), ignoreCase = true) } ?: return failure("there is no style called $name. They are: ${all.keys}")
+        styles.use(all.getValue(found))
+        return done("Done", context.getString(R.string.tool_home_style_used, found))
     }
 
     private fun setPhrases(input: JSONObject): Outcome {
@@ -60,15 +154,21 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
         if (find(name)?.title.let { it != null && it != 0 }) return failure("$name is one of those of the app. Use another name.")
         val code = input.getString("code").trim().removePrefix("```agsl").removePrefix("```glsl").removePrefix("```").removeSuffix("```").trim()
         if (code.length > LONGEST) return failure("the code is too long. Make it simpler.")
-        try {
-            Wallpapers.compile(code)
+        val controls = try {
+            Control.listOf(input.optJSONArray("controls") ?: JSONArray())
         } catch (error: IllegalArgumentException) {
-            return failure("the code doesn't compile, and nothing changed. The line numbers count ${Wallpapers.LINES_BEFORE} lines before yours. ${error.message?.take(1_500)}")
+            return failure("${error.message}. Nothing changed.")
         }
-        val one = Wallpaper(find(name)?.name ?: name, code)
+        val one = Wallpaper(find(name)?.name ?: name, code, controls = controls)
+        try {
+            Wallpapers.compile(one)
+        } catch (error: IllegalArgumentException) {
+            return failure("the code doesn't compile, and nothing changed. The line numbers count ${Wallpapers.LINES_BEFORE + controls.size} lines before yours. ${error.message?.take(1_500)}")
+        }
         wallpapers.add(one)
+        wallpapers.setValues(one.name, JSONObject()) // What they had moved was of the one before.
         wallpapers.chosen = one
-        return done("Done. It shows now on the home screen. You can't see it, so ask the person how it looks.", context.getString(R.string.tool_home_made, one.name))
+        return done("Done. It shows now on the home screen. If you can see pictures, call $PICTURE to check it. If not, ask the person how it looks.", context.getString(R.string.tool_home_made, one.name), controls.map { it.nameIn(context) })
     }
 
     private fun choose(input: JSONObject): Outcome {
@@ -91,27 +191,51 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
 
     private fun find(name: String) = wallpapers.all.find { it.nameIn(context).equals(name, ignoreCase = true) || it.name.equals(name, ignoreCase = true) }
 
-    override fun state() = wallpapers.own.associate { OWN + it.name to it.code } + mapOf(
-        PHRASES to settings.phrases, SIZE to settings.phraseSize.toString(), CHOSEN to wallpapers.chosen?.name.orEmpty(),
-    )
+    override fun state() = wallpapers.own.associate { OWN + it.name to it.toJson().toString() } +
+        wallpapers.all.associate { VALUES + it.name to wallpapers.valuesOf(it.name).toString() }.filterValues { it != "{}" } +
+        look.values().mapKeys { (key, _) -> LOOK + key } + styles.own.mapKeys { (name, _) -> STYLE + name } + mapOf(
+            PHRASES to settings.phrases, SIZE to settings.phraseSize.toString(), CHOSEN to wallpapers.chosen?.name.orEmpty(), LETTER_SIZE to LetterSize.of(context).toString(),
+        )
 
     override fun putBack(values: Map<String, String?>): Boolean {
-        for ((name, value) in values) if (name.startsWith(OWN)) {
-            val own = name.removePrefix(OWN)
-            if (value == null) wallpapers.remove(own) else wallpapers.add(Wallpaper(own, value))
+        fun those(start: String) = values.filterKeys { it.startsWith(start) }.mapKeys { (name, _) -> name.removePrefix(start) }
+        for ((name, value) in those(OWN)) when {
+            value == null -> wallpapers.remove(name)
+            value.startsWith("{") -> wallpapers.add(Wallpaper.of(JSONObject(value)))
+            else -> wallpapers.add(Wallpaper(name, value)) // Until 0.28.0 it was only the code.
         }
+        for ((name, value) in those(VALUES)) wallpapers.setValues(name, JSONObject(value ?: "{}"))
+        look.put(those(LOOK))
+        for ((name, value) in those(STYLE)) if (value == null) styles.remove(name) else styles.save(name, value)
         values[PHRASES]?.let { settings.phrases = it }
         values[SIZE]?.let { settings.phraseSize = it.toInt() }
+        values[LETTER_SIZE]?.let { LetterSize.set(context, it.toFloat()) }
         values[CHOSEN]?.let { name -> wallpapers.chosen = wallpapers.all.find { it.name == name } }
         return true
     }
 
-    private companion object {
-        const val OLD = "the living backgrounds need Android 13 or newer, and this phone has an older one"
-        const val LONGEST = 8_000
-        const val OWN = "own:"
-        const val PHRASES = "phrases"
-        const val SIZE = "size"
-        const val CHOSEN = "chosen"
+    companion object {
+        const val PICTURE = "read_home_picture"
+        private const val OLD = "the living backgrounds need Android 13 or newer, and this phone has an older one"
+        private const val LONGEST = 8_000
+        private const val OWN = "own:"
+        private const val PHRASES = "phrases"
+        private const val SIZE = "size"
+        private const val CHOSEN = "chosen"
+        private const val VALUES = "values:"
+        private const val LOOK = "look:"
+        private const val STYLE = "style:"
+        private const val LETTER_SIZE = "letter_size"
+
+        private val LETTERS = Letter.entries.joinToString(",") { "\"${it.title}\"" }
+        private val HINTS = mapOf(
+            Amount.CLOCK_HEIGHT to "0 at the top, 100 right over the apps", Amount.CLOCK_GAP to "between the time and the date", Amount.LETTERS to "hundredths of their size",
+        )
+        private val DESIGN = Amount.entries.joinToString(",") {
+            """"${it.word}":{"type":"integer","description":"${listOfNotNull(HINTS[it], "from ${it.least} to ${it.most}", "usually ${it.usual}").joinToString(", ")}"}"""
+        } + ""","clock_letter":{"type":"string","enum":[$LETTERS]},"letter":{"type":"string","enum":[$LETTERS],"description":"Of all but the clock, in the whole app"},
+            "letter_thickness":{"type":"integer","enum":[300,400,500]},"letter_size":{"type":"integer","description":"Percent, from ${LetterSize.LEAST} to ${LetterSize.MOST}, in the whole app"},
+            "glass_on_apps":{"type":"boolean"},"glass_on_clock":{"type":"boolean"}"""
+        private val DESIGN_WORDS = Amount.entries.map { it.word }.toSet() + setOf("clock_letter", "letter", "letter_thickness", "letter_size", "glass_on_apps", "glass_on_clock")
     }
 }

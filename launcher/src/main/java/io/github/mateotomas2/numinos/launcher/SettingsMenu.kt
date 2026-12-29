@@ -22,7 +22,7 @@ class SettingsMenu(
     private val onShown: () -> Unit,
     private val onCount: () -> Unit,
     private val onLook: () -> Unit,
-    onLetters: () -> Unit,
+    onLetters: (Boolean) -> Unit,
 ) {
     private val look = LookMenu(activity, actions, onLook, onLetters)
     private val search by lazy { Search.of(activity) }

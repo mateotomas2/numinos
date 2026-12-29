@@ -1,5 +1,12 @@
 Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
 
+## 0.29.0
+- La IA diseña tu inicio: fondo, letra, espacios y cristal. Pídeselo en el chat y, si no te gusta, lo deshaces con un toque.
+- Si su modelo ve imágenes, mira cómo ha quedado y se corrige. Lo que ve lleva apps inventadas, no las tuyas.
+- Los fondos tienen controles, como el color, el tamaño o la velocidad. Están en Ajustes, Fondo, Ajustar este fondo. Los que haga la IA también.
+- Estilos: guarda el aspecto entero con un nombre y cambia de uno a otro. Hay cinco para empezar, y siempre puedes volver a lo de antes.
+- Arreglado un cierre poco frecuente del chat.
+
 ## 0.28.0
 - En la lista de apps, desliza a los lados para pasar de una categoría a otra. La lista sigue a tu dedo.
 - En esa lista, arrastrar a la izquierda ya no abre el menú rápido. En el inicio sigue igual.

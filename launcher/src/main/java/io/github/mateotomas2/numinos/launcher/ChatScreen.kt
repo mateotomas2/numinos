@@ -265,7 +265,8 @@ private fun Conversation(chat: ChatViewModel, onShowActions: (App) -> Unit, onAl
         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Top),
     ) {
         chat.error?.let { item("error") { Failed(it, chat::retry) } }
-        items(items.size, key = { items.lastIndex - it }) { Item(items[items.lastIndex - it], chat, onShowActions, onAllow) }
+        val shown = items // The list can shrink before those that are already on the screen go away.
+        items(shown.size, key = { shown.lastIndex - it }) { Item(shown[shown.lastIndex - it], chat, onShowActions, onAllow) }
     }
 }
 
