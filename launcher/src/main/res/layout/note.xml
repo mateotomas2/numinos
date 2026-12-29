@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <ScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <io.github.mateotomas2.numinos.launcher.NoteField
+            android:id="@+id/note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@null"
+            android:fontFamily="@font/note"
+            android:gravity="top"
+            android:hint="@string/note_hint"
+            android:imeOptions="flagNoExtractUi"
+            android:importantForAutofill="no"
+            android:inputType="textMultiLine|textCapSentences|textAutoCorrect"
+            android:lineSpacingMultiplier="1.2"
+            android:padding="24dp"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textColorHint="?android:attr/textColorSecondary"
+            android:textSize="18sp" />
+    </ScrollView>
+
+    <!-- What is used the most, nearest to the thumb. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="8dp">
+
+        <ImageView
+            android:id="@+id/undo"
+            style="@style/NoteButton"
+            android:contentDescription="@string/undo"
+            android:src="@drawable/ic_undo" />
+
+        <ImageView
+            android:id="@+id/redo"
+            style="@style/NoteButton"
+            android:contentDescription="@string/redo"
+            android:src="@drawable/ic_redo" />
+
+        <ImageView
+            android:id="@+id/quote"
+            style="@style/NoteButton"
+            android:contentDescription="@string/note_quote"
+            android:src="@drawable/ic_quote" />
+
+        <ImageView
+            android:id="@+id/title"
+            style="@style/NoteButton"
+            android:contentDescription="@string/note_title"
+            android:src="@drawable/ic_title" />
+
+        <ImageView
+            android:id="@+id/list"
+            style="@style/NoteButton"
+            android:contentDescription="@string/note_list"
+            android:src="@drawable/ic_list" />
+
+        <ImageView
+            android:id="@+id/todo"
+            style="@style/NoteButton"
+            android:contentDescription="@string/note_todo"
+            android:src="@drawable/ic_todo" />
+
+        <ImageView
+            android:id="@+id/italic"
+            style="@style/NoteButton"
+            android:contentDescription="@string/note_italic"
+            android:src="@drawable/ic_italic" />
+
+        <ImageView
+            android:id="@+id/bold"
+            style="@style/NoteButton"
+            android:contentDescription="@string/note_bold"
+            android:src="@drawable/ic_bold" />
+    </LinearLayout>
+</LinearLayout>

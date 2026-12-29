@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Used by the chat, to look for new versions of NuminOS and to get the titles and pictures of your videos. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Opens the alarms when you tap the clock. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
+    <!-- Shows how long you use each app, if you allow it in the settings. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- Asks Android to uninstall an app, which asks you first. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <!-- Opens a new version of NuminOS to install it, which asks you first. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Tells you when an app reaches the limit you set. Asked with the first limit. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Finds the books on the phone. Asked with the first search, and adding a single file needs neither. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+
+    <!-- Lets the launcher see every app that has an icon. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:enableOnBackInvokedCallback="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:requestLegacyExternalStorage="true"
+        android:supportsRtl="true"
+        android:theme="@style/Launcher">
+
+        <activity
+            android:name=".HomeActivity"
+            android:screenOrientation="portrait"
+            android:clearTaskOnLaunch="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:windowSoftInputMode="stateHidden|adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Android only sends it requests to the home screen in use. -->
+        <activity
+            android:name=".AddShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Launcher.Clear">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- A task of its own, so you can return from the browser and pressing Home doesn't close it. -->
+        <activity
+            android:name=".ChatActivity"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/chat"
+            android:launchMode="singleTask"
+            android:taskAffinity=".chat"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+
+        <!-- Also a task of its own, and a process, so that the home screen survives if the pages take too much memory. When the phone turns it opens again, on the same page. -->
+        <activity
+            android:name=".ReaderActivity"
+            android:screenOrientation="portrait"
+            android:configChanges="keyboardHidden"
+            android:exported="false"
+            android:label="@string/books"
+            android:launchMode="singleTask"
+            android:process=":reader"
+            android:taskAffinity=".reader" />
+
+        <!-- The same for PDFs. When the phone turns it stays open, as the page is only drawn again. -->
+        <activity
+            android:name=".PdfActivity"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/books"
+            android:launchMode="singleTask"
+            android:process=":reader"
+            android:taskAffinity=".pdf" />
+
+        <!-- Draws the covers of PDFs, away from the home screen, as Android itself fails with some broken files. -->
+        <provider
+            android:name=".PdfCovers"
+            android:authorities="${applicationId}.covers"
+            android:exported="false"
+            android:process=":reader" />
+
+        <!-- Another task of its own. -->
+        <activity
+            android:name=".NoteActivity"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/notes"
+            android:launchMode="singleTask"
+            android:taskAffinity=".notes"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+
+        <!-- For the notes and the videos. -->
+        <activity
+            android:name=".ShareActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Launcher.Clear">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".LimitWatch"
+            android:exported="false" />
+
+        <!-- Lends single photos and videos to the camera, the gallery and the apps you share them with, and new versions to the installer. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
+    </application>
+</manifest>

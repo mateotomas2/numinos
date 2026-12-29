@@ -1,0 +1,39 @@
+Launcher experimental. Se instala junto a NuminOS y cada versión sustituye a la anterior.
+
+## 0.22.0
+- Elige qué apps salen en el inicio: recientes, o las más usadas hoy, esta semana, este mes o siempre. Está en Ajustes, en Apps.
+- La más usada puede ir arriba o abajo, con cualquiera de ellas.
+
+## 0.21.1
+- Los fondos ya no se ven rotos en cuadros, y tienen más detalle.
+
+## 0.21.0
+- Fondos vivos: niebla, cielo, agua, luna y respiración. O pídele uno a la IA en el chat.
+- Una frase debajo de la fecha, con el tamaño que quieras. Si escribes varias, cada día sale otra.
+- Notas, Libros y Vídeos se abren en una ventana desde abajo: post-its de colores, portadas y miniaturas. Mantén pulsada una tarjeta para moverla.
+- Libros en PDF, con zoom, sin márgenes blancos y con páginas oscuras de noche.
+- La IA puede ordenar tus notas, libros y vídeos si lo activas en el chat, en Qué se comparte.
+- Los menús rápidos ya no tienen Cerrar: suelta más arriba o más abajo de la lista y no se abre nada.
+- Cada app, y cada vídeo, tiene una sola categoría.
+- Ajustes más cortos, con el tamaño de letra de todo y los vídeos en YouTube o SmartTube.
+- La pantalla se queda siempre en vertical.
+
+## 0.20.0
+- Vídeos: comparte un vídeo de YouTube con NuminOS y elige su categoría.
+- Arrastra hacia arriba en el inicio y entra en Vídeos, luego en la categoría y en el vídeo.
+- Marca los vistos, y ordena, junta o cambia de nombre tus categorías.
+
+## 0.19.0
+- Notas: arrastra hacia arriba en el inicio, entra en Notas y elige una o crea otra.
+- Títulos, listas, casillas, citas, negrita y cursiva, con los botones junto al teclado.
+- Comparte texto desde cualquier app con NuminOS para guardarlo como nota.
+- Papelera de 30 días y copias de tus notas como archivos.
+
+## 0.18.0
+- NuminOS avisa en el inicio cuando hay una versión nueva, la descarga y la abre para instalar.
+- En Ajustes puedes buscarla tú y ver qué versión tienes.
+
+## 0.17.0
+- Libros: arrastra hacia arriba en el inicio para abrir los que elijas.
+- NuminOS busca los EPUB de tu teléfono, o los añades uno a uno.
+- Lector para una mano, con las páginas abajo.

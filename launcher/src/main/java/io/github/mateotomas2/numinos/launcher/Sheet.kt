@@ -1,0 +1,128 @@
+package io.github.mateotomas2.numinos.launcher
+
+import android.annotation.SuppressLint
+import android.app.Dialog
+import android.content.Context
+import android.os.Build
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowInsets
+import android.widget.LinearLayout
+import android.widget.TextView
+
+/** A menu that comes up from the bottom, within reach of one hand, like those of the chat. Pull its title down, tap outside or go back to close it. */
+open class Sheet(context: Context, title: String) : Dialog(context, R.style.Launcher_Sheet) {
+
+    val rows: LinearLayout
+    protected val panel: LinearLayout
+    private var isLeaving = false
+
+    /** False as soon as it starts to close. */
+    val isOpen get() = isShowing && !isLeaving
+
+    init {
+        setContentView(R.layout.sheet)
+        rows = findViewById(R.id.rows)
+        panel = findViewById(R.id.panel)
+        findViewById<TextView>(R.id.title).text = title
+        val root = findViewById<View>(R.id.sheet)
+        root.setOnClickListener { dismiss() }
+        findViewById<View>(R.id.header).setOnTouchListener(Pull())
+        if (Build.VERSION.SDK_INT >= 30) window!!.setDecorFitsSystemWindows(false)
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
+                root.setPadding(bars.left, bars.top, bars.right, 0)
+                panel.setPadding(0, 0, 0, bars.bottom) // Its color goes on behind the bar.
+            } else {
+                @Suppress("DEPRECATION")
+                insets.run {
+                    root.setPadding(systemWindowInsetLeft, systemWindowInsetTop, systemWindowInsetRight, 0)
+                    panel.setPadding(0, 0, 0, systemWindowInsetBottom)
+                }
+            }
+            insets
+        }
+        panel.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
+                v.removeOnLayoutChangeListener(this)
+                v.translationY = v.height.toFloat()
+                v.animate().translationY(0f).duration = 200
+            }
+        })
+    }
+
+    /** Closes the sheet and then does it. */
+    fun action(name: String, run: () -> Unit) = row(name).setOnClickListener {
+        dismiss()
+        run()
+    }
+
+    /** A setting, with what it is [now]. */
+    fun value(name: String, now: String, onTap: () -> Unit) = add<View>(R.layout.sheet_value).run {
+        findViewById<TextView>(R.id.label).text = name
+        findViewById<TextView>(R.id.value).text = now
+        setOnClickListener {
+            dismiss()
+            onTap()
+        }
+    }
+
+    /** Something to choose. [mark] it when it is chosen. */
+    fun choice(name: String, isChosen: Boolean, onTap: (View) -> Unit) = row(name).also { row ->
+        mark(row, isChosen)
+        row.setOnClickListener { onTap(row) }
+    }
+
+    fun mark(choice: View, isChosen: Boolean) {
+        choice.isSelected = isChosen
+        choice.findViewById<View>(R.id.check).visibility = if (isChosen) View.VISIBLE else View.INVISIBLE
+    }
+
+    fun heading(text: String) = add<TextView>(R.layout.sheet_heading).also { it.text = text }
+
+    fun text(text: String) = add<TextView>(R.layout.sheet_text).also { it.text = text }
+
+    /** The main thing to do. It also closes the sheet. */
+    fun button(name: String, run: () -> Unit) {
+        val button = add<TextView>(R.layout.sheet_button)
+        button.text = name
+        button.setOnClickListener {
+            dismiss()
+            run()
+        }
+    }
+
+    fun <T : View> add(layout: Int): T {
+        layoutInflater.inflate(layout, rows, true)
+        @Suppress("UNCHECKED_CAST")
+        return rows.getChildAt(rows.childCount - 1) as T
+    }
+
+    private fun row(name: String) = add<View>(R.layout.sheet_row).also { it.findViewById<TextView>(R.id.label).text = name }
+
+    override fun dismiss() {
+        if (!isOpen) return
+        isLeaving = true
+        if (!window!!.decorView.hasWindowFocus()) return super.dismiss() // Nobody is looking, as when you come back home from another app.
+        panel.animate().translationY(panel.height.toFloat()).setDuration(150).withEndAction {
+            // Without its activity, Android has already taken it away.
+            if (window!!.decorView.isAttachedToWindow) super.dismiss()
+        }
+    }
+
+    private inner class Pull : View.OnTouchListener {
+        private var startY = 0f
+
+        @SuppressLint("ClickableViewAccessibility") // Tapping it does nothing.
+        override fun onTouch(view: View, event: MotionEvent): Boolean {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> startY = event.rawY
+                MotionEvent.ACTION_MOVE -> panel.translationY = (event.rawY - startY).coerceAtLeast(0f)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                    if (panel.translationY > panel.height / 4) dismiss() else panel.animate().translationY(0f).duration = 150
+            }
+            return true
+        }
+    }
+}

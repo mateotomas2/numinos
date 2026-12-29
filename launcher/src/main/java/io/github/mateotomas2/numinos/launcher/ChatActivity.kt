@@ -1,0 +1,121 @@
+package io.github.mateotomas2.numinos.launcher
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+
+/** A chat that can also make images and videos and arrange the apps into categories, with a model of your choice through your own OpenRouter account. */
+class ChatActivity : ComponentActivity() {
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(LetterSize.wrap(base))
+
+    private var letterSize = 1f
+    private val chat by viewModels<ChatViewModel>()
+    private val changes by lazy { AppChanges(this, chat::refreshApps) }
+    private val appActions by lazy { AppActions(this, ::open, chat::refreshApps, chat::refreshApps) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        letterSize = LetterSize.of(this)
+        enableEdgeToEdge()
+        setContent {
+            ChatTheme {
+                // Going back only hides the chat, so an answer can go on.
+                BackHandler { moveTaskToBack(true) }
+                ChatScreen(chat, onOpenPage = ::openPage, onShowActions = appActions::show)
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (LetterSize.of(this) != letterSize) recreate() // Changed in the settings meanwhile.
+        chat.onShown()
+        changes.start()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        chat.onHidden()
+        changes.stop()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        chat.enter()
+    }
+
+    private fun open(app: App) {
+        appActions.withinLimit(app) {
+            if (start(app)) Recents(getSharedPreferences("launcher", MODE_PRIVATE)).add(app) else chat.refreshApps()
+        }
+    }
+
+    private fun openPage(page: Uri) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, page))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.no_browser, Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+/** The home screen's colors and letter. */
+@Composable
+fun ChatTheme(content: @Composable () -> Unit) {
+    val text = colorResource(R.color.text)
+    val quiet = colorResource(R.color.text_quiet)
+    val background = colorResource(R.color.background)
+    val raised = colorResource(R.color.background_raised)
+    val base = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
+    MaterialTheme(
+        colorScheme = base.copy(
+            primary = text, onPrimary = background, secondary = quiet, onSecondary = background,
+            background = background, onBackground = text, surface = background, onSurface = text,
+            onSurfaceVariant = quiet, outline = quiet, outlineVariant = quiet.copy(alpha = 0.3f),
+            surfaceContainerLowest = raised, surfaceContainerLow = raised, surfaceContainer = raised,
+            surfaceContainerHigh = raised, surfaceContainerHighest = raised,
+        ),
+        typography = Typography().run {
+            fun TextStyle.calm() = copy(fontFamily = NUNITO, letterSpacing = 0.sp)
+            copy(
+                headlineSmall = headlineSmall.calm(), titleLarge = titleLarge.calm(), titleMedium = titleMedium.calm(),
+                titleSmall = titleSmall.calm(), bodyLarge = bodyLarge.calm(), bodyMedium = bodyMedium.calm(),
+                bodySmall = bodySmall.calm(), labelLarge = labelLarge.calm(), labelMedium = labelMedium.calm(),
+                labelSmall = labelSmall.calm(),
+            )
+        },
+        content = content,
+    )
+}
+
+@OptIn(ExperimentalTextApi::class)
+private fun nunito(weight: FontWeight, drawn: Int) =
+    Font(R.font.nunito_variable, weight, variationSettings = FontVariation.Settings(FontVariation.weight(drawn)))
+
+private val NUNITO = FontFamily(
+    nunito(FontWeight.Normal, 350),
+    nunito(FontWeight.Medium, 450),
+    nunito(FontWeight.Bold, 650),
+)

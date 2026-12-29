@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<EditText xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/phrases"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="20dp"
+    android:gravity="top"
+    android:hint="@string/phrase_hint"
+    android:importantForAutofill="no"
+    android:inputType="textMultiLine|textCapSentences|textAutoCorrect"
+    android:maxLines="8"
+    android:minLines="2"
+    android:textColor="?android:attr/textColorPrimary"
+    android:textSize="18sp" />
