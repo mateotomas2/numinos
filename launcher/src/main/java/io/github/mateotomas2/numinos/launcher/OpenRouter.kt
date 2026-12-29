@@ -27,7 +27,7 @@ object OpenRouter {
     fun signInPage(verifier: String): Uri = Uri.parse("$SITE/auth").buildUpon()
         .appendQueryParameter("code_challenge", base64Url(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray())))
         .appendQueryParameter("code_challenge_method", "S256")
-        .appendQueryParameter("key_label", "NuminOS Launcher")
+        .appendQueryParameter("key_label", "NuminOS")
         .appendQueryParameter("limit", "1")
         .build()
 

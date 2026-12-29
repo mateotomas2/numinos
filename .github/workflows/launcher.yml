@@ -1,11 +1,12 @@
-name: Launcher
+name: Release
 
-# Every push to the launcher branch replaces one pre-release with a signed APK.
-# NuminOS itself is released by release.yml.
+# Every change of the app in main replaces the release called "launcher" with a new signed APK. Installed ones look for
+# updates there, and compare the number of the run, so neither that name nor the one of this file can change.
 
 on:
   push:
-    branches: [launcher]
+    branches: [main]
+    paths: [launcher/**, gradle/**, "*.kts", gradle.properties, .github/workflows/launcher.yml]
 
 permissions:
   contents: write
@@ -55,11 +56,11 @@ jobs:
         run: ./gradlew :launcher:assembleRelease :launcher:lintRelease
 
       # The launcher reads the build, the version and the changes from here to offer the update.
-      - name: Publish the pre-release
+      - name: Publish the release
         run: |
           mv launcher/build/outputs/apk/release/launcher-release.apk numinos-launcher.apk
           gh release delete launcher --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
-          gh release create launcher numinos-launcher.apk --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+          gh release create launcher numinos-launcher.apk --repo "$GITHUB_REPOSITORY" --latest \
             --target "$GITHUB_SHA" \
-            --title "NuminOS Launcher $VERSION build $GITHUB_RUN_NUMBER (pre-release)" \
+            --title "NuminOS $VERSION build $GITHUB_RUN_NUMBER" \
             --notes-file launcher/CHANGES.md

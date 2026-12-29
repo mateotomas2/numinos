@@ -1,4 +1,7 @@
-Launcher experimental. Se instala junto a NuminOS y cada versión sustituye a la anterior.
+Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
+
+## 0.23.0
+- El launcher ya es NuminOS, y sustituye a la app del símbolo flotante.
 
 ## 0.22.0
 - Elige qué apps salen en el inicio: recientes, o las más usadas hoy, esta semana, este mes o siempre. Está en Ajustes, en Apps.

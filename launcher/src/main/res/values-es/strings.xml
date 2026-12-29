@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NuminOS Launcher</string>
+    <string name="app_name">NuminOS</string>
     <string name="choose_home">Usar como pantalla de inicio</string>
     <string name="hint">Arrastra hacia abajo sin soltar para elegir una categoría, y a la izquierda para entrar. Más abajo, buscar.\nHacia la izquierda, tus fijadas.</string>
     <string name="enter_hint">Mueve a la izquierda para entrar</string>
@@ -227,7 +227,7 @@
     <string name="hours_minutes">%1$d h %2$d min</string>
     <string name="usage_today">%1$s hoy</string>
     <string name="see_usage">Ver mi tiempo de uso</string>
-    <string name="usage_about">Verás el tiempo de hoy junto a cada app, y su nombre se irá apagando cuanto más la uses. En el inicio saldrán también las apps recientes que no abriste desde aquí. Android pide que lo permitas en los ajustes: elige allí NuminOS Launcher. Los datos se quedan en tu móvil.</string>
+    <string name="usage_about">Verás el tiempo de hoy junto a cada app, y su nombre se irá apagando cuanto más la uses. En el inicio saldrán también las apps recientes que no abriste desde aquí. Android pide que lo permitas en los ajustes: elige allí NuminOS. Los datos se quedan en tu móvil.</string>
     <string name="allow">Permitir</string>
     <string name="dont_show">No mostrar</string>
     <string name="usage_week">Últimos días</string>

@@ -13,11 +13,11 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 2 } } // Compose asks for it.
 
     defaultConfig {
-        applicationId = "io.github.mateotomas2.numinos.launcher" // Its own app, so it installs next to NuminOS.
+        applicationId = "io.github.mateotomas2.numinos.launcher" // NuminOS was another app until 0.7.0, with the name without ".launcher".
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("VERSION_CODE")?.toInt() ?: 1
-        versionName = "0.22.0"
+        versionName = "0.23.0"
         versionNameSuffix = System.getenv("VERSION_SUFFIX")
     }
 
