@@ -55,6 +55,7 @@
     <string name="style_yin">Yin y yang</string>
     <string name="style_plain">Liso</string>
     <string name="style_ask">Pedir uno a la IA…</string>
+    <string name="style_ask_start">Hazme un estilo de inicio con</string>
     <string name="style_adjust">Ajustar este estilo</string>
     <string name="style_delete">Borrar este estilo</string>
     <string name="style_delete_sure">«%1$s» se borrará, con su foto si tiene una tuya.</string>

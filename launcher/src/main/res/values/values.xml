@@ -55,6 +55,7 @@
     <string name="style_yin">Yin and yang</string>
     <string name="style_plain">Plain</string>
     <string name="style_ask">Ask the AI for one…</string>
+    <string name="style_ask_start">Make me a home screen style with</string>
     <string name="style_adjust">Adjust this style</string>
     <string name="style_delete">Delete this style</string>
     <string name="style_delete_sure">“%1$s” will be deleted, with your photo if it has one.</string>

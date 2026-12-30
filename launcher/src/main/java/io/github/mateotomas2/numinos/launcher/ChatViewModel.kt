@@ -63,6 +63,9 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
 
     /** Photos and videos to send with the next message. */
     val drafts = mutableStateListOf<Media>()
+
+    /** What another screen has started to write for you. */
+    var start by mutableStateOf<String?>(null)
     var isAttaching by mutableStateOf(false)
         private set
     var attachError by mutableStateOf<String?>(null)

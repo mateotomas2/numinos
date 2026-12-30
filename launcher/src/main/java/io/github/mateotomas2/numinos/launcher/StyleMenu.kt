@@ -68,7 +68,7 @@ class StyleMenu(private val activity: Activity, private val actions: AppActions,
         }
         back = value("", "", R.drawable.ic_undo) {}
         adjust = value(string(R.string.style_adjust), "", R.drawable.ic_settings, ::showAdjust)
-        value(string(R.string.style_ask), "", R.drawable.ic_chat) { activity.startActivity(Intent(activity, ChatActivity::class.java)) }
+        value(string(R.string.style_ask), "", R.drawable.ic_chat) { ChatActivity.write(activity, string(R.string.style_ask_start)) }
         delete = action(string(R.string.style_delete)) {
             val one = styles.current
             open(R.string.style_delete) {

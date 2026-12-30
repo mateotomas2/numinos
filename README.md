@@ -17,6 +17,7 @@ Requires Android 10 or newer. The styles with a scene need Android 13.
 - **Videos:** your YouTube links, in categories. They open in YouTube or SmartTube.
 - **Search:** finds your notes, videos, books, chats and journal by their meaning, with a model that runs on your phone. It is off until you choose one in the settings, about 220 MB from Hugging Face. The journal only comes up after your fingerprint. It needs a 64-bit ARM phone, which is almost every one.
 - **Styles:** mountains, a galaxy, the sea, an aurora or a photo of yours, each with its own letters and places. The AI can make more.
+- **Backup:** one file with everything, sealed with a password of yours, to bring it back on this phone or another.
 - **Chat:** with any model, through your own [OpenRouter](https://openrouter.ai) account. It can arrange your apps, make styles and make pictures and videos. It sees nothing of yours, not even the names of your apps, until it asks and you allow it, for each kind of thing in each chat. It can read your journal, after your fingerprint, but not change it.
 
 ## Install

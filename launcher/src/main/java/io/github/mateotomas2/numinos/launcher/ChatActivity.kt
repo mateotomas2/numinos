@@ -43,7 +43,10 @@ class ChatActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         letters = Look(this).letters
-        if (savedInstanceState == null) intent.getStringExtra(CHAT)?.let(chat::open)
+        if (savedInstanceState == null) {
+            intent.getStringExtra(CHAT)?.let(chat::open)
+            chat.start = intent.getStringExtra(START)
+        }
         enableEdgeToEdge()
         setContent {
             ChatTheme {
@@ -87,6 +90,7 @@ class ChatActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra(CHAT)?.let(chat::open) ?: chat.enter()
+        chat.start = intent.getStringExtra(START)
     }
 
     private fun open(app: App) {
@@ -105,6 +109,10 @@ class ChatActivity : ComponentActivity() {
 
     companion object {
         private const val CHAT = "chat"
+        private const val START = "start"
+
+        /** To go on writing what starts with [text]. */
+        fun write(context: Context, text: String) = context.startActivity(Intent(context, ChatActivity::class.java).putExtra(START, text))
 
         /** A saved chat. */
         fun open(context: Context, id: String) = context.startActivity(Intent(context, ChatActivity::class.java).putExtra(CHAT, id))

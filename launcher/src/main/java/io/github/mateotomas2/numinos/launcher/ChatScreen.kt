@@ -470,6 +470,10 @@ private fun Failed(reason: String, onRetry: () -> Unit) = Column {
 @Composable
 private fun Composer(chat: ChatViewModel, onChooseModel: () -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(chat.start) {
+        if (text.isBlank()) text = chat.start ?: return@LaunchedEffect
+        chat.start = null
+    }
     val colors = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxWidth().padding(12.dp), RoundedCornerShape(28.dp), colors.surfaceContainer) {
         Column(Modifier.padding(8.dp)) {

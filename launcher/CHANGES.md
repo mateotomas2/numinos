@@ -1,5 +1,18 @@
 Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
 
+## 0.35.0
+- Los colores de toda la app van con tu estilo: menús, notas, chat y diario toman el tono del fondo (azul en Mar, verde en Bosque…). Solo en el tema oscuro.
+- Copia de seguridad: en Ajustes guardas todo lo tuyo en un solo archivo (notas, diario, apps, estilos, vídeos, libros y chats) y lo recuperas después, también en otro móvil. Va protegida con una contraseña que eliges tú: apúntala, porque sin ella no se puede abrir. Los archivos EPUB y PDF y tu conexión con OpenRouter no van dentro.
+- El chat tiene el mismo aspecto que el resto, con menús que suben desde abajo, y todos los iconos son de la misma familia.
+- El buscador encuentra a la vez las apps tuyas y las de trabajo.
+- Si ya estás en el inicio, el botón de inicio abre el buscador.
+- Con el trabajo en pausa, puedes activarlo desde el mismo gesto.
+- Los límites avisan aunque abras la app desde otro sitio. Los ves todos en Ajustes, «Tiempo de uso y límites».
+- Fondos: el sol ya no se pone detrás de la hora, lo que hay detrás de las apps es más oscuro y los nombres se leen mejor.
+- Estilos: puedes volver al anterior, borrar uno pide confirmación, y tu foto sigue ahí si la IA cambia el estilo.
+- Ajustes más cortos: menos filas y los números en una sola línea.
+- El inicio gasta menos batería: el fondo se para mientras buscas.
+
 ## 0.34.0
 - Un solo sistema: Ajustes, Estilo. Cada estilo trae su fondo, su letra, sus colores y su sitio para cada cosa. Ya no hay opciones aparte de fondo, paneles, letra y espacios.
 - Nueve estilos nuevos, hechos desde cero: Montañas, Galaxia, Planeta, Mar, Aurora, Bosque, Foto con vida, Yin y yang y Liso. Los eliges viéndolos en pequeño.
