@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.text.format.Formatter
 import android.widget.ProgressBar
 import androidx.core.content.FileProvider
@@ -132,6 +134,10 @@ class Updater(private val activity: Activity, private val actions: AppActions, p
                 if (!file.exists() || sha256(file) != release.sha256) {
                     download(release, isWanted = { sheet.isShowing && !activity.isDestroyed }, onProgress = { bar.progress = it })
                 }
+                if (!isOurs()) {
+                    file.delete()
+                    throw IOException("It isn't a new version of this app")
+                }
             }
             activity.runOnUiThread {
                 if (activity.isDestroyed || !sheet.isShowing) return@runOnUiThread
@@ -177,6 +183,20 @@ class Updater(private val activity: Activity, private val actions: AppActions, p
             part.delete()
         }
     }
+
+    /** Android would also refuse another signature, but it would install an app with another name as if it were this one. */
+    @Suppress("DEPRECATION") // Android 10 only reads the certificates of a file when asked in the old way too.
+    private fun isOurs(): Boolean {
+        val flags = PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+        val next = activity.packageManager.getPackageArchiveInfo(file.path, flags) ?: return false
+        if (next.packageName != activity.packageName || next.longVersionCode <= installed.longVersionCode) return false
+        val signers = signersOf(next)
+        // If this Android can't tell them, it still checks them itself as it installs.
+        return signers.isEmpty() || signers == signersOf(activity.packageManager.getPackageInfo(activity.packageName, flags))
+    }
+
+    @Suppress("DEPRECATION")
+    private fun signersOf(app: PackageInfo) = (app.signingInfo?.apkContentsSigners ?: app.signatures).orEmpty().toSet()
 
     private fun install() {
         val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.files", file)
