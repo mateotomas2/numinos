@@ -36,6 +36,7 @@ import android.widget.Toast
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.concurrent.thread
+import kotlin.math.hypot
 
 /** The home screen: a clock and the latest apps. Drag down for the categories and their apps or, further, the search, left for the pinned apps, and up for the notes, books, videos and journal. */
 class HomeActivity : Activity() {
@@ -62,6 +63,9 @@ class HomeActivity : Activity() {
     private lateinit var phrase: TextView
     private lateinit var wallpaper: WallpaperView
     private lateinit var look: HomeLook
+    private var heldX = 0f
+    private var heldY = 0f
+    private val rescuing = Runnable { settingsMenu.showStyles() }
     private var letters = "" // Those that this screen was made with.
     private lateinit var workPaused: View
     private lateinit var nothingFound: View
@@ -126,7 +130,7 @@ class HomeActivity : Activity() {
         browser = findViewById(R.id.browser)
         val content = findViewById<View>(R.id.content)
         home.carousel = menu
-        menu.onShown = { cover(content, it) }
+        menu.onShown = { cover(content, WallpaperView.Menu.PINNED, it) }
         home.browser = browser
         browser.onOpening = {
             browser.groups = groups()
@@ -134,7 +138,7 @@ class HomeActivity : Activity() {
             if (apps.all.isEmpty()) openSearch() // They are still loading.
             apps.all.isNotEmpty()
         }
-        browser.onShown = { cover(content, it) }
+        browser.onShown = { cover(content, WallpaperView.Menu.CATEGORIES, it) }
         browser.onChosen = { app -> if (!open(app)) browser.close() }
         browser.onSearch = { from ->
             if (from != null) onWorkTab = from.isWork
@@ -156,7 +160,7 @@ class HomeActivity : Activity() {
             }
             true
         }
-        things.onShown = { cover(content, it) }
+        things.onShown = { cover(content, WallpaperView.Menu.THINGS, it) }
         browser.onEntered = { prefs.edit().putBoolean("steps_used", true).apply() }
         browser.onEnd = { end, millis -> log(stepsLog, end, millis) }
         menu.onEnd = { end, millis -> log(pinnedLog, end, millis) }
@@ -234,15 +238,30 @@ class HomeActivity : Activity() {
     }
 
     /** The [content] gives way to a carousel. */
-    private fun cover(content: View, shown: Float) {
+    private fun cover(content: View, menu: WallpaperView.Menu, shown: Float) {
         content.alpha = 1 - shown
-        wallpaper.menu = shown
+        wallpaper.hide(menu, shown)
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         wallpaper.touch(event)
+        rescue(event)
         return super.dispatchTouchEvent(event)
     }
+
+    /** Two fingers held still open the styles, whatever the AI has made of this screen. */
+    private fun rescue(event: MotionEvent) {
+        if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN && event.pointerCount == 2 && home.visibility == View.VISIBLE) {
+            heldX = event.x
+            heldY = event.y
+            home.postDelayed(rescuing, RESCUE_MILLIS)
+        } else if (event.actionMasked != MotionEvent.ACTION_MOVE || hypot(event.x - heldX, event.y - heldY) > 24 * resources.displayMetrics.density) {
+            home.removeCallbacks(rescuing)
+        }
+    }
+
+    /** What is behind the menus of this screen, or null while there is nothing. */
+    val background get() = if (::wallpaper.isInitialized && wallpaper.visibility == View.VISIBLE) wallpaper else null
 
     /** Its limit counts the same from a video. */
     private fun allowVideo(open: () -> Unit) {
@@ -521,6 +540,7 @@ class HomeActivity : Activity() {
                 shown == HomeSettings.Shown.MONTH -> getString(R.string.per_month, roughly(times.of(app)))
                 else -> getString(R.string.in_all, roughly(times.of(app)))
             }
+            row.setTag(R.id.usage, ((today?.of(app) ?: 0).toFloat() / LONG_USE).coerceAtMost(1f)) // For the background.
             row.setOnClickListener { open(app) }
             row.setOnLongClickListener { actions.show(app); true }
             recent.addView(row)
@@ -583,7 +603,7 @@ class HomeActivity : Activity() {
         val density = resources.displayMetrics.density
         val room = scroll.height - clock.height - 48 * density // With some air around them.
         val height = (room / recent.childCount - look.gap).coerceIn(32 * density, look.row)
-        for (i in 0 until recent.childCount) look.fit(recent.getChildAt(i), height)
+        look.fit(height)
     }
 
     private fun showPinned() {
@@ -715,6 +735,7 @@ class HomeActivity : Activity() {
         const val OTHERS = "" // The category of the apps that have none.
         const val TOO_SOON = 5_000L // To have wanted that app.
         const val WORTH_SHOWING = 60_000L
+        const val RESCUE_MILLIS = 800L
         const val LONG_USE = 60 * 60_000L // A day's use that fades the name completely...
         const val MUCH_USE = 4 * 3_600_000L // Of all the apps, in a day.
         const val FADE = 0.6f // ...which still leaves it readable...

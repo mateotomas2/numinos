@@ -58,6 +58,8 @@ class HomeStyles(private val context: Context) {
 
         val OURS = mapOf(
             R.string.style_first to "{}",
+            R.string.wallpaper_stars to """{"wallpaper":"stars","glass_apps":"false","glass_buttons":"false","clock_letter":"OUTFIT","letter":"OUTFIT","letter_weight":"300","look_CLOCK_SIZE":"88","look_CLOCK_WEIGHT":"150","look_LETTERS":"3",""" +
+                """"places":"{\"clock\":{\"x\":50,\"y\":21},\"apps\":[{\"x\":36,\"y\":46,\"width\":56},{\"x\":66,\"y\":55,\"width\":56},{\"x\":35,\"y\":64,\"width\":56},{\"x\":68,\"y\":73,\"width\":56},{\"x\":40,\"y\":82,\"width\":56}]}"}""",
             R.string.style_paper to """{"wallpaper":"fog","values":{"tint":-3164510},"panel":"paper","clock_letter":"CORMORANT","letter":"LORA","letter_weight":"400","look_CLOCK_SIZE":"104","look_CLOCK_WEIGHT":"300","look_ROUND":"12"}""",
             R.string.style_night to """{"wallpaper":"moon","clock_letter":"OUTFIT","letter":"OUTFIT","letter_weight":"300","look_CLOCK_SIZE":"96","look_CLOCK_WEIGHT":"150","look_CLOCK_HEIGHT":"82","look_LETTERS":"4"}""",
             R.string.style_ocean to """{"wallpaper":"water","clock_letter":"COMFORTAA","letter":"NUNITO","look_CLOCK_SIZE":"92","look_CLOCK_WEIGHT":"300","look_CLOCK_HEIGHT":"30","look_ROUND":"36"}""",

@@ -129,7 +129,7 @@
     <string name="open_videos_with">Abrir vídeos con</string>
     <string name="no_smart_tube">SmartTube no está instalado</string>
     <string name="gestures">Gestos</string>
-    <string name="gestures_about">Arrastra hacia abajo: categorías y, más abajo, el buscador.\nArrastra a la izquierda: tus fijadas.\nArrastra hacia arriba: tus notas, libros, vídeos y diario.\nEn el buscador, desliza a los lados: otra categoría.\n\nSin soltar, arriba y abajo eliges. A la izquierda entras en la categoría y, tras pararte en una app, salen sus opciones. A la derecha vuelves. Suelta para abrir, o más arriba o más abajo de la lista para no abrir nada.</string>
+    <string name="gestures_about">Arrastra hacia abajo: categorías y, más abajo, el buscador.\nArrastra a la izquierda: tus fijadas.\nArrastra hacia arriba: tus notas, libros, vídeos y diario.\nEn el buscador, desliza a los lados: otra categoría.\n\nSin soltar, arriba y abajo eliges. A la izquierda entras en la categoría y, tras pararte en una app, salen sus opciones. A la derecha vuelves. Suelta para abrir, o más arriba o más abajo de la lista para no abrir nada.\n\nSi un diseño te estorba, mantén dos dedos quietos en el inicio: salen los estilos, y «Como venía» lo deja todo como al principio.</string>
     <string name="version">Versión</string>
     <string name="update_available">Nueva versión disponible</string>
     <string name="update_title">NuminOS %1$s</string>
@@ -548,4 +548,10 @@
     <string name="error_limit">Demasiadas peticiones a este modelo. Prueba más tarde o elige otro.</string>
     <string name="error_openrouter">Error %1$d de OpenRouter. %2$s</string>
     <string name="error_connection">No se ha podido conectar con OpenRouter. Revisa tu conexión.</string>
+    <string name="wallpaper_stars">Constelación</string>
+    <string name="design_ask">Pedir un diseño a la IA</string>
+    <string name="design_more">Paneles, letra y espacios</string>
+    <string name="places_about">Ahora las apps, la hora o los botones están colocados a medida.</string>
+    <string name="places_reset">Volver a la lista normal</string>
+    <string name="tool_home_places">Ha colocado las piezas del inicio</string>
 </resources>

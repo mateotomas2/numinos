@@ -8,10 +8,12 @@ import android.graphics.RenderNode
 import android.hardware.HardwareBuffer
 import android.media.Image
 import android.media.ImageReader
+import android.os.Build
 import android.text.format.DateFormat
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextClock
 import android.widget.TextView
@@ -24,11 +26,11 @@ import java.io.IOException
 /** Paints the home screen as it looks now, with made-up apps, so that the model can see what it has done and nothing of yours. */
 object HomePicture {
     private const val WIDTH = 540 // Enough to judge it, and cheap to send.
-    private val APPS = listOf("Luna" to 1f, "Bosque" to 0.9f, "Río" to 0.75f, "Nube" to 0.6f)
+    private val APPS = listOf("Luna", "Bosque", "Río", "Nube", "Arena", "Faro", "Viento", "Piedra", "Isla", "Lluvia", "Nido", "Cala", "Duna", "Eco", "Sol")
 
     /** Writes it in [folder]. On the main thread, except for the slow part. */
     @Throws(IOException::class)
-    suspend fun take(base: Context, folder: File): File {
+    suspend fun take(base: Context, folder: File, hasMenu: Boolean = false): File {
         val look = Look(base)
         val context = ContextThemeWrapper(LetterSize.wrap(base), R.style.Launcher).also { look.dress(it.theme) }
         val metrics = context.resources.displayMetrics
@@ -54,20 +56,24 @@ object HomePicture {
         wallpaper.start()
         val home = HomeLook(root, wallpaper).also { it.show() }
         val recent = root.findViewById<LinearLayout>(R.id.recent)
-        for ((name, strength) in APPS) {
+        val count = if (settings.shown == HomeSettings.Shown.NONE) 0 else settings.count // As many as there really are.
+        for ((i, name) in APPS.take(count).withIndex()) {
+            val strength = 1 - 0.4f * i / count
             val row = LayoutInflater.from(context).inflate(R.layout.recent_row, recent, false)
             row.findViewById<TextView>(R.id.label).run {
                 text = name
                 alpha = strength
             }
             row.findViewById<TextView>(R.id.time).text = context.duration(((1 - strength) * 100).toInt() * 60_000L)
-            home.fit(row, home.row)
+            row.setTag(R.id.usage, 1 - strength)
             recent.addView(row)
         }
+        home.fit()
         val width = metrics.widthPixels
         val height = metrics.heightPixels
         root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
         root.layout(0, 0, width, height)
+        if (hasMenu) root.showMenu(wallpaper)
         wallpaper.refresh() // Now that the texts have their place.
 
         val small = height * WIDTH / width
@@ -104,6 +110,24 @@ object HomePicture {
             renderer.destroy()
             reader.close()
         }
+    }
+
+    /** As one of those that come from the bottom, with made-up lines. */
+    private fun View.showMenu(wallpaper: WallpaperView) {
+        val sheet = LayoutInflater.from(context).inflate(R.layout.sheet, this as ViewGroup, false)
+        val panel = sheet.findViewById<View>(R.id.panel)
+        sheet.findViewById<TextView>(R.id.title).text = context.getString(R.string.settings)
+        val rows = sheet.findViewById<LinearLayout>(R.id.rows)
+        for (name in listOf(R.string.styles, R.string.wallpaper, R.string.panels, R.string.letters, R.string.spaces)) {
+            LayoutInflater.from(context).inflate(R.layout.sheet_row, rows, true)
+            rows.getChildAt(rows.childCount - 1).findViewById<TextView>(R.id.label).text = context.getString(name)
+        }
+        addView(sheet)
+        val exact = View.MeasureSpec.EXACTLY
+        measure(View.MeasureSpec.makeMeasureSpec(width, exact), View.MeasureSpec.makeMeasureSpec(height, exact))
+        layout(0, 0, width, height)
+        if (Build.VERSION.SDK_INT >= 33 && wallpaper.current?.hasMenu == true) panel.background = MenuPaper(panel, wallpaper)
+        wallpaper.follow(panel, 0f, panel.top.toFloat(), width.toFloat(), height.toFloat(), 1f)
     }
 
     private fun Image.toBitmap(): Bitmap {

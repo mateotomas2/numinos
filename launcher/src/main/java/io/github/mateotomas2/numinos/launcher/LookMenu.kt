@@ -24,8 +24,13 @@ class LookMenu(private val activity: Activity, private val actions: AppActions, 
         value(string(R.string.styles), "", R.drawable.ic_styles, ::showStyles)
         if (Wallpapers.IS_POSSIBLE) {
             value(string(R.string.wallpaper), wallpapers.chosen?.nameIn(activity) ?: string(R.string.wallpaper_plain), R.drawable.ic_image, { showAll(wallpapers) })
-            value(string(R.string.panels), nameOfPanels(), R.drawable.ic_glass, ::showPanels)
+            value(string(R.string.design_ask), "", R.drawable.ic_chat) { activity.startActivity(Intent(activity, ChatActivity::class.java)) }
         }
+        value(string(R.string.design_more), "", R.drawable.ic_settings, ::showMore)
+    }
+
+    private fun showMore() = open(R.string.design_more) {
+        if (Wallpapers.IS_POSSIBLE) value(string(R.string.panels), nameOfPanels(), R.drawable.ic_glass, ::showPanels)
         val kinds = listOf(look.clockLetter.title, look.letter.title).distinct().joinToString(", ")
         value(string(R.string.letters), kinds, R.drawable.ic_letters, ::showLetters)
         value(string(R.string.spaces), "", R.drawable.ic_spaces, ::showSpaces)
@@ -84,7 +89,7 @@ class LookMenu(private val activity: Activity, private val actions: AppActions, 
         }
     }
 
-    private fun showStyles(): Unit = open(R.string.styles) {
+    fun showStyles(): Unit = open(R.string.styles) {
         fun use(style: String) {
             val before = look.letters
             styles.use(style)
@@ -213,6 +218,14 @@ class LookMenu(private val activity: Activity, private val actions: AppActions, 
 
     private fun showSpaces(): Unit = open(R.string.spaces) {
         val all = arrayOf(Amount.CLOCK_HEIGHT, Amount.CLOCK_GAP, Amount.ROWS, Amount.MARGINS, Amount.LETTERS)
+        if (!look.places.isEmpty) {
+            text(string(R.string.places_about))
+            action(string(R.string.places_reset)) {
+                look.places = Spots.NONE
+                onLook()
+                showSpaces()
+            }
+        }
         for (one in all) amount(one) { "$it" }
         action(string(R.string.look_reset)) {
             look.reset(*all)

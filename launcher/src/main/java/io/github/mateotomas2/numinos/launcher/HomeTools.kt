@@ -22,14 +22,15 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
     var picture: File? = null
 
     override val rules = "Home screen: a clock with the date, sometimes a phrase that changes each day, a short list of apps and behind everything a living " +
-        "background. You design it: the background, the letters, the spaces and the panels behind the apps. Change it only when the person asks for it, and only what they ask. " +
+        "background. You design it, all of it: the background, which can also paint the clock, the apps, the buttons and the menus as you want, where each thing goes, the letters, the spaces and the panels behind the apps. " +
+        "Prefer to do it in the code of the background and with places, with few controls for the person. Change it only when the person asks for it, and only what they ask. " +
         "First call read_home_look, which has how it is now and how to write a background or a panel. If the code fails, correct it and try again, three times at most. " +
         "If you can see pictures, call $PICTURE after you change how it looks, and correct what looks bad or can't be read, twice at most. " +
         "When they want something new or a big change, first save how it is with save_home_style, unless it is already saved."
 
     override val tools = listOf(
         Tool("read_home_look", "How the home screen is: phrases, backgrounds, controls, design and saved styles, and how to write a new background or panel.", changes = false) { read() },
-        Tool(PICTURE, "A picture of how the home screen looks now, with made-up apps.", changes = false) { showPicture() },
+        Tool(PICTURE, "A picture of how the home screen looks now, with made-up apps.", """"menu":{"type":"boolean","description":"With a menu open from the bottom"}""", setOf("menu"), changes = false) { showPicture() },
         Tool(
             "set_home_phrases", "Replaces all the phrases of the home screen. Keep those that the person doesn't want to change. None leaves it without phrase.",
             """"phrases":{"type":"array","items":{"type":"string"},"description":"Short, without quotation marks"},"size":{"type":"integer","description":"Of the letters, from ${HomeSettings.SMALLEST} to ${HomeSettings.LARGEST}"}""",
@@ -51,6 +52,13 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
             "set_home_controls", "Moves the controls of the background, or of the panel, that shows.",
             """$WHAT"values":{"type":"object","description":"The key of each control that changes, with its number or its color like #2A6F7F"}""", setOf("what"), run = ::setControls,
         ),
+        Tool(
+            "set_home_places", "Puts things of the home screen anywhere, also turned or in another size. Touches follow them. Say all that is not in its usual place: what you leave out goes back to it, and with nothing everything does.",
+            """"clock":{$SPOT},"settings":{$SPOT},"chat":{$SPOT},"apps":{"type":"array","description":"One for each app, in their order. With none they are in their list",
+            "items":{"type":"object","properties":{$SPOT_WORDS,"width":{"type":"number","description":"Percent of the screen, from 15 to 100, usually 42"},"align":{"type":"string","enum":["left","center","right"]},
+            "time":{"type":"boolean","description":"If the time you used it shows at its right"}},"required":["x","y"]}}""",
+            setOf("clock", "settings", "chat", "apps"), run = ::setPlaces,
+        ),
         Tool("remove_home_wallpaper", "Deletes a background, or a panel, that you made.", """$WHAT"name":{"type":"string"}""", setOf("what"), run = ::remove),
         Tool("save_home_style", "Saves how everything looks now under a name, to come back to it. The same name replaces it.", """"name":{"type":"string","description":"One or two words in the person's language"}""") { saveStyle(it.getString("name")) },
         Tool("use_home_style", "Makes everything look as in a saved style.", """"name":{"type":"string"}""") { useStyle(it.getString("name")) },
@@ -58,7 +66,8 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
 
     private fun read(): Outcome {
         val chosen = wallpapers.chosen
-        val answer = JSONObject().put("phrases", JSONArray(phrases())).put("phrase_size", settings.phraseSize).put("design", design()).put("styles", JSONArray(styles.ours.keys + styles.own.keys))
+        val answer = JSONObject().put("phrases", JSONArray(phrases())).put("phrase_size", settings.phraseSize).put("design", design()).put("places", JSONObject(look.places.toString()))
+            .put("apps_shown", if (settings.shown == HomeSettings.Shown.NONE) 0 else settings.count).put("screen_in_dp", "${screen.first.roundToInt()} x ${screen.second.roundToInt()}").put("styles", JSONArray(styles.ours.keys + styles.own.keys))
         if (Wallpapers.IS_POSSIBLE) {
             answer.put("backgrounds", JSONArray(wallpapers.all.map { it.nameIn(context) })).put("made_by_you", JSONArray(wallpapers.own.map { it.name }))
                 .put("showing", chosen?.nameIn(context) ?: "the plain one").put("code", chosen?.code)
@@ -87,6 +96,8 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
         put("letter_size", (LetterSize.of(context) * 100).roundToInt()).put("panel_on_apps", look.isPanelOnApps).put("panel_on_clock", look.isPanelOnClock)
             .put("panel_on_buttons", look.isPanelOnButtons).put("one_panel_per_app", look.isPanelSplit).put("panel_border", look.hasPanelBorder).put("glass_numbers", look.areNumbersGlass)
     }
+
+    private val screen = context.resources.displayMetrics.run { widthPixels / density to heightPixels / density }
 
     private fun setDesign(input: JSONObject): Outcome {
         val before = design()
@@ -135,6 +146,20 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
         return done("Done", context.getString(if (kind is Panels) R.string.tool_home_panel_controls else R.string.tool_home_controls, one.nameIn(context)), lines)
     }
 
+    private fun setPlaces(input: JSONObject): Outcome {
+        val places = Spots.of(input)
+        val apps = (input.optJSONArray("apps") ?: JSONArray()).objects().map(Spot::of)
+        Spots.crowded(apps, screen.first, screen.second, look[Amount.ROWS].toFloat())?.let { (one, other) ->
+            return failure("the apps ${one + 1} and ${other + 1} would be on top of each other, and nothing changed. Each one is ${look[Amount.ROWS]} dp high by its size")
+        }
+        val shown = settings.count
+        if (apps.isNotEmpty() && settings.shown != HomeSettings.Shown.NONE && places.forApps(shown, screen.first, screen.second, look[Amount.ROWS].toFloat()) == null) {
+            return failure("the home screen shows $shown apps, which don't fit in the way of those ${apps.size} places, and nothing changed. Give $shown places")
+        }
+        look.places = places
+        return done("Done. If you can see pictures, call $PICTURE to check it.", context.getString(R.string.tool_home_places))
+    }
+
     private fun saveStyle(given: String): Outcome {
         val name = given.trim().take(30)
         if (name.isEmpty()) return failure("the name is empty")
@@ -173,10 +198,9 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
         }
         val one = Wallpaper(kind.find(name)?.name ?: name, code, controls = controls)
         try {
-            if (kind is Panels) Panels.compile(one) else Wallpapers.compile(one)
-            if (kind !is Panels && one.hasInk) Wallpapers.compileInk(one)
+            if (kind is Panels) Panels.compile(one) else Wallpapers.check(one)
         } catch (error: IllegalArgumentException) {
-            return failure("the code doesn't compile, and nothing changed. The line numbers count ${(if (kind is Panels) Panels.LINES_BEFORE else Wallpapers.LINES_BEFORE) + controls.size} lines before yours. ${error.message?.take(1_500)}")
+            return failure("the code doesn't compile, and nothing changed. The line numbers count ${(if (kind is Panels) Panels.LINES_BEFORE else Wallpapers.linesBefore(one)) + controls.size} lines before yours. ${error.message?.take(1_500)}")
         }
         kind.add(one)
         kind.setValues(one.name, JSONObject()) // What they had moved was of the one before.
@@ -240,7 +264,7 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
     companion object {
         const val PICTURE = "read_home_picture"
         private const val OLD = "the living backgrounds need Android 13 or newer, and this phone has an older one"
-        private const val LONGEST = 8_000
+        private const val LONGEST = 16_000
         private const val OWN = "own:"
         private const val PHRASES = "phrases"
         private const val SIZE = "size"
@@ -253,6 +277,10 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
         private const val LOOK = "look:"
         private const val STYLE = "style:"
         private const val LETTER_SIZE = "letter_size"
+
+        private const val SPOT_WORDS = """"x":{"type":"number","description":"Of its center, from 0 at the left to 100"},"y":{"type":"number","description":"Of its center, from 0 at the top to 100"},
+            "size":{"type":"number","description":"Percent, from 60 to 200, usually 100"},"turn":{"type":"number","description":"Degrees, from -90 to 90"}"""
+        private const val SPOT = """"type":"object","properties":{$SPOT_WORDS},"required":["x","y"]"""
 
         private val LETTERS = Letter.entries.joinToString(",") { "\"${it.title}\"" }
         private val HINTS = mapOf(

@@ -1,5 +1,14 @@
 Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
 
+## 0.33.0
+- La IA puede dibujar el inicio entero: la hora, las apps, los botones y los menús, no solo el fondo. Pídeselo, por ejemplo: «haz que mis apps sean hojas flotando en un río».
+- También puede poner cada cosa donde quiera, girada o en otro tamaño. Los toques siguen a cada app.
+- El fondo sabe qué menú está abierto y dónde está. Puede cambiar con él y pintar lo que hay detrás de sus letras.
+- Estilo nuevo, Constelación: tus apps son estrellas unidas por líneas, y brillan más las que más usas.
+- Ajustes más cortos: paneles, letra y espacios van juntos en una sola opción.
+- Si un diseño te estorba, mantén dos dedos quietos en el inicio y elige «Como venía».
+- Los fondos que no se mueven gastan menos batería: solo se pintan cuando algo cambia.
+
 ## 0.32.0
 - Ajustes, Cristal ahora se llama Paneles. Eliges el tipo: cristal, liso, papel, metal o neón, cada uno con sus controles.
 - La IA puede hacerte un panel nuevo. Por ejemplo: «hazme un panel de madera detrás de las apps».

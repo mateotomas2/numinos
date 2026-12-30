@@ -6,6 +6,7 @@ import android.graphics.Typeface
 import android.graphics.fonts.Font
 import android.graphics.fonts.FontFamily
 import androidx.core.content.edit
+import org.json.JSONObject
 
 /** A kind of letter. [file] has every weight from [lightest] to [boldest], and [family] some of them. */
 enum class Letter(val title: String, val file: Int, val family: Int, val style: Int, val lightest: Int, val boldest: Int) {
@@ -98,6 +99,11 @@ class Look(context: Context) {
             if (value) putBoolean("glass_clock", false)
         }
 
+    /** What the AI has put somewhere else. */
+    var places: Spots
+        get() = prefs.getString("places", null)?.let { runCatching { Spots.of(JSONObject(it)) }.getOrNull() } ?: Spots.NONE
+        set(value) = prefs.edit { if (value.isEmpty) remove("places") else putString("places", value.toString()) }
+
     /** As they came. */
     fun reset(vararg amounts: Amount) = prefs.edit { amounts.forEach { remove("look_${it.name}") } }
 
@@ -109,7 +115,7 @@ class Look(context: Context) {
     /** All of it, except the size of the letters, which is for your eyes and not for the looks. */
     fun values(): Map<String, String> = Amount.entries.associate { "look_${it.name}" to "${this[it]}" } + mapOf(
         "clock_letter" to clockLetter.name, "letter" to letter.name, "letter_weight" to "$weight", "glass_apps" to "$isPanelOnApps", "glass_clock" to "$isPanelOnClock",
-        "glass_numbers" to "$areNumbersGlass", "glass_buttons" to "$isPanelOnButtons", "panel_split" to "$isPanelSplit", "panel_border" to "$hasPanelBorder",
+        "glass_numbers" to "$areNumbersGlass", "glass_buttons" to "$isPanelOnButtons", "panel_split" to "$isPanelSplit", "panel_border" to "$hasPanelBorder", "places" to prefs.getString("places", "")!!,
     )
 
     /** Those of [values] that are null, or make no sense, go back to how they came. */
@@ -120,6 +126,7 @@ class Look(context: Context) {
                 amount != null -> value?.toIntOrNull()?.let { putInt(key, it.coerceIn(amount.least, amount.most)) } ?: remove(key)
                 key == "letter_weight" -> value?.toIntOrNull()?.takeIf { it in WEIGHTS }?.let { putInt(key, it) } ?: remove(key)
                 key == "clock_letter" || key == "letter" -> if (Letter.entries.any { it.name == value }) putString(key, value) else remove(key)
+                key == "places" -> if (value.isNullOrEmpty()) remove(key) else putString(key, value)
                 key in SWITCHES -> value?.toBooleanStrictOrNull()?.let { putBoolean(key, it) } ?: remove(key)
             }
         }

@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowInsets
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -19,6 +20,7 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
     private var target: LinearLayout // Where the next row goes: all of them, or a group.
     protected val panel: LinearLayout
     private var isLeaving = false
+    private val behind = (context as? HomeActivity)?.background // Which paints something for the menu, or changes with it.
 
     /** False as soon as it starts to close. */
     val isOpen get() = isShowing && !isLeaving
@@ -30,6 +32,11 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
         target = rows
         panel = findViewById(R.id.panel)
         findViewById<TextView>(R.id.title).text = title
+        val back = behind?.current
+        if (Build.VERSION.SDK_INT >= 33 && back != null) {
+            if (back.hasMenu) runCatching { MenuPaper(panel, behind!!) }.onSuccess { panel.background = it }
+            if (back.knowsMenus) window!!.setDimAmount(0.15f) // To see it.
+        }
         val root = findViewById<View>(R.id.sheet)
         root.setOnClickListener { dismiss() }
         findViewById<View>(R.id.header).setOnTouchListener(Pull())
@@ -149,6 +156,7 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
     /** What [fill] adds goes together, in a card of its own. */
     fun group(fill: () -> Unit) {
         target = add(R.layout.sheet_group)
+        if (panel.background is MenuPaper) target.background?.mutate()?.alpha = 110 // To see what is painted there.
         fill()
         target = rows
     }
@@ -160,6 +168,29 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
     }
 
     private fun row(name: String) = add<View>(R.layout.sheet_row).also { it.findViewById<TextView>(R.id.label).text = name }
+
+    private val follow = ViewTreeObserver.OnPreDrawListener {
+        if (behind != null && panel.height > 0) {
+            val (x, y) = panel.placeOn(behind)
+            behind.follow(this, x, y, x + panel.width, y - panel.translationY + panel.height, (1 - panel.translationY / panel.height).coerceIn(0f, 1f))
+        }
+        true
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (behind == null) return
+        window!!.decorView.viewTreeObserver.addOnPreDrawListener(follow)
+        (panel.background as? MenuPaper)?.let(behind.papers::add)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (behind == null) return
+        window!!.decorView.viewTreeObserver.removeOnPreDrawListener(follow)
+        behind.papers -= panel.background
+        behind.leave(this)
+    }
 
     override fun dismiss() {
         if (!isOpen) return

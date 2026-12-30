@@ -64,16 +64,17 @@ class Pane(
             canvas.drawRoundRect(bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat(), radius, radius, fallback)
             return
         }
-        val (x, y) = view.placeOver(wallpaper)
+        val back = view.from(wallpaper.parent as View)
         val (fingerX, fingerY, pressed) = wallpaper.finger
         if (pressed > 0 || touched > 0 || isMoving) {
             touched = pressed
-            shader.setFloatUniform("finger", fingerX - x, fingerY - y, pressed)
+            val finger = floatArrayOf(fingerX, fingerY).also(back::mapPoints)
+            shader.setFloatUniform("finger", finger[0], finger[1], pressed)
             update()
         }
         behind.beginRecording().run {
             scale(1f / SMALLER, 1f / SMALLER)
-            translate(-x, -y)
+            concat(back)
             if (wallpaper.visibility == View.VISIBLE) wallpaper.paintOn(this) else drawColor(context.getColor(R.color.background))
         }
         behind.endRecording()

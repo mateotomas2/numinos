@@ -8,7 +8,9 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.Matrix
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
@@ -22,11 +24,14 @@ import androidx.core.widget.doAfterTextChanged
 
 /**
  * What the background knows of the texts over it, which are in [root]: a small picture with the numbers of the clock in red,
- * the light around them in green and the other texts in blue. It can also color those that have no glass behind, and make the numbers of glass.
+ * the light around them in green and the other texts in blue, and where the apps and the buttons are. It can also color the texts
+ * that have no glass behind, make the numbers of glass and give the whole home screen to the background, to paint it as it wants.
  */
 @RequiresApi(33)
 class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
-    private val face = root.findViewById<FaceLayout>(R.id.face)
+    private val face = root.findViewById<ShadedLayout>(R.id.face)
+    private val content = root.findViewById<ShadedLayout>(R.id.content)
+    private val buttons = listOf("chatButton" to R.id.open_chat, "settingsButton" to R.id.open_settings).map { (name, id) -> name to root.findViewById<View>(id) }
     private val clock = root.findViewById<TextView>(R.id.time_now)
     private val texts = listOf(R.id.date, R.id.usage, R.id.phrase).map { root.findViewById<TextView>(it) }
     private val recent = root.findViewById<ViewGroup>(R.id.recent)
@@ -38,11 +43,20 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
     private var ink: RuntimeShader? = null
     private var inkOf: String? = null
     private var hasGlass = false
+    private var home: RuntimeShader? = null
+    private var homeOf: String? = null
+    private val appBoxes = FloatArray(4 * HomeSettings.MOST)
+    private val appData = FloatArray(2 * HomeSettings.MOST)
+
+    /** If the background paints the whole home screen now. */
+    val isWhole get() = home != null
 
     /** If the background colors the texts now. */
     val isColoring get() = ink != null
 
     init {
+        val room = (24 * density).toInt() // For the slanted letters, which go beyond their box.
+        face.around.set(room, room, room, room)
         clock.doAfterTextChanged { clock.postDelayed(wallpaper::refresh, 50) } // Once it has its place. To spare the battery there may be no other frame soon.
     }
 
@@ -61,21 +75,59 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
         return isInked && ink != null
     }
 
+    /** Lets [one] paint the whole home screen, if it knows how. */
+    fun hand(one: Wallpaper?) {
+        val code = one?.takeIf { it.hasHome }?.whole
+        if (code == homeOf) return
+        homeOf = code
+        home = if (one == null || code == null) null else runCatching { Wallpapers.compileHome(one) }.getOrNull()
+        if (home == null) content.effect = null else wallpaper.refresh()
+    }
+
     /** Before each frame: [fill] gives a shader what the background gets, at the same moment. */
     fun prepare(one: Wallpaper, fill: (RuntimeShader) -> Unit) {
         look(one.usesWords || hasGlass)
-        val ink = ink?.takeIf { inkOf == "$hasGlass ${one.whole}" } ?: return // Just after a change it is still of the one before.
-        fill(ink)
-        give(ink)
-        val (x, y) = face.placeOver(wallpaper)
-        ink.setFloatUniform("facePlace", x - face.room, y - face.room)
-        face.effect = RenderEffect.createRuntimeShaderEffect(ink, "faceTexts")
+        val back = wallpaper.parent as View
+        // Just after a change they are still of the one before.
+        ink?.takeIf { inkOf == "$hasGlass ${one.whole}" }?.let { ink ->
+            fill(ink)
+            give(ink)
+            val way = face.to(back).apply { preTranslate(-face.around.left.toFloat(), -face.around.top.toFloat()) }
+            val rows = FloatArray(9).also(way::getValues)
+            ink.setFloatUniform("faceTurn", FloatArray(9) { rows[it % 3 * 3 + it / 3] }) // Shaders take them by columns.
+            face.effect = RenderEffect.createRuntimeShaderEffect(ink, "faceTexts")
+        }
+        home?.takeIf { homeOf == one.whole }?.let { home ->
+            fill(home)
+            give(home)
+            val (x, y) = content.placeOn(wallpaper)
+            content.around.set(x.toInt(), y.toInt(), (back.width - x - content.width).toInt().coerceAtLeast(0), (back.height - y - content.height).toInt().coerceAtLeast(0)) // Also behind the system bars.
+            home.setFloatUniform("homeStart", x - content.around.left, y - content.around.top)
+            content.effect = RenderEffect.createRuntimeShaderEffect(home, "homePieces")
+        }
     }
 
     /** What it knows. */
     fun give(shader: RuntimeShader) {
         shader.setInputBuffer("homeWords", input)
         shader.setFloatUniform("clockBox", box)
+        for ((name, button) in buttons) shader.setFloatUniform(name, boxOf(button))
+        val count = recent.childCount.coerceAtMost(HomeSettings.MOST)
+        for (i in 0 until count) {
+            val row = recent.getChildAt(i)
+            boxOf(row).copyInto(appBoxes, i * 4)
+            appData[i * 2] = row.getTag(R.id.usage) as? Float ?: 0f
+            appData[i * 2 + 1] = if (row.isPressed) 1f else 0f
+        }
+        shader.setFloatUniform("appCount", count.toFloat())
+        shader.setFloatUniform("appBox", appBoxes)
+        shader.setFloatUniform("appData", appData)
+    }
+
+    /** In the pixels of the background. */
+    private fun boxOf(view: View, inside: RectF = RectF(0f, 0f, view.width.toFloat(), view.height.toFloat())): FloatArray {
+        view.to(wallpaper.parent as View).mapRect(inside)
+        return floatArrayOf(inside.left, inside.top, inside.right, inside.bottom).also { for (i in it.indices) it[i] /= WallpaperView.COARSE.toFloat() }
     }
 
     private fun look(isNeeded: Boolean) {
@@ -83,8 +135,7 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
             .filter { it.isShownIn(root) && it.layout != null }
         var now = if (isNeeded) 1 else 0
         for (view in shown + clock) {
-            val (x, y) = view.placeOver(wallpaper)
-            for (part in listOf(view.text.toString().hashCode(), x.toInt(), y.toInt(), view.width, view.textSize.toInt(), view.typeface.hashCode(), (view.alpha * 20).toInt())) now = now * 31 + part
+            for (part in listOf(view.text.toString().hashCode(), view.to(wallpaper.parent as View).hashOf(), view.width, view.textSize.toInt(), view.typeface.hashCode(), (view.alpha * 20).toInt())) now = now * 31 + part
         }
         // While something moves it waits a bit, as this takes a while.
         val time = SystemClock.uptimeMillis()
@@ -93,11 +144,10 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
         paintedAt = time
 
         val numbers = Rect()
-        val (x, y) = clock.placeOver(wallpaper)
         val text = clock.text.toString()
         clock.paint.getTextBounds(text, 0, text.length, numbers)
-        numbers.offset((x + clock.totalPaddingLeft + clock.layout.getLineLeft(0)).toInt(), (y + clock.totalPaddingTop + clock.layout.getLineBaseline(0)).toInt())
-        listOf(numbers.left, numbers.top, numbers.right, numbers.bottom).forEachIndexed { i, side -> box[i] = side / WallpaperView.COARSE.toFloat() }
+        numbers.offset((clock.totalPaddingLeft + clock.layout.getLineLeft(0)).toInt(), (clock.totalPaddingTop + clock.layout.getLineBaseline(0)).toInt())
+        boxOf(clock, RectF(numbers)).copyInto(box)
         if (!isNeeded) return
 
         // Always a new one: the graphics may still be reading the one before.
@@ -113,15 +163,17 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
 
     /** Adds it to what there is. The blur is in the pixels of the small picture. */
     private fun TextView.writeOn(canvas: Canvas, color: Int, blur: Float) {
-        val (x, y) = placeOver(wallpaper)
+        canvas.save()
+        canvas.concat(to(wallpaper.parent as View))
         val one = TextPaint(paint)
         one.clearShadowLayer()
         one.color = color
         one.xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
         if (blur > 0) one.maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
         for (line in 0 until layout.lineCount) {
-            canvas.drawText(layout.text, layout.getLineStart(line), layout.getLineVisibleEnd(line), x + totalPaddingLeft + layout.getLineLeft(line), y + totalPaddingTop + layout.getLineBaseline(line), one)
+            canvas.drawText(layout.text, layout.getLineStart(line), layout.getLineVisibleEnd(line), totalPaddingLeft + layout.getLineLeft(line), totalPaddingTop.toFloat() + layout.getLineBaseline(line), one)
         }
+        canvas.restore()
     }
 
     private companion object {
@@ -131,6 +183,9 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
         val GLOW = listOf(5f to 150, 14f to 220, 34f to 255)
     }
 }
+
+/** By tenths of a pixel. */
+private fun Matrix.hashOf() = FloatArray(9).also(::getValues).fold(0) { all, one -> all * 31 + (one * 10).toInt() }
 
 /** After its values change. Android only looks at the address of a shader to know if it is another one, and the new one can get that of the old one. */
 fun Paint.renew(shader: Shader) {
@@ -147,21 +202,4 @@ private fun View.isShownIn(root: View): Boolean {
         one = one.parent as? View
     }
     return true
-}
-
-/** Where it is over the background, also in a layout without a window. */
-fun View.placeOver(wallpaper: WallpaperView): Pair<Float, Float> {
-    var x = 0f
-    var y = 0f
-    var one: View? = this
-    while (one != null && one != wallpaper.parent) {
-        x += one.x
-        y += one.y
-        one = one.parent as? View
-        if (one != null) {
-            x -= one.scrollX
-            y -= one.scrollY
-        }
-    }
-    return x to y
 }

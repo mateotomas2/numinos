@@ -5,6 +5,11 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RuntimeShader
+import android.graphics.drawable.Drawable
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
@@ -18,7 +23,7 @@ import java.time.LocalDateTime
 import kotlin.math.cos
 
 /** Paints the chosen [Wallpaper] while the home screen is in sight. It paints few pixels, few times a second, and Android enlarges them. */
-class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
+class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attrs), SensorEventListener {
     private val wallpapers = Wallpapers(context)
     private val paint = Paint()
     /** The one that shows, or null for the plain one. */
@@ -38,12 +43,30 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
     /** Where it touches, in pixels of the window, and how much. */
     val finger get() = Triple(fingerX * COARSE, fingerY * COARSE, pressed)
 
-    /** How much a menu covers the home screen, up to 1. */
-    var menu = 0f
+    /** How much a gesture menu takes the place of the home screen, up to 1. */
+    private var hidden = 0f
+    private var gesture = Menu.NONE
+
+    /** One that comes from the bottom, in a window of its own, and where it is. */
+    private var sheet: Any? = null
+    private var sheetShown = 0f
+    private val sheetBox = FloatArray(4)
+
+    private val sensors = context.getSystemService(SensorManager::class.java)
+    private val felt = floatArrayOf(0f, 1f)
+    private val tilt = floatArrayOf(0f, 1f)
+    private var charging = false
+
+    /** What is behind the menus that are open, painted by the background. */
+    val papers = mutableSetOf<Drawable>()
+
+    /** Something over it moves by itself, though it may not. */
+    var hasMoving = false
         set(value) {
-            if (field == value) return
             field = value
-            invalidate()
+            if (!value || current != null) return
+            isRunning = true // Even without a background.
+            goOn()
         }
 
     /** What it knows of the texts over it. */
@@ -58,11 +81,13 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
     private val working = Runnable(wallpapers::worked)
     private val nextFrame = Runnable {
         now = SystemClock.uptimeMillis()
-        val step = ((now - lastFrame) / 400f).coerceIn(0f, 1f)
+        val step = if (isStill) 1f else ((now - lastFrame) / 400f).coerceIn(0f, 1f)
         lastFrame = now
+        if (current?.usesTilt == true && isRunning) reallyTilted()
         pressed = if (isPressed) (pressed + step).coerceAtMost(1f) else (pressed - step).coerceAtLeast(0f)
         if (Build.VERSION.SDK_INT >= 33) current?.let { words?.prepare(it, ::fill) }
         onFrame()
+        papers.forEach { it.invalidateSelf() }
         invalidate()
         if (current == null) goOn()
     }
@@ -86,6 +111,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
         isStill = context.getSystemService(PowerManager::class.java).isPowerSaveMode || !ValueAnimator.areAnimatorsEnabled()
         if (chosen == null || Build.VERSION.SDK_INT < 33) {
             current = null
+            paint.shader = null
             return stop()
         }
         if (chosen.whole != current?.whole) {
@@ -103,16 +129,65 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
             postDelayed(working, 5_000)
         }
         values = wallpapers.valuesFor(chosen)
-        battery = context.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100) / 100f
+        val power = context.getSystemService(BatteryManager::class.java)
+        battery = power.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100) / 100f
+        charging = power.isCharging
+        sensors.unregisterListener(this)
+        if (chosen.usesTilt && !isStill) sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
         isRunning = true
         nextFrame.run()
         postDelayed(again, 120) // Once the texts have their place.
+    }
+
+    /** How much of a gesture menu there is, up to 1. */
+    fun hide(menu: Menu, shown: Float) {
+        if (shown > 0) gesture = menu
+        if (hidden == shown || shown == 0f && gesture != menu) return
+        hidden = shown
+        soon()
+    }
+
+    /** [menu] is as open as [shown], up to 1, with its sides in pixels of the window. */
+    fun follow(menu: Any, left: Float, top: Float, right: Float, bottom: Float, shown: Float) {
+        val box = floatArrayOf(left / COARSE, top / COARSE, right / COARSE, bottom / COARSE)
+        if (sheet == menu && sheetShown == shown && box.contentEquals(sheetBox)) return
+        sheet = menu
+        sheetShown = shown
+        box.copyInto(sheetBox)
+        soon()
+    }
+
+    /** [menu] is no longer there. Another may have opened meanwhile. */
+    fun leave(menu: Any) {
+        if (sheet != menu) return
+        sheet = null
+        sheetShown = 0f
+        soon()
+    }
+
+    /** A frame as soon as there can be one, however many times it is asked for. */
+    fun soon() {
+        if (!isRunning) return invalidate()
+        removeCallbacks(nextFrame)
+        postOnAnimation(nextFrame)
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+    override fun onSensorChanged(event: SensorEvent) {
+        for (i in 0..1) felt[i] = (event.values[i] / SensorManager.GRAVITY_EARTH).coerceIn(-1f, 1f)
+    }
+
+    /** Hands shake. */
+    private fun reallyTilted() {
+        for (i in 0..1) tilt[i] += (felt[i] - tilt[i]) * 0.15f
     }
 
     /** Another frame now, as something over it has changed. */
     fun refresh() = nextFrame.run()
 
     fun stop() {
+        sensors.unregisterListener(this)
         isRunning = false
         isPressed = false
         removeCallbacks(nextFrame)
@@ -129,6 +204,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
         isPressed = event.actionMasked != MotionEvent.ACTION_UP && event.actionMasked != MotionEvent.ACTION_CANCEL
         fingerX = event.x / COARSE
         fingerY = event.y / COARSE
+        if (isRunning && !isLively) soon()
     }
 
     /** The same that shows now, for a [canvas] as large as the window. */
@@ -141,25 +217,31 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
     override fun onDraw(canvas: Canvas) {
         val shader = paint.shader
         if (current == null || Build.VERSION.SDK_INT < 33 || shader !is RuntimeShader) return
-        fill(shader)
-        words?.give(shader)
+        give(shader)
         paint.renew(shader)
         canvas.drawPaint(paint)
-        val paper = context.getColor(R.color.background)
-        canvas.drawColor(((menu * BEHIND_MENU * 255).toInt() shl 24) or (paper and 0xFFFFFF))
+        if (current?.hasMenu != true) coverWithPaper(canvas)
         goOn()
     }
 
-    /** Without a background there may still be something over it that moves. After [start]. */
-    fun keepMoving() {
-        if (current != null) return
-        isRunning = true
-        goOn()
+    /** All that the code of the background can ask for. */
+    @RequiresApi(33)
+    fun give(shader: RuntimeShader) {
+        fill(shader)
+        words?.give(shader)
     }
+
+    private fun coverWithPaper(canvas: Canvas) {
+        val paper = context.getColor(R.color.background)
+        canvas.drawColor(((hidden * BEHIND_MENU * 255).toInt() shl 24) or (paper and 0xFFFFFF))
+    }
+
+    /** If there is something new to paint all the time. Otherwise it spares the battery. */
+    private val isLively get() = !isStill && (hasMoving || current?.isMoving == true || pressed > 0)
 
     private fun goOn() {
         removeCallbacks(nextFrame)
-        if (isRunning) postDelayed(nextFrame, if (isStill) 60_000 else 33)
+        if (isRunning) postDelayed(nextFrame, if (isLively) 33 else 60_000)
     }
 
     @RequiresApi(33)
@@ -175,12 +257,22 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
         setFloatUniform("screenTime", screenTime)
         setFloatUniform("battery", battery)
         setFloatUniform("dark", if (isDark) 1f else 0f)
-        setFloatUniform("menu", menu)
+        setFloatUniform("weekday", time.dayOfWeek.value - 1f)
+        setFloatUniform("charging", if (charging) 1f else 0f)
+        setFloatUniform("dpSize", resources.displayMetrics.density / COARSE)
+        setFloatUniform("homeHidden", hidden)
+        setFloatUniform("menu", maxOf(hidden, sheetShown))
+        setFloatUniform("menuKind", (if (hidden > 0) gesture else if (sheetShown > 0) Menu.SHEET else Menu.NONE).ordinal.toFloat())
+        setFloatUniform("menuBox", if (hidden > 0) floatArrayOf(0f, 0f, width.toFloat(), height.toFloat()) else sheetBox)
+        setFloatUniform("phoneTilt", tilt)
         setFloatUniform("finger", fingerX, fingerY, pressed)
         setColorUniform("paper", context.getColor(R.color.background))
         setColorUniform("ink", context.getColor(R.color.text))
         setValues(values)
     }
+
+    /** The AI knows them by their order. */
+    enum class Menu { NONE, PINNED, CATEGORIES, THINGS, SHEET }
 
     companion object {
         internal const val COARSE = 2 // How many pixels of the screen, at each side, are one of these.

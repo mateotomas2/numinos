@@ -21,7 +21,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <LinearLayout
+            <io.github.mateotomas2.numinos.launcher.ShadedLayout
                 android:id="@+id/content"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -60,7 +60,7 @@
                             android:orientation="vertical"
                             android:paddingTop="16dp">
 
-                            <io.github.mateotomas2.numinos.launcher.FaceLayout
+                            <io.github.mateotomas2.numinos.launcher.ShadedLayout
                                 android:id="@+id/face"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
@@ -126,7 +126,7 @@
                                     android:paddingBottom="16dp"
                                     android:textColor="?android:attr/textColorPrimary"
                                     android:visibility="gone" />
-                            </io.github.mateotomas2.numinos.launcher.FaceLayout>
+                            </io.github.mateotomas2.numinos.launcher.ShadedLayout>
                         </LinearLayout>
 
                         <Space
@@ -207,7 +207,7 @@
                         android:scaleType="center"
                         android:src="@drawable/ic_chat" />
                 </LinearLayout>
-            </LinearLayout>
+            </io.github.mateotomas2.numinos.launcher.ShadedLayout>
 
             <io.github.mateotomas2.numinos.launcher.AppCarousel
                 android:id="@+id/menu"

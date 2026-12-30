@@ -194,7 +194,7 @@ class ChatTools(private val context: Context, private val chatId: String) {
             val home = sections.filterIsInstance<HomeTools>().single()
             home.picture = pictures?.let { folder ->
                 try {
-                    HomePicture.take(context, folder)
+                    HomePicture.take(context, folder, runCatching { JSONObject(function.text("arguments")).optBoolean("menu") }.getOrDefault(false))
                 } catch (_: IOException) {
                     null
                 } catch (_: RuntimeException) { // The graphics of the phone gave up. A cancelled chat also passes by here, and ends at its next step.

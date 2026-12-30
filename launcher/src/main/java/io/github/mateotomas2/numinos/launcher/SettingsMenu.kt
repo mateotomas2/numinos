@@ -90,6 +90,8 @@ class SettingsMenu(
 
     fun showLetters() = look.showLetters()
 
+    fun showStyles() = look.showStyles()
+
     private fun showPlayers() = actions.show(string(R.string.open_videos_with)) {
         for (isSmartTube in listOf(false, true)) {
             choice(nameOfPlayer(isSmartTube), isSmartTube == VideoPlayer.isSmartTube(activity)) {

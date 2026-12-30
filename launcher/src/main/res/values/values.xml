@@ -130,7 +130,7 @@
     <string name="open_videos_with">Open videos with</string>
     <string name="no_smart_tube">SmartTube isn\'t installed</string>
     <string name="gestures">Gestures</string>
-    <string name="gestures_about">Drag down: categories, and further down the search.\nDrag left: your pinned apps.\nDrag up: your notes, books, videos and journal.\nIn the search, swipe to the sides: another category.\n\nWithout lifting, up and down choose. Left enters the category and, after stopping on an app, shows what you can do with it. Right goes back. Lift to open.</string>
+    <string name="gestures_about">Drag down: categories, and further down the search.\nDrag left: your pinned apps.\nDrag up: your notes, books, videos and journal.\nIn the search, swipe to the sides: another category.\n\nWithout lifting, up and down choose. Left enters the category and, after stopping on an app, shows what you can do with it. Right goes back. Lift to open.\n\nIf a design gets in your way, hold two fingers still on the home screen: the styles come up, and the first one of NuminOS brings everything back.</string>
     <string name="version">Version</string>
     <string name="update_available">New version available</string>
     <string name="update_title">NuminOS %1$s</string>
@@ -679,4 +679,10 @@
         <item name="android:textColor">@color/tab</item>
         <item name="android:textSize">18sp</item>
     </style>
+    <string name="wallpaper_stars">Constellation</string>
+    <string name="design_ask">Ask the AI for a design</string>
+    <string name="design_more">Panels, letters and spaces</string>
+    <string name="places_about">The apps, the clock or the buttons are now placed to measure.</string>
+    <string name="places_reset">Back to the usual list</string>
+    <string name="tool_home_places">Placed the pieces of the home screen</string>
 </resources>
