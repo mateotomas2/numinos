@@ -1,20 +1,9 @@
 package io.github.mateotomas2.numinos.launcher
 
 import android.net.Uri
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -42,21 +31,13 @@ fun AskingLinks(onOpen: (Uri) -> Unit, content: @Composable () -> Unit) {
     asked?.let { LinkSheet(it, onOpen, onClose = { asked = null }) }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LinkSheet(address: String, onOpen: (Uri) -> Unit, onClose: () -> Unit) {
     val page = pageOf(address)
-    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp), Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(if (page != null) R.string.link_open else R.string.link_strange), style = MaterialTheme.typography.titleLarge)
-            Text(address, Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodyLarge)
-            if (page != null) {
-                Button({ onClose(); onOpen(page) }, Modifier.padding(top = 8.dp).fillMaxWidth()) {
-                    Text(stringResource(R.string.open), style = MaterialTheme.typography.titleMedium)
-                }
-            }
-            TextButton(onClose, Modifier.fillMaxWidth()) { Text(stringResource(R.string.go_back), style = MaterialTheme.typography.titleMedium) }
-        }
+    if (page != null) return Question(stringResource(R.string.link_open), address, stringResource(R.string.open), { onOpen(page) }, onClose)
+    MenuSheet(R.string.link_strange, onClose) { leave ->
+        Text(address, Modifier.padding(horizontal = 24.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyLarge)
+        Choice(stringResource(R.string.go_back)) { leave {} }
     }
 }
 

@@ -5,7 +5,7 @@ package io.github.mateotomas2.numinos.launcher
  * knows it as its [key]. Without a [section], it is about the apps.
  */
 enum class Access(val key: String, val label: Int, val question: Int, private val section: Section?) {
-    APPS("apps", R.string.settings_apps, R.string.ask_apps, null),
+    APPS("apps", R.string.apps, R.string.ask_apps, null),
     USAGE("screen time", R.string.share_usage, R.string.ask_usage, null),
     NOTES("notes", R.string.notes, R.string.ask_notes, Section.NOTES),
     BOOKS("books", R.string.books, R.string.ask_books, Section.BOOKS),

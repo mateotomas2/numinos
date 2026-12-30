@@ -37,6 +37,7 @@
     <string name="per_day">%1$s al día</string>
     <string name="work_not_measured">Android no mide las apps de trabajo, así que no salen entre las más usadas.</string>
     <string name="settings_apps">Apps del inicio</string>
+    <string name="apps">Apps</string>
     <string name="show_recent_short">Recientes</string>
     <string name="phrase">Frase</string>
     <string name="phrase_none">Ninguna</string>
