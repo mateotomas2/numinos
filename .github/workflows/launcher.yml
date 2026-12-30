@@ -15,14 +15,13 @@ concurrency:
   group: launcher
   cancel-in-progress: false
 
-env:
-  GH_TOKEN: ${{ github.token }}
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false # Nothing here needs git afterwards.
 
       - uses: actions/setup-java@v4
         with:
@@ -57,6 +56,8 @@ jobs:
 
       # The launcher reads the build, the version and the changes from here to offer the update.
       - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mv launcher/build/outputs/apk/release/launcher-release.apk numinos-launcher.apk
           gh release delete launcher --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
