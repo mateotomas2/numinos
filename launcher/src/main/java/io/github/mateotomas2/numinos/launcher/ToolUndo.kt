@@ -71,6 +71,12 @@ class ToolUndo(context: Context) {
         if (read()?.getString(BY) == by) file.delete()
     }
 
+    /** A note that you delete for good doesn't stay here. */
+    fun forgetNote(id: String) {
+        val saved = read() ?: return
+        if (saved.optJSONObject(Section.NOTES.key)?.remove(id) != null) write(saved)
+    }
+
     private fun changesIn(saved: JSONObject, section: SectionTools) =
         saved.optJSONObject(section.section.key)?.let { all -> all.keys().asSequence().map { changeOf(it, all.getJSONObject(it)) }.toList() }.orEmpty()
 
@@ -84,6 +90,10 @@ class ToolUndo(context: Context) {
     private fun write(by: String, isNew: Boolean, fill: (JSONObject) -> Unit) {
         val saved = read()?.takeIf { !isNew && it.getString(BY) == by } ?: JSONObject().put(BY, by)
         fill(saved)
+        write(saved)
+    }
+
+    private fun write(saved: JSONObject) {
         try {
             val out = file.startWrite()
             out.write(saved.toString().toByteArray())

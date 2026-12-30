@@ -25,7 +25,7 @@ data class Hit(val place: Place, val key: String, val title: String, val text: S
  * The texts in small parts, each with its place among the meanings. It has a copy of what it finds, only on this phone, and
  * what you delete is written over. Not for the main thread.
  */
-class SearchIndex(context: Context) : SQLiteOpenHelper(context, NAME, null, 1) {
+class SearchIndex(context: Context) : SQLiteOpenHelper(context, NAME, null, 2) {
     override fun onConfigure(db: SQLiteDatabase) {
         db.rawQuery("PRAGMA secure_delete = ON", null).use { it.moveToFirst() }
     }
@@ -36,7 +36,10 @@ class SearchIndex(context: Context) : SQLiteOpenHelper(context, NAME, null, 1) {
         db.execSQL("CREATE INDEX parts_of ON parts (place, key)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) = Unit
+    /** Until 0.34 the chats had what the model said of your journal, so they are read again. */
+    override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) {
+        for (table in listOf("things", "parts")) db.delete(table, "place = ?", arrayOf(Place.CHATS.name))
+    }
 
     /** What it has, with the stamps. */
     fun stamps(): Map<Pair<Place, String>, String> = readableDatabase.rawQuery("SELECT place, key, stamp FROM things", null).use { row ->

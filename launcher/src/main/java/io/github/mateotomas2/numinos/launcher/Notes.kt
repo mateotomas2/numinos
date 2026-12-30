@@ -16,7 +16,8 @@ data class Note(val id: String, val title: String, val changed: Long, val color:
 
 /** The notes: a Markdown file for each and an index with the rest. Only for the main thread. */
 class Notes(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("notes", Context.MODE_PRIVATE)
+    private val context = context.applicationContext
+    private val prefs = this.context.getSharedPreferences("notes", Context.MODE_PRIVATE)
     private val folder = File(context.filesDir, "notes")
 
     /** With the trash. The files rule: one that is not in the index is still a note. */
@@ -88,6 +89,7 @@ class Notes(context: Context) {
     /** For good. */
     fun forget(id: String) {
         AtomicFile(fileOf(id)).delete()
+        ToolUndo(context).forgetNote(id)
         save(index.filter { it.id != id })
     }
 

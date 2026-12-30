@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteException
 import android.os.Build
 import android.os.SystemClock
 import androidx.core.content.edit
+import io.github.mateotomas2.numinos.launcher.ReplyBuilder.Companion.LOCAL
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONException
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -295,9 +297,14 @@ class Search private constructor(private val context: Context) {
         Place.VIDEOS -> videos.find(thing.key)?.let { listOfNotNull(it.name, it.category).joinToString("\n") }.orEmpty()
         Place.BOOKS -> books.all.find { it.path == thing.key }?.let { "${it.title}\n${it.author}" }.orEmpty()
         Place.JOURNAL -> plain(journal.read(LocalDate.parse(thing.key)))
-        Place.CHATS -> withContext(Dispatchers.IO) {
-            chats.read(thing.key).filter { it.text("role") in listOf("user", "assistant") }.joinToString("\n") { plain(it.text("content")) }
-        }
+        Place.CHATS -> withContext(Dispatchers.IO) { textOf(chats.read(thing.key)) }
+    }
+
+    /** Once the model has read the journal, its answers can quote it, and neither the search nor another chat would ask for your fingerprint. */
+    private fun textOf(chat: List<JSONObject>): String {
+        val pages = chat.indexOfFirst { it.optJSONObject(LOCAL)?.has("isPages") == true }
+        return chat.filterIndexed { i, it -> it.text("role") == "user" || it.text("role") == "assistant" && (pages < 0 || i < pages) }
+            .joinToString("\n") { plain(it.text("content")) }
     }
 
     private fun plain(markdown: String) = Markdown.parse(markdown).joinToString("\n") { it.text }
