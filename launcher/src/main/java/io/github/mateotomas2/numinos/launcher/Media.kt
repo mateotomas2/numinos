@@ -45,7 +45,16 @@ data class Media(val file: File) {
 
     fun uri(context: Context): Uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
 
-    fun copyTo(folder: File) = Media(file.copyTo(newFile(folder, file.extension)))
+    @Throws(IOException::class)
+    fun copyTo(folder: File): Media {
+        val copy = newFile(folder, file.extension)
+        try {
+            return Media(file.copyTo(copy))
+        } catch (e: IOException) {
+            copy.delete() // Half of it is no use.
+            throw e
+        }
+    }
 
     /** Blocks. Null if the file can't be read. */
     fun thumbnail(size: Int): Bitmap? = try {

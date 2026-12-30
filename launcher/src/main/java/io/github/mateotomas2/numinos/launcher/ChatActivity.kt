@@ -4,7 +4,9 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -48,11 +50,13 @@ class ChatActivity : ComponentActivity() {
             chat.start = intent.getStringExtra(START)
         }
         enableEdgeToEdge()
+        // The recent apps don't show what you talk about.
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false) else window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         setContent {
             ChatTheme {
                 // Going back only hides the chat, so an answer can go on.
                 BackHandler { moveTaskToBack(true) }
-                ChatScreen(chat, onOpenPage = ::openPage, onShowActions = appActions::show, onAllow = ::allow)
+                AskingLinks(::openPage) { ChatScreen(chat, onOpenPage = ::openPage, onShowActions = appActions::show, onAllow = ::allow) }
             }
         }
     }

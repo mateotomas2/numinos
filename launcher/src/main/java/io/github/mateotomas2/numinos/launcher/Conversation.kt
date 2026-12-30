@@ -72,10 +72,15 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
 
     fun media(name: String) = Media(File(shared.store.mediaOf(id), name))
 
+    @Throws(IOException::class)
     fun send(text: String, media: List<String>) {
         val message = JSONObject().put("role", "user").put("content", text)
         if (media.isNotEmpty()) message.put(LOCAL, JSONObject().put("media", JSONArray(media)))
-        add(message)
+        messages += message
+        if (!save()) {
+            messages.removeAt(messages.lastIndex)
+            throw IOException("It could not be saved")
+        }
         tools.startTurn()
         refused.clear()
         answer()
@@ -306,7 +311,8 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
                     perform(OpenRouter.pathOf(state.getJSONArray("unsigned_urls").getString(0))) { it.download(file) }
                     val done = messages.last().withLocal("job", null).withLocal("media", JSONArray(listOf(file.name)))
                     messages[messages.lastIndex] = done.withLocal("usage", state.optJSONObject("usage") ?: JSONObject())
-                    return save()
+                    save()
+                    return
                 }
                 "failed", "cancelled", "expired" -> {
                     messages.removeAt(messages.lastIndex) // So that trying again starts another one.
@@ -454,18 +460,27 @@ class Conversation(private val shared: ChatViewModel, val id: String) {
         save()
     }
 
-    /** Without the pages of the journal, nor what the model thought after reading them, which are only in memory. */
-    private fun save() {
-        if (isDiscarded) return
+    /**
+     * Without the pages of the journal, nor what the model thought after reading them, which are only in memory. False if it
+     * couldn't, as without room on the phone. An answer goes on without it, and your next message won't.
+     */
+    private fun save(): Boolean {
+        if (isDiscarded) return true
         val first = messages.indexOfFirst { it.optJSONObject(LOCAL)?.has("isPages") == true }
-        shared.store.write(id, shared.titleOf(messages), messages.mapIndexed { i, message ->
+        val kept = messages.mapIndexed { i, message ->
             if (first < 0 || i < first) return@mapIndexed message
             JSONObject(message.toString()).apply {
                 remove("reasoning")
                 remove("reasoning_details")
                 if (optJSONObject(LOCAL)?.has("isPages") == true) put("content", "This was not kept. If you need it, read it again.")
             }
-        })
+        }
+        return try {
+            shared.store.write(id, shared.titleOf(messages), kept)
+            true
+        } catch (_: IOException) {
+            false
+        }
     }
 
     /** A null [value] removes it. */

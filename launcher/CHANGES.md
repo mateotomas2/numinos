@@ -12,6 +12,12 @@ Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
 - Estilos: puedes volver al anterior, borrar uno pide confirmación, y tu foto sigue ahí si la IA cambia el estilo.
 - Ajustes más cortos: menos filas y los números en una sola línea.
 - El inicio gasta menos batería: el fondo se para mientras buscas.
+- Lo que la IA dijo sobre tu diario ya no sale en la búsqueda ni llega a otros chats. Y el chat vuelve a pedir tu huella si pasas más de un minuto fuera.
+- Si eliges un modelo que puede guardar datos, la IA vuelve a pedirte permiso para todo.
+- Los enlaces del chat enseñan la dirección completa antes de abrirse, y el chat ya no se ve en las apps recientes.
+- Las notas borradas para siempre ya no dejan copia.
+- NuminOS comprueba que cada actualización es suya antes de instalarla.
+- Arreglado: el chat podía cerrarse con el móvil lleno o si se borraba una foto.
 
 ## 0.34.0
 - Un solo sistema: Ajustes, Estilo. Cada estilo trae su fondo, su letra, sus colores y su sitio para cada cosa. Ya no hay opciones aparte de fondo, paneles, letra y espacios.

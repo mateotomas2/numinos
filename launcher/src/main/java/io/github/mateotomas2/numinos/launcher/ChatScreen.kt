@@ -517,7 +517,7 @@ private fun Composer(chat: ChatViewModel, onChooseModel: () -> Unit) {
                 }
                 val canSend = chat.isWorking || (!chat.isAttaching && chat.obstacle == null && (text.isNotBlank() || chat.drafts.isNotEmpty()))
                 Surface(
-                    onClick = { if (chat.isWorking) chat.stop() else { chat.send(text); text = "" } },
+                    onClick = { if (chat.isWorking) chat.stop() else if (chat.send(text)) text = "" },
                     enabled = canSend, shape = CircleShape, color = if (canSend) colors.primary else colors.card,
                 ) {
                     Icon(

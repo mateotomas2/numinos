@@ -237,11 +237,14 @@ class ChatTools(private val context: Context, private val chatId: String) {
         return outcome
     }
 
+    /** Without the apps, the screen time isn't in the menu either. */
+    private fun switchOf(access: Access) = context.getString((if (access == Access.USAGE && Access.APPS in never) Access.APPS else access).label)
+
     /** Neither the answer nor the title has anything of yours. */
     fun refuse(access: Access): Outcome {
         val label = context.getString(access.label)
         val answer = if (access in never) {
-            "Error: the person never shares their ${access.key}. If they want to, they can turn on \"$label\" in the ⋮ menu, \"${context.getString(R.string.privacy)}\", and ask again."
+            "Error: the person never shares their ${access.key}. If they want to, they can turn on \"${switchOf(access)}\" in the ⋮ menu, \"${context.getString(R.string.privacy)}\", and ask again."
         } else {
             "Error: the person didn't allow you to use their ${access.key} now. Go on without it and don't insist."
         }
@@ -270,7 +273,7 @@ class ChatTools(private val context: Context, private val chatId: String) {
             "Use the tools to make the changes without asking for confirmation, because they can undo them.\n"
         val refused = never.filter { it.isUseful }
         val hidden = if (refused.isEmpty()) "" else "\n\nThe person never shares these: ${refused.joinToString { it.key }}. If they ask for something about that, tell them to turn on " +
-            "${refused.joinToString(" or ") { "\"${context.getString(it.label)}\"" }} in the ⋮ menu, \"${context.getString(R.string.privacy)}\"."
+            "${refused.map(::switchOf).distinct().joinToString(" or ") { "\"$it\"" }} in the ⋮ menu, \"${context.getString(R.string.privacy)}\"."
         return start + also + rules.joinToString("\n") { "- $it" } + hidden
     }
 

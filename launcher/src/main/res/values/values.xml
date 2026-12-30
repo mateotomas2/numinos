@@ -261,6 +261,7 @@
     <string name="books_choose">Choose which to see…</string>
     <string name="book_hide">Remove from here</string>
     <string name="share_sections">The AI asks you the first time it needs each thing in a chat. Turn off what it should never ask for.</string>
+    <string name="share_again">What is already written in a chat is sent again when you go on with it.</string>
     <string name="tool_section_off">Without permission: %1$s</string>
     <string name="ask_apps">Can it see your apps and change their categories?</string>
     <string name="ask_usage">Can it see how long you use each app?</string>
@@ -515,7 +516,7 @@
     <string name="fact_intelligence">Intelligence %1$d</string>
     <string name="fact_context">%1$s tokens</string>
     <string name="fact_seconds">Up to %1$d s</string>
-    <string name="keeps_data_about">No provider of this model promises to delete what you send. Your messages, photos and videos may be kept.</string>
+    <string name="keeps_data_about">No provider of this model promises to delete what you send. They may keep the whole chat, with its photos and videos, and what you let the AI see on your phone.</string>
     <string name="use_anyway">Use anyway</string>
     <string name="spent">Spending</string>
     <string name="spent_chat">This chat</string>
@@ -529,6 +530,7 @@
     <string name="change_limit">Change the limit on OpenRouter</string>
     <string name="error_making">It could not be made. %1$s</string>
     <string name="error_attach">This photo or video could not be added</string>
+    <string name="error_not_sent">The message could not be saved, so it was not sent. The phone may be full.</string>
     <string name="error_video_long">The video is too long. Choose one of two minutes at most.</string>
     <plurals name="models">
         <item quantity="one">%1$d model</item>
@@ -538,12 +540,15 @@
     <string name="error_interrupted">The answer was interrupted</string>
     <string name="undo">Undo</string>
     <string name="no_browser">No browser found</string>
+    <string name="link_open">Open this page?</string>
+    <string name="link_strange">This link isn\'t a web page, so it can\'t be opened from here</string>
     <string name="error_key">OpenRouter didn\'t accept the key or code. Connect again.</string>
     <string name="error_credit">Not enough credit in your OpenRouter account or key. Tap the amount at the top to change the limit.</string>
     <string name="error_no_provider">No provider for this model meets your privacy setting right now. Choose another model.</string>
     <string name="error_limit">Too many requests for this model. Try later or choose another one.</string>
     <string name="error_openrouter">OpenRouter error %1$d. %2$s</string>
     <string name="error_connection">Couldn\'t reach OpenRouter. Check your connection.</string>
+    <string name="error_unknown">Something went wrong. Try again.</string>
 
     <color name="text">#2B2926</color>
     <color name="text_quiet">#6F6A62</color>

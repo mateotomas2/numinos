@@ -261,6 +261,7 @@
     <string name="books_choose">Elegir cuáles ver…</string>
     <string name="book_hide">Quitar de aquí</string>
     <string name="share_sections">La IA te pregunta la primera vez que necesita cada cosa en un chat. Apaga lo que no quieras que pida nunca.</string>
+    <string name="share_again">Lo que ya está escrito en un chat se vuelve a enviar cuando sigues con él.</string>
     <string name="tool_section_off">Sin permiso: %1$s</string>
     <string name="ask_apps">¿Puede ver tus apps y cambiar sus categorías?</string>
     <string name="ask_usage">¿Puede ver cuánto usas cada app?</string>
@@ -515,7 +516,7 @@
     <string name="fact_intelligence">Inteligencia %1$d</string>
     <string name="fact_context">%1$s tokens</string>
     <string name="fact_seconds">Hasta %1$d s</string>
-    <string name="keeps_data_about">Ningún proveedor de este modelo promete borrar lo que envías. Tus mensajes, fotos y vídeos pueden quedar guardados.</string>
+    <string name="keeps_data_about">Ningún proveedor de este modelo promete borrar lo que envías. Puede guardar el chat entero, con sus fotos y vídeos, y lo que dejes ver a la IA en tu móvil.</string>
     <string name="use_anyway">Usar igualmente</string>
     <string name="spent">Gasto</string>
     <string name="spent_chat">Este chat</string>
@@ -529,6 +530,7 @@
     <string name="change_limit">Cambiar el límite en OpenRouter</string>
     <string name="error_making">No se ha podido crear. %1$s</string>
     <string name="error_attach">No se ha podido añadir esta foto o vídeo</string>
+    <string name="error_not_sent">No se ha podido guardar el mensaje y no se ha enviado. Puede que el móvil esté lleno.</string>
     <string name="error_video_long">El vídeo es demasiado largo. Elige uno de dos minutos como máximo.</string>
     <plurals name="models">
         <item quantity="one">%1$d modelo</item>
@@ -539,10 +541,13 @@
     <string name="error_interrupted">La respuesta se interrumpió</string>
     <string name="undo">Deshacer</string>
     <string name="no_browser">No hay ningún navegador</string>
+    <string name="link_open">¿Abrir esta página?</string>
+    <string name="link_strange">Este enlace no es una página web y no se puede abrir desde aquí</string>
     <string name="error_key">OpenRouter no ha aceptado la clave o el código. Vuelve a conectar.</string>
     <string name="error_credit">No queda saldo en tu cuenta o en tu clave de OpenRouter. Toca el importe de arriba para cambiar el límite.</string>
     <string name="error_no_provider">Ningún proveedor de este modelo cumple ahora tu ajuste de privacidad. Elige otro modelo.</string>
     <string name="error_limit">Demasiadas peticiones a este modelo. Prueba más tarde o elige otro.</string>
     <string name="error_openrouter">Error %1$d de OpenRouter. %2$s</string>
     <string name="error_connection">No se ha podido conectar con OpenRouter. Revisa tu conexión.</string>
+    <string name="error_unknown">Algo ha fallado. Prueba otra vez.</string>
 </resources>

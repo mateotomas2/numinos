@@ -123,6 +123,7 @@ object OpenRouter {
         val connection = URL(SITE + path).openConnection() as HttpURLConnection
         connection.connectTimeout = 15_000
         connection.readTimeout = 300_000 // Some images take minutes.
+        connection.setRequestProperty("User-Agent", "NuminOS") // Android's own would tell the model of the phone.
         if (key != null) connection.setRequestProperty("Authorization", "Bearer $key")
         if (body != null) {
             connection.requestMethod = "POST"

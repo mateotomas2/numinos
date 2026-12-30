@@ -2,6 +2,7 @@ package io.github.mateotomas2.numinos.launcher
 
 import android.app.Application
 import android.net.Uri
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,7 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
     /** The chats that are working or on screen. The others are only in the [store]. */
     private val open = mutableMapOf<String, Conversation>()
     private var isVisible = false
+    private var hiddenAt = 0L
 
     private var current by mutableStateOf(Conversation(this, UUID.randomUUID().toString()))
     var chats by mutableStateOf(emptyList<ChatStore.Summary>())
@@ -100,8 +102,8 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
         private set
 
     /** What the model may not even ask for. */
-    var never by mutableStateOf(prefs.getStringSet("ai_never", null).orEmpty().mapNotNull { name -> Access.entries.find { it.name == name } }.toSet())
-        private set
+    val never get() = if (Access.APPS in chosenNever) chosenNever + Access.USAGE else chosenNever // The times come with the names of the apps.
+    private var chosenNever by mutableStateOf(prefs.getStringSet("ai_never", null).orEmpty().mapNotNull { name -> Access.entries.find { it.name == name } }.toSet())
 
     /** What you have allowed in each chat, until Android closes the app. */
     private val allowed = mutableMapOf<String, Set<Access>>()
@@ -169,12 +171,15 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
 
     fun onShown() {
         isVisible = true
+        // As the journal itself does, it asks for your fingerprint again.
+        if (SystemClock.elapsedRealtime() - hiddenAt > JournalActivity.AWAY) takeBack(Access.JOURNAL)
         refreshApps()
         current.resume() // Android may have cut the connection while you were away, but a video goes on.
     }
 
     fun onHidden() {
         isVisible = false
+        hiddenAt = SystemClock.elapsedRealtime()
         unseen = unseen - chatId
     }
 
@@ -284,7 +289,9 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
         }
     }
 
+    /** What you allowed was for a model that forgets it. One that may keep it has to ask again, before it gets what is in the chats. */
     fun choose(chosen: Model) {
+        if (model.isPrivate && !chosen.isPrivate) allowed.clear()
         model = chosen
         prefs.edit { putString("ai_chosen_model", Json.encodeToString(chosen)) }
     }
@@ -305,6 +312,7 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
 
     fun shareOnlyPrivately(on: Boolean) {
         onlyPrivate = on
+        if (!on) allowed.clear()
         prefs.edit { putBoolean("ai_private", on) }
         if (on && !model.isPrivate) choose(Model.DEFAULT)
     }
@@ -316,9 +324,13 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
 
     /** Turning it off also takes back what you had allowed. */
     fun letAsk(access: Access, on: Boolean) {
-        never = if (on) never - access else never + access
-        if (!on) for (id in allowed.keys.toList()) allowed[id] = allowed.getValue(id) - access
-        prefs.edit { putStringSet("ai_never", never.map { it.name }.toSet()) }
+        chosenNever = if (on) chosenNever - access else chosenNever + access
+        if (!on) takeBack(*never.toTypedArray())
+        prefs.edit { putStringSet("ai_never", chosenNever.map { it.name }.toSet()) }
+    }
+
+    private fun takeBack(vararg access: Access) {
+        for (id in allowed.keys.toList()) allowed[id] = allowed.getValue(id) - access.toSet()
     }
 
     fun allowedIn(id: String) = allowed[id].orEmpty() - never
@@ -371,7 +383,12 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
     }
 
     fun attachCopy(media: Media) {
-        drafts += media.copyTo(draftFolder)
+        attachError = null
+        try {
+            drafts += media.copyTo(draftFolder)
+        } catch (_: IOException) {
+            attachError = string(R.string.error_attach)
+        }
     }
 
     fun detach(media: Media) {
@@ -381,11 +398,27 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
 
     // Talking
 
-    fun send(text: String) {
-        if (isWorking || isAttaching || obstacle != null || (text.isBlank() && drafts.isEmpty())) return
-        val names = drafts.map { draft -> draft.copyTo(store.mediaOf(chatId)).file.name.also { draft.file.delete() } }
+    /** False if it couldn't, and then what you wrote has to stay. */
+    fun send(text: String): Boolean {
+        if (isWorking || isAttaching || obstacle != null || (text.isBlank() && drafts.isEmpty())) return false
+        attachError = null
+        // They are in the cache, which Android and the cleaners may empty.
+        if (drafts.removeAll { !it.file.exists() }) {
+            attachError = string(R.string.error_attach)
+            return false
+        }
+        val copies = mutableListOf<Media>()
+        try {
+            for (draft in drafts) copies += draft.copyTo(store.mediaOf(chatId))
+            current.send(text.trim(), copies.map { it.file.name })
+        } catch (_: IOException) {
+            copies.forEach { it.file.delete() }
+            attachError = string(R.string.error_not_sent)
+            return false
+        }
+        drafts.forEach { it.file.delete() }
         drafts.clear()
-        current.send(text.trim(), names)
+        return true
     }
 
     fun retry() = current.retry()
@@ -420,7 +453,7 @@ class ChatViewModel(app: Application, private val saved: SavedStateHandle) : And
         }
         is IOException -> string(R.string.error_connection)
         is JSONException -> string(R.string.error_answer)
-        else -> throw failure
+        else -> string(R.string.error_unknown) // Better than closing the app.
     }
 
     fun string(id: Int, vararg values: Any) = getApplication<Application>().getString(id, *values)

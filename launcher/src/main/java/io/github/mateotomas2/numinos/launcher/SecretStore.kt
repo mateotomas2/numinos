@@ -14,7 +14,16 @@ import javax.crypto.spec.GCMParameterSpec
 /** Keeps the OpenRouter key encrypted with a key that never leaves Android's keystore. */
 class SecretStore(private val prefs: SharedPreferences) {
 
-    fun save(secret: String) {
+    /** A key that got damaged can't encrypt anything ever again, so then it makes another. */
+    @Throws(GeneralSecurityException::class)
+    fun save(secret: String) = try {
+        seal(secret)
+    } catch (_: GeneralSecurityException) {
+        KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(ALIAS)
+        seal(secret)
+    }
+
+    private fun seal(secret: String) {
         val cipher = Cipher.getInstance(CIPHER).apply { init(Cipher.ENCRYPT_MODE, keystoreKey()) }
         val sealed = cipher.iv + cipher.doFinal(secret.toByteArray())
         prefs.edit().putString("openrouter_key", Base64.encodeToString(sealed, Base64.NO_WRAP)).apply()

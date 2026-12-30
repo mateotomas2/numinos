@@ -4,6 +4,7 @@ import android.util.AtomicFile
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 
 /** The saved chats. Each is a file, with its title in the first line, and a folder with its photos and videos. */
 class ChatStore(private val folder: File) {
@@ -20,11 +21,17 @@ class ChatStore(private val folder: File) {
 
     fun read(id: String): List<JSONObject> = JSONArray(AtomicFile(fileOf(id)).readFully().decodeToString().substringAfter('\n')).objects()
 
+    @Throws(IOException::class)
     fun write(id: String, title: String, messages: List<JSONObject>) {
         val file = AtomicFile(fileOf(id))
         val stream = file.startWrite()
-        stream.write("${title.replace('\n', ' ')}\n${JSONArray(messages)}".toByteArray())
-        file.finishWrite(stream)
+        try {
+            stream.write("${title.replace('\n', ' ')}\n${JSONArray(messages)}".toByteArray())
+            file.finishWrite(stream)
+        } catch (e: IOException) {
+            file.failWrite(stream)
+            throw e
+        }
     }
 
     fun delete(id: String) {
