@@ -67,7 +67,7 @@
             android:background="@drawable/sheet_button"
             android:gravity="center"
             android:text="@string/open"
-            android:textColor="@color/background"
+            android:textColor="?attr/paper"
             android:textSize="18sp" />
     </LinearLayout>
 </FrameLayout>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Behind a slider while the rest of its sheet steps aside. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/background_raised" />
-    <corners android:radius="24dp" />
+    <solid android:color="?attr/raised" />
+    <corners android:radius="28dp" />
 </shape>

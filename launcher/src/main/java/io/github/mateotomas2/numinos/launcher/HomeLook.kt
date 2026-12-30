@@ -31,7 +31,7 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
     private val recent = find<LinearLayout>(R.id.recent)
     private val corners = find<ViewGroup>(R.id.corners)
     private val icons = listOf(find<ImageView>(R.id.open_settings), find(R.id.open_chat))
-    private val halo = context.getColor(R.color.background)
+    private val halo = context.tinted(R.attr.paper)
     private val words = if (Build.VERSION.SDK_INT >= 33) HomeWords(root, wallpaper) else null
     private var style = styles.current
     private var side = style.side
@@ -42,7 +42,7 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
     /** Of what is not a name. It is stronger over a scene. */
     private var quiet = 0
 
-    private val hasScene get() = wallpaper.visibility == View.VISIBLE
+    val hasScene get() = wallpaper.current != null
 
     init {
         wallpaper.words = words
@@ -104,12 +104,15 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
         phrase.gravity = gravity
         for (text in texts) text.typeface = Look(context).typeface
         val isInked = Build.VERSION.SDK_INT >= 33 && words != null && words.dress(wallpaper.current)
-        texts.take(2).forEach { it.setTextColor(if (isInked) (0xCC shl 24) else quiet) }
+        texts.take(2).forEach { it.setTextColor(if (isInked) (0xE6 shl 24) else quiet) }
         // A soft shadow of the paper's color keeps them apart from what is behind.
         // Even without color it lets the slanted letters go a little beyond their box.
         (texts + time).forEach { it.setShadowLayer(10 * density, 0f, 0f, if (hasScene && !isInked) halo else Color.TRANSPARENT) }
         time.requestLayout()
     }
+
+    /** How visible the name of an app is after using it this [much], up to 1. It fades, and can still be read. */
+    fun strengthAfter(much: Float) = 1 - much * if (hasScene) 0.25f else if (context.resources.configuration.isNight()) 0.45f else 0.35f
 
     private fun View.minimumTall() = (40 * density).roundToInt().coerceAtLeast(measuredHeight)
 

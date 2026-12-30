@@ -99,7 +99,7 @@ class AppActions(
         }
     }
 
-    private fun chooseLimit(app: App) {
+    fun chooseLimit(app: App) {
         if (!usage.isAllowed) return show(activity.getString(R.string.see_usage)) {
             text(activity.getString(R.string.usage_about))
             button(activity.getString(R.string.allow)) { Usage.openSettings(activity) }
@@ -113,6 +113,7 @@ class AppActions(
                     dismiss()
                     if (limit != null && limits.isEmpty) askToNotify()
                     limits.set(app, limit)
+                    LimitWatch.check(activity)
                     onOrganized()
                 }
             }

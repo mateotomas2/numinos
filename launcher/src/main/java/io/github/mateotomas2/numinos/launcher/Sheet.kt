@@ -110,6 +110,22 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
         row.setOnClickListener { onTap(row) }
     }
 
+    /** To choose one of a few [names], side by side. */
+    fun <T> pills(names: Map<T, String>, chosen: T, onTap: (T) -> Unit): View {
+        val row = add<LinearLayout>(R.layout.sheet_pills)
+        for ((one, name) in names) {
+            val pill = layoutInflater.inflate(R.layout.sheet_pill, row, false) as TextView
+            pill.text = name
+            pill.isSelected = one == chosen
+            pill.setOnClickListener {
+                for (i in 0 until row.childCount) row.getChildAt(i).isSelected = row.getChildAt(i) == pill
+                onTap(one)
+            }
+            row.addView(pill)
+        }
+        return row
+    }
+
     fun mark(choice: View, isChosen: Boolean) {
         choice.isSelected = isChosen
         choice.findViewById<View>(R.id.check).visibility = if (isChosen) View.VISIBLE else View.INVISIBLE
@@ -242,7 +258,7 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
         }
     }
 
-    private companion object {
+    companion object {
         const val SEE_THROUGH = 215
     }
 }

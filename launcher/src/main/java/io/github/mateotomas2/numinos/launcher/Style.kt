@@ -21,35 +21,39 @@ class Style(
     val isDark: Boolean = false,
     /** How many times a second it is painted, if it moves. */
     val frames: Int = 30,
+    val tint: Tint = Tint.WARM,
 ) {
     fun nameIn(context: Context): String = if (title == 0) name else context.getString(title)
 
     /** With what the code needs before it. */
-    val whole get() = controls.joinToString("") { it.declaration } + code
+    val whole = controls.joinToString("") { it.declaration } + code
 
     /** If it changes by itself. */
-    val isMoving get() = MOVING.containsMatchIn(code)
+    val isMoving by lazy { MOVING.containsMatchIn(code) }
 
     /** If it has its own colors for the clock. */
-    val hasInk get() = INK.containsMatchIn(code)
+    val hasInk by lazy { INK.containsMatchIn(code) }
 
     /** If it paints all the pieces of the home screen. */
-    val hasHome get() = HOME.containsMatchIn(code)
+    val hasHome by lazy { HOME.containsMatchIn(code) }
 
     /** If it paints what is behind the menus. */
-    val hasMenu get() = MENU.containsMatchIn(code)
+    val hasMenu by lazy { MENU.containsMatchIn(code) }
 
-    val hasPhoto get() = "photoAt" in code
+    val hasPhoto = "photoAt" in code
 
-    val usesTilt get() = "phoneTilt" in code
+    val usesTilt = "phoneTilt" in code
+
+    /** If it does something where you touch. */
+    val usesFinger = "finger" in code || "appData" in code
 
     /** If it does something with the shape of the texts. */
-    val usesWords get() = WORDS.any { it in code }
+    val usesWords by lazy { WORDS.any { it in code } }
 
     fun toJson(): JSONObject = JSONObject().put("name", name).put("code", code).put("controls", JSONArray(controls.map { it.toJson() })).put(
         "clock", JSONObject().put("letter", clock.letter.title).put("thickness", clock.weight).put("size", clock.size).put("y", clock.y).put("side", clock.side.word)
             .put("date_above", clock.isDateAbove).put("gap", clock.gap),
-    ).put("letter", letter.title).put("thickness", weight).put("apps_side", side.word).put("always_dark", isDark).put("frames", frames)
+    ).put("letter", letter.title).put("thickness", weight).put("apps_side", side.word).put("always_dark", isDark).put("frames", frames).put("tint", tint.name.lowercase())
 
     companion object {
         private val MOVING = Regex("""\b(time|breath|phoneTilt)\b""")
@@ -79,6 +83,7 @@ class Style(
                 ),
                 letter = letter(json, before.letter), weight = WEIGHTS.keys.minBy { kotlin.math.abs(it - json.optInt("thickness", before.weight)) }, side = side(json, "apps_side", before.side),
                 isDark = json.optBoolean("always_dark", before.isDark), frames = json.optInt("frames", before.frames).coerceIn(5, 30),
+                tint = Tint.entries.find { it.name.equals(json.optString("tint"), ignoreCase = true) } ?: before.tint,
             )
         }
     }

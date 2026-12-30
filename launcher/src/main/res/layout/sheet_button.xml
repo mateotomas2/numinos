@@ -6,5 +6,5 @@
     android:layout_marginTop="16dp"
     android:background="@drawable/sheet_button"
     android:gravity="center"
-    android:textColor="@color/background"
+    android:textColor="?attr/paper"
     android:textSize="18sp" />

@@ -22,6 +22,7 @@ import android.transition.TransitionManager
 import android.view.DragEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.AbsListView
 import android.widget.ArrayAdapter
@@ -53,7 +54,7 @@ class HomeActivity : Activity() {
     private lateinit var menu: AppCarousel
     private lateinit var browser: AppCarousel
     private lateinit var things: AppCarousel
-    private lateinit var hint: View
+    private lateinit var hint: TextView
     private lateinit var usageToday: TextView
     private lateinit var search: View
     private lateinit var field: SearchField
@@ -82,7 +83,12 @@ class HomeActivity : Activity() {
 
     /** The time that the home screen counts for the most used apps, if it shows them, and which of the choices it is for. */
     private var counted: Pair<HomeSettings.Shown, Map<String, Long>>? = null
-    private var category: String? = null // The one the list is narrowed to.
+    private var category: String? = null // The one the list is narrowed to...
+    private var isNarrowed = false // ...also while you type, because you chose it afterwards.
+
+    /** What is written looks in every app, those of work too. */
+    private val looksEverywhere get() = field.text.isNotBlank() && !isNarrowed
+    private var shownAt = 0L // When the home screen came back, or 0 while it is out of sight.
     private val settings by lazy { HomeSettings(prefs) }
     private val actions by lazy {
         AppActions(this, open = { open(it) }, onOrganized = { showRecent(); showPinned(); showResults(keepPosition = true) }, onMissing = ::refreshApps)
@@ -93,7 +99,7 @@ class HomeActivity : Activity() {
     private val noteMenu by lazy { NoteMenu(this) }
     private val updater by lazy { Updater(this, actions, ::showUpdate) }
     private val settingsMenu by lazy {
-        SettingsMenu(this, actions, settings, updater, onShown = ::showWhatWasChosen, onCount = ::showRecent, onLook = ::showLook, onLetters = ::changeLetters)
+        SettingsMenu(this, actions, settings, updater, onShown = ::showWhatWasChosen, onCount = ::showRecent, onLook = ::showLook, onLetters = ::changeLetters, onUsage = ::askForUsage)
     }
     private val changes by lazy { AppChanges(this, ::refreshApps) }
     private var closeSearchOnStop = false
@@ -125,7 +131,6 @@ class HomeActivity : Activity() {
         home.canSwipeDown = { scroll.scrollY == 0 }
         recent = findViewById(R.id.recent)
         hint = findViewById(R.id.hint)
-        hint.visibility = visibleIf(!prefs.getBoolean("menu_used", false))
         menu = findViewById(R.id.menu)
         browser = findViewById(R.id.browser)
         val content = findViewById<View>(R.id.content)
@@ -141,9 +146,7 @@ class HomeActivity : Activity() {
         browser.onShown = { cover(content, WallpaperView.Menu.CATEGORIES, it) }
         browser.onChosen = { app -> if (!open(app)) browser.close() }
         browser.onSearch = { from ->
-            if (from != null) onWorkTab = from.isWork
-            category = from?.category
-            openSearch(toType = from == null)
+            if (from?.isWork == true && apps.isWorkPaused) activateWork() else look(from)
         }
         for (carousel in listOf(menu, browser)) carousel.actionsOf = actions::of
         things = findViewById(R.id.things)
@@ -161,16 +164,16 @@ class HomeActivity : Activity() {
             true
         }
         things.onShown = { cover(content, WallpaperView.Menu.THINGS, it) }
-        browser.onEntered = { prefs.edit().putBoolean("steps_used", true).apply() }
+        browser.onEntered = { learned("steps_used") }
+        things.onEnd = { end, _ -> if (end == AppCarousel.End.OPENED) learned("things_used") }
         browser.onEnd = { end, millis -> log(stepsLog, end, millis) }
         menu.onEnd = { end, millis -> log(pinnedLog, end, millis) }
         menu.onChosen = { app ->
-            prefs.edit().putBoolean("menu_used", true).apply()
-            hint.visibility = View.GONE
+            learned("menu_used")
             if (!open(app)) menu.close()
         }
         usageToday = findViewById(R.id.usage)
-        usageToday.setOnClickListener { if (today == null) offerUsage() else showWeek() }
+        usageToday.setOnClickListener { askForUsage() }
         clock.setOnClickListener { openAlarms() }
         findViewById<View>(R.id.open_chat).setOnClickListener { startActivity(Intent(this, ChatActivity::class.java)) }
         phrase = findViewById(R.id.phrase)
@@ -196,7 +199,7 @@ class HomeActivity : Activity() {
         field.onBack = ::closeSearch
         field.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
-                if (s.isNullOrBlank() && after > 0) category = null // Typing looks in all of them, unless you choose one afterwards.
+                if (s.isNullOrBlank() && after > 0) isNarrowed = false // Typing looks in all of them, unless you choose one afterwards.
             }
 
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
@@ -212,10 +215,10 @@ class HomeActivity : Activity() {
         findViewById<View>(R.id.activate_work).setOnClickListener { activateWork() }
         nothingFound = findViewById(R.id.nothing_found)
 
-        adapter = ArrayAdapter(this, R.layout.app_row)
+        adapter = AppAdapter()
         list = findViewById(R.id.apps)
         list.adapter = adapter
-        beside = ArrayAdapter(this, R.layout.app_row)
+        beside = AppAdapter()
         findViewById<ListView>(R.id.beside).adapter = beside
         findViewById<SidePager>(R.id.list_area).run {
             onPeek = { side ->
@@ -235,6 +238,34 @@ class HomeActivity : Activity() {
             }
         })
         if (savedInstanceState?.getBoolean("settings") == true) home.post { settingsMenu.showLetterSize() }
+    }
+
+    private inner class AppAdapter : ArrayAdapter<App>(this, R.layout.app_row) {
+        override fun getView(position: Int, old: View?, parent: ViewGroup) = (super.getView(position, old, parent) as TextView).apply {
+            val app = getItem(position)!!
+            if (looksEverywhere) text = nameOf(app)
+            alpha = if (app.isWork && apps.isWorkPaused) PAUSED else 1f
+        }
+    }
+
+    /** Looks through the apps [from] the drag down, or types if there are none. */
+    private fun look(from: AppCarousel.Group?) {
+        if (from != null) onWorkTab = from.isWork
+        category = from?.category
+        openSearch(toType = from == null)
+    }
+
+    /** What you have done once needs no hint any more. */
+    private fun learned(what: String) {
+        if (prefs.getBoolean(what, false)) return
+        prefs.edit().putBoolean(what, true).apply()
+        showHint()
+    }
+
+    private fun showHint() {
+        val hints = listOf("steps_used" to R.string.hint_down, "menu_used" to R.string.hint_left, "things_used" to R.string.hint_up)
+        hint.text = hints.filter { !prefs.getBoolean(it.first, false) }.joinToString("\n") { getString(it.second) }
+        hint.visibility = visibleIf(hint.text.isNotEmpty() && chooseHome.visibility != View.VISIBLE) // One thing at a time.
     }
 
     /** The [content] gives way to a carousel. */
@@ -302,11 +333,22 @@ class HomeActivity : Activity() {
     /** The same, but every app of a profile only when it has no categories, as there would be too many. */
     private fun groups(): List<AppCarousel.Group> {
         val items = apps.all.map(::itemOf)
-        val sections = sections().filter { !(it.isWork && apps.isWorkPaused) }
+        val sections = sections()
         return sections.filter { one -> one.category != null || sections.count { it.isWork == one.isWork } == 1 }
-            .map { section -> AppCarousel.Group(section.name, section.category, section.isWork, items.filter { section.holds(it.app!!, organizer) }) }
+            .map { section ->
+                if (section.isWork && apps.isWorkPaused) return@map pausedWork()
+                AppCarousel.Group(section.name, section.category, section.isWork, items.filter { section.holds(it.app!!, organizer) })
+            }
             .filter { it.items.isNotEmpty() }
     }
+
+    /** It keeps its place, to wake it up from there. */
+    private fun pausedWork() = AppCarousel.Group(getString(R.string.work_in_pause), null, true, listOf(getString(R.string.activate)).map { name ->
+        AppCarousel.Item(null, name, null, null, 1f, listOf(Action(name) {
+            browser.close()
+            activateWork()
+        }))
+    })
 
     private fun log(log: GestureLog, end: AppCarousel.End, millis: Long) {
         log.add(end, millis)
@@ -317,11 +359,13 @@ class HomeActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        shownAt = SystemClock.elapsedRealtime()
         if (Look(this).home != letters) recreate() // The AI changed them meanwhile.
         if (SystemClock.elapsedRealtime() - lastOpened < TOO_SOON) lastLog?.addMistake()
         lastLog = null
         val isHome = getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_HOME)
         chooseHome.visibility = visibleIf(!isHome)
+        showHint()
         registerReceiver(profileChanges, IntentFilter().apply {
             addAction(Intent.ACTION_MANAGED_PROFILE_ADDED)
             addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED)
@@ -355,6 +399,7 @@ class HomeActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
+        shownAt = 0
         things.close(animate = false)
         menu.close(animate = false)
         browser.close(animate = false)
@@ -369,6 +414,9 @@ class HomeActivity : Activity() {
     /** Pressing Home arrives here, also while the search is open. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Already at home, and with nothing open: the button brings the search, near the thumb.
+        val wasHere = shownAt != 0L && SystemClock.elapsedRealtime() - shownAt > MOMENT && hasWindowFocus()
+        if (wasHere && intent.hasCategory(Intent.CATEGORY_HOME) && search.visibility != View.VISIBLE) return openSearch()
         actions.sheet?.dismiss()
         listOf(noteMenu.sheet, bookMenu.sheet, videoMenu.sheet).forEach { it?.dismiss() }
         closeSearch()
@@ -382,6 +430,7 @@ class HomeActivity : Activity() {
     private fun openSearch(toType: Boolean = true) {
         home.visibility = View.GONE
         wallpaper.visibility = View.GONE // The list is easier to read on plain paper.
+        wallpaper.stop()
         search.visibility = View.VISIBLE
         showResults()
         if (!toType) return
@@ -394,6 +443,7 @@ class HomeActivity : Activity() {
         if (search.visibility != View.VISIBLE) return
         hideKeyboard()
         category = null
+        isNarrowed = false
         field.text.clear()
         search.visibility = View.GONE
         home.visibility = View.VISIBLE
@@ -409,6 +459,7 @@ class HomeActivity : Activity() {
         thread {
             val loaded = loadApps(applicationContext)
             val times = if (usage.isAllowed) usage.days(1).values.single() else null
+            if (times != null) LimitWatch.look(applicationContext)
             val seen = if (times != null) usage.lastSeen() else emptyMap()
             val shown = settings.shown
             val count = if (times == null) null else when (shown) {
@@ -432,11 +483,11 @@ class HomeActivity : Activity() {
     }
 
     private fun showResults(keepPosition: Boolean = false) {
-        val isPaused = onWorkTab && apps.isWorkPaused
         val sections = sections()
         val section = chosenOf(sections)
+        val isPaused = section.isWork && apps.isWorkPaused && !looksEverywhere
         category = section.category
-        val results = appsIn(section)
+        val results = if (looksEverywhere) found(apps.all) else appsIn(section)
         adapter.setNotifyOnChange(false)
         adapter.clear()
         adapter.addAll(results)
@@ -444,7 +495,7 @@ class HomeActivity : Activity() {
         if (!keepPosition) list.setSelection(0)
 
         categoryBar.visibility = visibleIf(sections.size > 1)
-        showTabs(sections, section)
+        showTabs(sections, section.takeUnless { looksEverywhere })
         workPaused.visibility = visibleIf(isPaused)
         list.visibility = visibleIf(!isPaused)
         nothingFound.visibility = visibleIf(!isPaused && results.isEmpty() && field.text.isNotBlank())
@@ -456,18 +507,22 @@ class HomeActivity : Activity() {
     /** With what is written, if anything. */
     private fun appsIn(section: Section): List<App> {
         val all = apps.all.filter { section.holds(it, organizer) }
-        return if (field.text.isBlank()) all else all.search(field.text.toString(), organizer::categoryOf)
+        return if (field.text.isBlank()) all else found(all)
     }
+
+    /** Those of work go last while it is paused, as they can't be opened at once. */
+    private fun found(all: List<App>) = all.search(field.text.toString(), organizer::categoryOf).sortedBy { it.isWork && apps.isWorkPaused }
 
     private fun sectionBeside(side: Int): Section? = sections().let { it.getOrNull(it.indexOf(chosenOf(it)) + side) }
 
     private fun enter(section: Section) {
         onWorkTab = section.isWork
         category = section.category
+        isNarrowed = true
         showResults()
     }
 
-    private fun showTabs(sections: List<Section>, chosen: Section) {
+    private fun showTabs(sections: List<Section>, chosen: Section?) {
         if (sections != (0 until categoryTabs.childCount).map { categoryTabs.getChildAt(it).tag }) {
             categoryTabs.removeAllViews()
             for (section in sections) {
@@ -483,7 +538,7 @@ class HomeActivity : Activity() {
         }
         for (i in sections.indices) categoryTabs.getChildAt(i).isSelected = sections[i] == chosen
         categoryBar.post {
-            val tab = categoryTabs.findViewWithTag<View>(chosen) ?: return@post
+            val tab = categoryTabs.findViewWithTag<View>(chosen ?: return@post) ?: return@post
             categoryBar.smoothScrollTo(tab.left - (categoryBar.width - tab.width) / 2, 0)
         }
     }
@@ -535,13 +590,14 @@ class HomeActivity : Activity() {
                 text = nameOf(app)
                 alpha = strengthOf(app)
             }
+            row.findViewById<TextView>(R.id.time).alpha = (1 + strengthOf(app)) / 2 // It is quiet already.
             row.findViewById<TextView>(R.id.time).text = when {
                 times == null || shown == HomeSettings.Shown.TODAY -> timeOf(app)
                 shown == HomeSettings.Shown.WEEK -> getString(R.string.per_day, duration(times.of(app)))
                 shown == HomeSettings.Shown.MONTH -> getString(R.string.per_month, roughly(times.of(app)))
                 else -> getString(R.string.in_all, roughly(times.of(app)))
             }
-            row.setTag(R.id.usage, ((today?.of(app) ?: 0).toFloat() / LONG_USE).coerceAtMost(1f)) // For the background.
+            row.setTag(R.id.usage, useOf(app)) // For the background.
             row.setOnClickListener { open(app) }
             row.setOnLongClickListener { actions.show(app); true }
             recent.addView(row)
@@ -577,10 +633,11 @@ class HomeActivity : Activity() {
         phrase.textSize = settings.phraseSize.toFloat()
         phrase.visibility = visibleIf(settings.phrase != null)
         if (search.visibility == View.VISIBLE) return
-        val before = isOverSomething
+        val before = look.hasScene
         wallpaper.start()
+        if (shownAt == 0L) wallpaper.stop() // Nobody is looking.
         look.show()
-        if (isOverSomething == before) fitRecent() else showRecent()
+        if (look.hasScene == before) fitRecent() else showRecent()
     }
 
     /** The settings can stay open, to try others. */
@@ -617,14 +674,14 @@ class HomeActivity : Activity() {
         return getString(R.string.time_of_limit, duration(time), duration(limit))
     }
 
-    /** Names fade less over a scene. */
-    private val isOverSomething get() = wallpaper.visibility == View.VISIBLE
-
     /** Names fade as you use the app more. Paused ones are faint too. */
     private fun strengthOf(app: App) = when {
-        app.isWork && apps.isWorkPaused -> 0.5f
-        else -> 1 - (if (isOverSomething) FADE_OVER else FADE) * ((today?.of(app) ?: 0).toFloat() / LONG_USE).coerceAtMost(1f)
+        app.isWork && apps.isWorkPaused -> PAUSED
+        else -> look.strengthAfter(useOf(app))
     }
+
+    /** How much of a long use it has today, up to 1. */
+    private fun useOf(app: App) = ((today?.of(app) ?: 0).toFloat() / LONG_USE).coerceAtMost(1f)
 
     private fun showUsageToday() {
         val total = today?.inAll(apps.all)
@@ -633,6 +690,8 @@ class HomeActivity : Activity() {
         usageToday.contentDescription = if (total == null) null else getString(R.string.usage_today, duration(total))
         usageToday.visibility = visibleIf(if (total == null) !prefs.getBoolean("usage_refused", false) else total >= 60_000)
     }
+
+    private fun askForUsage() = if (today == null) offerUsage() else showWeek()
 
     private fun offerUsage() = actions.show(getString(R.string.see_usage)) {
         text(getString(R.string.usage_about))
@@ -662,6 +721,14 @@ class HomeActivity : Activity() {
         val dayName = DateTimeFormatter.ofPattern("EEEE", resources.configuration.locales[0])
         week.mapValues { it.value.inAll(apps.all) }.filterValues { it > 0 }.entries.reversed()
             .forEach { (day, total) -> add(day.format(dayName).replaceFirstChar { it.uppercase() }, duration(total)) }
+
+        val limited = limits.packages.mapNotNull { name -> apps.all.find { it.isMeasured && it.packageName == name } }
+        heading(getString(R.string.limits))
+        for (app in limited) {
+            val used = today?.of(app) ?: 0
+            value(app.label, getString(R.string.time_of_limit, duration(used), duration(limits.of(app)!!))) { actions.chooseLimit(app) }
+        }
+        heading(getString(if (limited.isEmpty()) R.string.limits_none else R.string.limits_about))
 
         heading(getString(R.string.usage_average))
         val averages = week.values.average(apps.all)
@@ -733,9 +800,9 @@ class HomeActivity : Activity() {
         const val TOO_SOON = 5_000L // To have wanted that app.
         const val WORTH_SHOWING = 60_000L
         const val RESCUE_MILLIS = 800L
-        const val LONG_USE = 60 * 60_000L // A day's use that fades the name completely...
+        const val MOMENT = 500L
+        const val LONG_USE = 60 * 60_000L // A day's use that fades the name as much as it can.
         const val MUCH_USE = 4 * 3_600_000L // Of all the apps, in a day.
-        const val FADE = 0.6f // ...which still leaves it readable...
-        const val FADE_OVER = 0.25f // ...also over a scene.
+        const val PAUSED = 0.5f // How visible the apps of work are then.
     }
 }

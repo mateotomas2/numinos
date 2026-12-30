@@ -12,7 +12,7 @@ import android.widget.Toast
 
 /**
  * The settings: a short list with what each one is now, and a sheet for each. [onShown] hears when the home screen shows
- * other apps, [onCount] when it shows more, fewer or in another order, [onLook] when its phrase or style change, and after [onLetters] the screen has to be made again.
+ * other apps, [onCount] when it shows more, fewer or in another order, [onLook] when its phrase or style change, after [onLetters] the screen has to be made again, and [onUsage] shows the time in each app.
  */
 class SettingsMenu(
     private val activity: Activity,
@@ -23,6 +23,7 @@ class SettingsMenu(
     private val onCount: () -> Unit,
     private val onLook: () -> Unit,
     onLetters: (Boolean) -> Unit,
+    private val onUsage: () -> Unit,
 ) {
     private val styles = StyleMenu(activity, actions, onLook, onLetters)
     private val search by lazy { Search.of(activity) }
@@ -35,26 +36,40 @@ class SettingsMenu(
         }
         group { styles.addTo(this) }
         group {
-            value(string(R.string.videos), nameOfPlayer(VideoPlayer.isSmartTube(activity)), R.drawable.ic_video, ::showPlayers)
+            value(string(R.string.open_videos_with), nameOfPlayer(VideoPlayer.isSmartTube(activity)), R.drawable.ic_video, ::showPlayers)
             if (Search.IS_POSSIBLE) value(string(R.string.search_things), nameOf(search.state), R.drawable.ic_search, ::showSearch)
         }
         group {
+            value(string(R.string.usage_and_limits), "", R.drawable.ic_limit, onUsage)
             value(string(R.string.gestures), "", R.drawable.ic_gestures, ::showGestures)
-            value(string(R.string.version), updater.version, R.drawable.ic_version, updater::search)
+            value(string(R.string.update_search), updater.version, R.drawable.ic_version, updater::search)
         }
     }
 
     private fun showApps() = actions.show(string(R.string.settings_apps)) {
-        val choices = mutableMapOf<HomeSettings.Shown, View>()
+        val used = HomeSettings.Shown.entries.filter { it.isByUse }
+        var period = settings.shown.takeIf { it.isByUse } ?: HomeSettings.Shown.TODAY
+        val choices = mutableMapOf<HomeSettings.Shown?, View>() // Null is for the most used.
+        lateinit var periods: View
         lateinit var amount: View
         lateinit var order: View
-        for (one in HomeSettings.Shown.entries) {
-            choices[one] = choice(string(one.title), one == settings.shown) {
-                settings.shown = one
-                choices.forEach { (each, row) -> mark(row, each == one) }
-                amount.visibility = visibleIf(one != HomeSettings.Shown.NONE)
-                order.visibility = visibleIf(one.isByUse)
-                onShown()
+        fun update() {
+            val shown = settings.shown
+            choices.forEach { (each, row) -> mark(row, each == shown.takeUnless { it.isByUse }) }
+            periods.visibility = visibleIf(shown.isByUse)
+            order.visibility = visibleIf(shown.isByUse)
+            amount.visibility = visibleIf(shown != HomeSettings.Shown.NONE)
+        }
+        fun show(one: HomeSettings.Shown) {
+            settings.shown = one
+            update()
+            onShown()
+        }
+        for (one in listOf(HomeSettings.Shown.RECENT, null, HomeSettings.Shown.NONE)) {
+            choices[one] = choice(string(one?.title ?: R.string.show_most), false) { show(one ?: period) }
+            if (one == null) periods = pills(used.associateWith { string(it.title) }, period) {
+                period = it
+                show(it)
             }
         }
         order = choice(string(R.string.most_used_last), settings.isMostUsedLast) { row ->
@@ -62,13 +77,12 @@ class SettingsMenu(
             mark(row, settings.isMostUsedLast)
             onCount()
         }
-        order.visibility = visibleIf(settings.shown.isByUse)
         val least = HomeSettings.LEAST
         amount = slider(R.string.how_many, HomeSettings.MOST - least, settings.count - least, { "${least + it}" }) {
             settings.count = least + it
             onCount()
         }
-        amount.visibility = visibleIf(settings.shown != HomeSettings.Shown.NONE)
+        update()
         heading(string(R.string.work_not_measured))
     }
 

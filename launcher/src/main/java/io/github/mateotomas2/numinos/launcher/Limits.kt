@@ -33,6 +33,8 @@ class Limits(context: Context) {
 
     fun lift(app: App) = extend(app, LIFTED)
 
+    val packages get() = read(LIMITS).keys().asSequence().toList()
+
     val isEmpty get() = read(LIMITS).length() == 0
 
     /** What was added lasts until midnight. */

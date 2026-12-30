@@ -9,10 +9,10 @@ class HomeSettings(private val prefs: SharedPreferences) {
 
     enum class Shown(val title: Int, val short: Int = title) {
         RECENT(R.string.show_recent, R.string.show_recent_short),
-        TODAY(R.string.show_today, R.string.show_today_short),
-        WEEK(R.string.show_week, R.string.show_week_short),
-        MONTH(R.string.show_month, R.string.show_month_short),
-        ALWAYS(R.string.show_always, R.string.show_always_short),
+        TODAY(R.string.period_today, R.string.show_today_short),
+        WEEK(R.string.period_week, R.string.show_week_short),
+        MONTH(R.string.period_month, R.string.show_month_short),
+        ALWAYS(R.string.period_always, R.string.show_always_short),
         NONE(R.string.show_none);
 
         val isByUse get() = this != RECENT && this != NONE

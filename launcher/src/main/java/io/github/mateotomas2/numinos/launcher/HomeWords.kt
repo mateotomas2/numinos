@@ -40,6 +40,7 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
     private var input = BitmapShader(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLACK) }, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
     private var painted = 0 // What the picture has.
     private var paintedAt = 0L
+    private val later = Runnable(wallpaper::soon)
     private var ink: RuntimeShader? = null
     private var inkOf: String? = null
     private var home: RuntimeShader? = null
@@ -147,7 +148,12 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
         }
         // While something moves it waits a bit, as this takes a while.
         val time = SystemClock.uptimeMillis()
-        if (now == painted || painted != 0 && time - paintedAt < LEAST_MILLIS) return
+        if (now == painted) return
+        if (painted != 0 && time - paintedAt < LEAST_MILLIS) {
+            wallpaper.removeCallbacks(later)
+            wallpaper.postDelayed(later, LEAST_MILLIS) // To spare the battery there may be no other frame soon.
+            return
+        }
         painted = now
         paintedAt = time
 

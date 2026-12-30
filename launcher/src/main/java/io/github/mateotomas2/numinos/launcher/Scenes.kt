@@ -5,6 +5,13 @@ internal object Scenes {
     private const val TOOLS = """
 float2 placeOf(float2 p) { float u = size.y / 2.2231; return mix(float2((p.x - 0.5 * size.x) / u + 0.5, p.y / u), (float2((p.x - 0.5 * size.x) / u + 0.5, p.y / u) - float2(0.5, 0.7)) * 0.94 + float2(0.5, 0.7), menu); }
 float2 clockPlace() { return placeOf(0.5 * (clockBox.xy + clockBox.zw)); }
+// Whatever is bright gets darker from the first app down.
+float3 calm(float3 c, float2 p) {
+    if (appCount < 1.0) return c;
+    float u = size.x > 0.0 ? size.y / 2.2231 : 1.0;
+    float light = dot(c, float3(0.299, 0.587, 0.114));
+    return c * mix(1.0, min(1.0, 0.20 / max(light, 0.01)), smoothstep(appBox[0].y - 0.14 * u, appBox[0].y + 0.02 * u, p.y));
+}
 float square(float x) { return x * x; } // pow() of a negative number is garbage in many phones.
 float fbm5(float2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=float2x2(1.6,1.2,-1.2,1.6)*p+17.;a*=.5;}return v;}
 float fbm3(float2 p){float v=0.,a=.5;for(int i=0;i<3;i++){v+=a*noise(p);p=float2x2(1.6,1.2,-1.2,1.6)*p+17.;a*=.5;}return v;}
@@ -17,17 +24,17 @@ float3 low3(float3 night,float3 edge,float3 noon){float u=up();return mix(mix(ni
 float crest(float x,float s){float v=0.,a=.5;for(int i=0;i<6;i++){float n=noise(float2(x,s));v+=a*(1.-abs(2.*n-1.));x=x*2.03+5.3;s+=9.;a*=.46;}return v;}
 float ridged(float2 p){float v=0.,a=.5,w=1.;for(int i=0;i<6;i++){float n=1.-abs(2.*noise(p)-1.);n*=n;v+=a*n*w;w=clamp(n*1.7,0.,1.);p=float2x2(1.6,1.2,-1.2,1.6)*p+9.;a*=.5;}return v;}
 // How high the rock is at each place: the edges go down from the summit like the fingers of a hand.
-float rock(float2 p){float2 q=p-float2(.40,.535);float r=length(q*float2(1.,.8));
+float rock(float2 p){float2 q=p-float2(.40,.505);float r=length(q*float2(1.,.8));
  float2 w=float2(fbm3(p*5.),fbm3(p*5.+30.))-.5;float a=atan(q.x+w.x*.16,q.y+.10+w.y*.10);
  return ridged(float2(a*2.1+3.,r*1.7+1.))*.85*smoothstep(.0,.22,r)+ridged(p*float2(5.5,4.2)+w*.7)*.42+.10*fbm3(p*40.);}
-float skyline(float x){float t=x-.40;float side=t<0.?1.42:1.02;float y=.555+.57*(1.-exp(-abs(t)*side*1.55));
+float skyline(float x){float t=x-.40;float side=t<0.?1.42:1.02;float y=.525+.57*(1.-exp(-abs(t)*side*1.55));
  y-=.085*(crest(x*2.4+1.,3.)-.42)*smoothstep(.0,.16,abs(t));y-=.030*(crest(x*11.,5.)-.4);
  return y-.13*exp(-square((x-.93)/.17));}
 float firs(float x,float n,float s){float c=floor(x*n),f=fract(x*n)-.5;float h=.35+.65*hash(float2(c,s));return h*(1.-abs(f)*2.)*(.8+.2*noise(float2(x*n*9.,s)));}
 float3 scene(float2 p){
- float u=up();float2 sun=float2(.70,.80-.62*u);float2 moon=float2(.86,.25);
+ float u=up();float2 sun=float2(mix(.70,.90,smoothstep(.10,.40,u)),.80-.62*u);float2 moon=float2(.86,.25);
  float3 zen=low3(float3(.012,.020,.060),float3(.13,.17,.40),float3(.13,.36,.70));
- float3 mid=low3(float3(.045,.075,.170),float3(.62,.36,.50),float3(.38,.62,.86));
+ float3 mid=low3(float3(.045,.075,.170),float3(.62,.36,.50),float3(.25,.43,.62));
  float3 hor=low3(float3(.130,.195,.330),float3(1.0,.62,.36),float3(.80,.89,.95));
  float h=clamp(p.y/.98,0.,1.);
  float3 c=h<.55?mix(zen,mid,smoothstep(0.,.55,h)):mix(mid,hor,smoothstep(.55,1.,h));
@@ -41,7 +48,7 @@ float3 scene(float2 p){
  float3 lit=low3(float3(.34,.43,.66),float3(1.05,.66,.52),float3(1.0,.98,.94));
  float3 shade=low3(float3(.060,.090,.185),float3(.30,.24,.42),float3(.33,.45,.62));
  float top=skyline(p.x);
- if(p.y>top-.004){
+ if(p.y>top-.004&&p.y<.97){ // Further down the woods cover it.
   float d=max(p.y-top,0.);float e=.0045;float n=rock(p),nx=(rock(p+float2(e,0.))-n)/e,ny=(rock(p+float2(0.,e))-n)/e;
   float3 N=normalize(float3(-nx*.115,-ny*.085,1.));float3 L=normalize(mix(float3(.85,-.30,.36),float3(.62,-.52,.45),clamp(u,0.,1.)));
   float l=smoothstep(.02,.72,dot(N,L));
@@ -65,7 +72,7 @@ float3 scene(float2 p){
  return mix(c,dark*.8,smoothstep(1.28,1.75,p.y)*.88);
 }
 half4 main(float2 p) {
-    float3 c = scene(placeOf(p));
+    float3 c = calm(scene(placeOf(p)), p);
     c += (hash(floor(p)) - 0.5) / 170.0; // Or the soft skies show steps.
     return half4(half3(clamp(c, 0.0, 1.0)), 1.0);
 }
@@ -75,7 +82,7 @@ half4 inkAt(float2 p) { // The numbers are in the sky, so the summit covers some
 }"""
 
     const val GALAXY = TOOLS + """float3 scene(float2 p){
- float2 m=float2(.56,.62);float2 q=p-m;float a0=-.42;q=float2x2(cos(a0),sin(a0),-sin(a0),cos(a0))*q;q.y/=.52;q*=1.-.28*menu;
+ float2 m=float2(.62,.76);float2 q=p-m;float a0=-.42;q=float2x2(cos(a0),sin(a0),-sin(a0),cos(a0))*q;q.y/=.52;q*=1.-.28*menu;
  float r=length(q),a=atan(q.y,q.x)+time*speed*.006;
  float3 c=mix(float3(.010,.012,.034),float3(.020,.012,.040),fbm3(p*2.));
  float neb=fbm5(p*2.3+5.);c+=float3(.05,.03,.11)*smoothstep(.45,.85,neb)*(1.-smoothstep(1.1,1.6,p.y));
@@ -99,7 +106,7 @@ half4 inkAt(float2 p) { // The numbers are in the sky, so the summit covers some
  return mix(c,float3(.010,.011,.030),smoothstep(1.02,1.45,p.y)*.80);
 }
 half4 main(float2 p) {
-    float3 c = scene(placeOf(p));
+    float3 c = calm(scene(placeOf(p)), p);
     c += (hash(floor(p)) - 0.5) / 170.0; // Or the soft skies show steps.
     return half4(half3(clamp(c, 0.0, 1.0)), 1.0);
 }"""
@@ -118,7 +125,7 @@ half4 main(float2 p) {
   float2 g=float2(atan(N.x,N.z)+sp,asin(clamp(N.y,-1.,1.)))*float2(2.6,3.0)+float2(1.7,.4);
   float land=fbm5(g*1.25+float2(3.,8.))+.16*(fbm3(g*7.)-.5);
   float2 w1=float2(fbm5(g*1.5+9.),fbm5(g*1.5+21.))-.5;float2 w2=float2(fbm5(g*3.+w1*4.+2.),fbm5(g*3.+w1*4.+13.))-.5;
-  float2 cg=g*float2(2.4,3.4)+w1*3.2+w2*1.5+sp*.6;float cf=fbm5(cg)*.72+fbm5(cg*4.3)*.28;
+  float2 cg=g*float2(2.4,3.4)+w1*1.9+w2*.7+sp*.6;float cf=fbm5(cg)*.72+fbm5(cg*4.3)*.28;
   float cloud=smoothstep(.46,.72,cf);float cs=smoothstep(.46,.72,fbm5(cg+float2(.10,.16))*.72+.14);  // And their shadow on the ground.
   float sun=dot(N,L);float lit=smoothstep(-.04,.60,sun);
   float3 sea=mix(float3(.006,.030,.090),float3(.012,.085,.170),fbm3(g*3.));float isle=smoothstep(.545,.565,land);
@@ -139,20 +146,21 @@ half4 main(float2 p) {
  return mix(c,float3(.008,.012,.028),smoothstep(.95,1.5,p.y)*.86);
 }
 half4 main(float2 p) {
-    float3 c = scene(placeOf(p));
+    float3 c = calm(scene(placeOf(p)), p);
     c += (hash(floor(p)) - 0.5) / 170.0; // Or the soft skies show steps.
     return half4(half3(clamp(c, 0.0, 1.0)), 1.0);
 }"""
 
     const val SEA = TOOLS + """float up(){return sin((day-.25)*6.28318);} // Height of the sun: 0 at six.
 float3 low3(float3 night,float3 edge,float3 noon){float u=up();return mix(mix(night,edge,smoothstep(-.32,-.02,u)),noon,smoothstep(.04,.5,u));}
+float sunX(){return mix(.62,.89,smoothstep(.05,.38,up()));} // Beside the numbers when it is high.
 float3 sky(float2 p,float hz){
  float u=up();float h=clamp(p.y/hz,0.,1.);float night=1.-smoothstep(-.25,.02,u);
  float3 zen=low3(float3(.010,.018,.055),float3(.16,.20,.42),float3(.10,.34,.70));
- float3 mid=low3(float3(.025,.045,.110),float3(.70,.42,.46),float3(.36,.62,.88));
+ float3 mid=low3(float3(.025,.045,.110),float3(.70,.42,.46),float3(.24,.43,.62));
  float3 hor=low3(float3(.080,.130,.230),float3(1.05,.66,.34),float3(.84,.92,.96));
  float3 c=h<.6?mix(zen,mid,smoothstep(.0,.6,h)):mix(mid,hor,smoothstep(.6,1.,h));
- float2 s=night>.5?float2(.68,.62):float2(.62,hz-.03-.86*max(u,-.1));float d=length(p-s);
+ float2 s=night>.5?float2(.68,.62):float2(sunX(),hz-.03-.86*max(u,-.1));float d=length(p-s);
  float3 sc=mix(float3(1.,.80,.50),float3(.70,.80,1.),night);
  float far=max(hz-p.y,.015);float2 q=float2((p.x-.5)/far*.34+time*.008,.55/far);
  float n=fbm5(q*float2(1.,1.25)),n2=fbm5(q*float2(1.,1.25)+float2(.10,.16)*clamp((p.x-s.x)*5.,-1.,1.));
@@ -177,14 +185,14 @@ float3 scene(float2 p){
  float2 m=float2(p.x+g.x*mix(.03,.16,near),hz-y*.72-abs(g.y)*mix(.05,.34,near));m.y=clamp(m.y,0.,hz-.012);
  float3 r=sky(m,hz);float fres=mix(.94,.22,smoothstep(0.,.62,y));fres=clamp(fres+g.y*.13,0.05,1.);
  float3 c=mix(deep*(1.2+.8*g.y),r,fres);
- float sx=night>.5?.68:.62;float path=exp(-square((p.x-sx+g.x*.05)/(.045+y*.30)));
+ float sx=night>.5?.68:sunX();float path=exp(-square((p.x-sx+g.x*.05)/(.045+y*.30)));
  float spark=smoothstep(.55,1.25,g.y+.55*noise(w*3.+t));
  c+=mix(float3(1.,.74,.42),float3(.62,.74,1.),night)*path*spark*mix(1.15,.08,smoothstep(0.,.22,y))*mix(1.,.55,night)*smoothstep(-.6,.0,u+night);
  c=mix(c,low3(float3(.09,.14,.24),float3(1.,.66,.40),float3(.82,.90,.95)),exp(-y*36.)*.55);
  return mix(c,deep*.75,smoothstep(.0,.40,y)*.86);
 }
 half4 main(float2 p) {
-    float3 c = scene(placeOf(p));
+    float3 c = calm(scene(placeOf(p)), p);
     c += (hash(floor(p)) - 0.5) / 170.0; // Or the soft skies show steps.
     return half4(half3(clamp(c, 0.0, 1.0)), 1.0);
 }
@@ -228,7 +236,7 @@ float3 scene(float2 p){
  return mix(c,night*1.3,smoothstep(.05,.72,y)*.80);
 }
 half4 main(float2 p) {
-    float3 c = scene(placeOf(p));
+    float3 c = calm(scene(placeOf(p)), p);
     c += (hash(floor(p)) - 0.5) / 170.0; // Or the soft skies show steps.
     return half4(half3(clamp(c, 0.0, 1.0)), 1.0);
 }"""
@@ -259,7 +267,7 @@ float3 scene(float2 p){
  return c;
 }
 half4 main(float2 p) {
-    float3 c = scene(placeOf(p));
+    float3 c = calm(scene(placeOf(p)), p);
     c += (hash(floor(p)) - 0.5) / 170.0; // Or the soft skies show steps.
     return half4(half3(clamp(c, 0.0, 1.0)), 1.0);
 }
@@ -280,13 +288,13 @@ float3 scene(float2 p){
  float2 q=p-float2(.58,.70);float a=.05*sin(time*speed*.05);q=float2x2(cos(a),sin(a),-sin(a),cos(a))*q;q*=.66*(1.+.03*sin(time*speed*.07))*(1.-.20*menu);
  float r=length(q);q+=.004*float2(noise(q*7.+time*speed*.05)-.5,noise(q*7.+40.-time*speed*.05)-.5)*smoothstep(.0,.2,r); // The gas moves a little.
  float2 t=q*float2(1.,.742)+float2(.512,.350);float3 c=photoAt(t);
- float bright=dot(c,float3(.33));c+=c*smoothstep(.55,.95,bright)*(noise(t*230.+time*speed*.7)-.4)*.9;   // Its stars glimmer.
- c*=.55+.75*c;c+=float3(1.,.80,.52)*.30*exp(-r*13.)*(1.+.12*sin(time*speed*.4));
+ float bright=dot(c,float3(.33));c*=1.-.35*smoothstep(.35,.95,bright);
+ c*=.62+.45*c;
  c*=mix(.30,1.,smoothstep(.18,.62,p.y+.25*(p.x-.4)));
  return mix(c,float3(.010,.009,.016),smoothstep(.86,1.32,p.y));
 }
 half4 main(float2 p) {
-    float3 c = scene(placeOf(p));
+    float3 c = calm(scene(placeOf(p)), p);
     c += (hash(floor(p)) - 0.5) / 170.0; // Or the soft skies show steps.
     return half4(half3(clamp(c, 0.0, 1.0)), 1.0);
 }"""
@@ -306,15 +314,15 @@ float3 scene(float2 p){
  float vein=1.-abs(2.*fbm5(q*1.7+w*2.2)-1.);
  float3 white=float3(.93,.92,.89)-float3(.20,.19,.17)*pow(vein,7.)*veins;
  float3 black=float3(.030,.034,.042)+float3(.26,.235,.19)*pow(1.-abs(2.*fbm5(q*1.9+w*2.+20.)-1.),16.)*veins;
- float3 L=normalize(float3(-.5,-.75,.62));float dome=sqrt(max(1.-r*r*.86,0.));float3 N=normalize(float3(g*.55-sl*.55*float2(1.),dome));
+ float3 L=normalize(float3(-.5,-.75,.62));float dome=sqrt(max(1.-r*r*.86,0.));float3 N=normalize(float3(g*.55-sl*.28*float2(1.),dome));
  float3 b=mix(black,white,v);float dif=clamp(dot(N,L),0.,1.);b*=.42+.82*dif;
- float spec=pow(max(dot(reflect(-L,N),float3(0.,0.,1.)),0.),26.);b+=spec*mix(.30,.10,v);
+ float spec=pow(max(dot(reflect(-L,N),float3(0.,0.,1.)),0.),26.);b+=spec*mix(.16,.06,v);
  b*=1.-.30*smoothstep(.86,1.,r);b+=float3(.8,.87,1.)*.32*smoothstep(.955,.992,r)*clamp(dot(g,float2(-.55,-.83)),0.,1.);
  c=mix(c,b,1.-smoothstep(.994,1.004,r));
  return mix(c,float3(.010,.011,.014),smoothstep(1.10,1.5,p.y)*.5);
 }
 half4 main(float2 p) {
-    float3 c = scene(placeOf(p));
+    float3 c = calm(scene(placeOf(p)), p);
     c += (hash(floor(p)) - 0.5) / 170.0; // Or the soft skies show steps.
     return half4(half3(clamp(c, 0.0, 1.0)), 1.0);
 }

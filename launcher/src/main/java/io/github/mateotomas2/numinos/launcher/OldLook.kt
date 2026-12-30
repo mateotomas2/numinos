@@ -21,7 +21,8 @@ class OldLook(private val context: Context) {
     val styles: List<Style> = buildList {
         // One that can't be read is no reason to be left without home screen.
         fun put(name: String, background: String?, values: JSONObject?, letters: Map<String, String>) {
-            if (none { it.name == name }) runCatching { make(name, background, values, letters) }.getOrNull()?.let(::add)
+            val free = if (OurStyles.ALL.any { it.name == name }) "$name 2" else name // Or those of the app would hide it.
+            if (none { it.name == free }) runCatching { make(free, background, values, letters) }.getOrNull()?.let(::add)
         }
         if (chosen != null) put(mine, shown, null, now)
         for (name in saved.keys()) {

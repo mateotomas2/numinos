@@ -2,8 +2,8 @@
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/text_quiet">
     <item>
         <shape>
-            <solid android:color="@color/background_box" />
-            <corners android:radius="22dp" />
+            <solid android:color="?attr/raised" />
+            <corners android:radius="20dp" />
         </shape>
     </item>
 </ripple>

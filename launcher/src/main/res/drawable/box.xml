@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Where you write, and the bars of buttons, as in the chat. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/background_box" />
+    <solid android:color="?attr/raised" />
     <corners android:radius="28dp" />
 </shape>

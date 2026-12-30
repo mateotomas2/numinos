@@ -12,7 +12,7 @@
                 </item>
                 <item>
                     <shape>
-                        <solid android:color="@color/card" />
+                        <solid android:color="?attr/card" />
                         <corners android:radius="30dp" />
                     </shape>
                 </item>

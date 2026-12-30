@@ -103,7 +103,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
     /** When the home screen shows, or another one was chosen. */
     fun start() {
         val chosen = styles.current.takeIf { it.code.isNotEmpty() }
-        visibility = visibleIf(chosen != null)
+        visibility = visibleIf(chosen != null && StyleCode.IS_POSSIBLE)
         isStill = context.getSystemService(PowerManager::class.java).isPowerSaveMode || !ValueAnimator.areAnimatorsEnabled()
         if (chosen == null || Build.VERSION.SDK_INT < 33) {
             current = null
@@ -121,11 +121,11 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
                 return stop()
             }
             paint.shader = shader
-            current = chosen
             tellSheet()
             removeCallbacks(working)
             postDelayed(working, 5_000)
         }
+        current = chosen // Also when only its times a second have changed.
         values = styles.valuesFor(chosen)
         if (chosen.hasPhoto) loadPhoto(chosen)
         val power = context.getSystemService(BatteryManager::class.java)
@@ -142,9 +142,10 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
         val own = styles.photoOf(one).takeIf { !hidesPhoto && it.exists() }
         val key = own?.lastModified() ?: 0L
         if (photoIs == one.name to key) return
-        val picture = own?.let { BitmapFactory.decodeFile(it.path) } ?: BitmapFactory.decodeResource(resources, R.drawable.photo_galaxy)
+        val yours = own?.let { BitmapFactory.decodeFile(it.path) }
+        val picture = yours ?: BitmapFactory.decodeResource(resources, R.drawable.photo_galaxy)
         photo = BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-        floatArrayOf(picture.width.toFloat(), picture.height.toFloat(), if (own != null) 1f else 0f).copyInto(photoSize)
+        floatArrayOf(picture.width.toFloat(), picture.height.toFloat(), if (yours != null) 1f else 0f).copyInto(photoSize)
         photoIs = one.name to key
     }
 
@@ -178,7 +179,8 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
     fun soon() {
         if (!isRunning) return invalidate()
         removeCallbacks(nextFrame)
-        postOnAnimation(nextFrame)
+        // A menu that opens asks for it more often than a scene can be painted.
+        postDelayed(nextFrame, (lastFrame + LEAST_BETWEEN - SystemClock.uptimeMillis()).coerceIn(0, LEAST_BETWEEN))
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -210,6 +212,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
 
     /** Sees every touch, and takes none. */
     fun touch(event: MotionEvent) {
+        if (current?.usesFinger != true) return
         isPressed = event.actionMasked != MotionEvent.ACTION_UP && event.actionMasked != MotionEvent.ACTION_CANCEL
         fingerX = event.x / COARSE
         fingerY = event.y / COARSE
@@ -234,7 +237,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
     }
 
     private fun coverWithPaper(canvas: Canvas) {
-        val paper = context.getColor(R.color.background)
+        val paper = context.tinted(R.attr.paper)
         canvas.drawColor(((hidden * BEHIND_MENU * 255).toInt() shl 24) or (paper and 0xFFFFFF))
     }
 
@@ -268,7 +271,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
         setFloatUniform("menuBox", if (hidden > 0) floatArrayOf(0f, 0f, width.toFloat(), height.toFloat()) else sheetBox)
         setFloatUniform("phoneTilt", tilt)
         setFloatUniform("finger", fingerX, fingerY, pressed)
-        setColorUniform("paper", context.getColor(R.color.background))
+        setColorUniform("paper", context.tinted(R.attr.paper))
         setColorUniform("ink", context.getColor(R.color.text))
         for ((control, value) in values) if (control.isColor) setColorUniform(control.key, value.toInt()) else setFloatUniform(control.key, value.toFloat())
         setInputShader("photo", photo)
@@ -280,6 +283,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
 
     companion object {
         internal const val COARSE = 2 // How many pixels of the screen, at each side, are one of these.
+        private const val LEAST_BETWEEN = 24L
         private const val BEHIND_MENU = 0.75f // How much of it an open menu covers, to be read.
 
         /** From 0, new, through 0.5, full. */

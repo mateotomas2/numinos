@@ -67,7 +67,7 @@
             android:id="@+id/unread"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:background="@color/card" />
+            android:background="?attr/card" />
     </LinearLayout>
 
     <TextView

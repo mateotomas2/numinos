@@ -19,13 +19,23 @@ enum class Letter(val title: String, val file: Int, val family: Int, val style: 
     CAVEAT("Caveat", R.font.caveat_variable, R.font.caveat, R.style.Letter_Caveat, 400, 700);
 
     /** Drawn with exactly that weight. What it doesn't have comes from Android's. */
-    fun at(weight: Int, resources: Resources): Typeface {
+    fun at(weight: Int, resources: Resources): Typeface = made.getOrPut(this to weight) {
         val font = Font.Builder(resources, file).setFontVariationSettings("'wght' ${weight.coerceIn(lightest, boldest)}").build()
-        return Typeface.CustomFallbackBuilder(FontFamily.Builder(font).build()).setSystemFallback("sans-serif").build()
+        Typeface.CustomFallbackBuilder(FontFamily.Builder(font).build()).setSystemFallback("sans-serif").build()
+    }
+
+    private companion object {
+        val made = HashMap<Pair<Letter, Int>, Typeface>()
     }
 }
 
-/** The letters of the style that shows, for the whole app. */
+/** The dark of the whole app in the dark theme, which goes with the scene of the style. */
+enum class Tint(val style: Int) { WARM(R.style.Tint), BLUE(R.style.Tint_Blue), GREEN(R.style.Tint_Green), VIOLET(R.style.Tint_Violet), GREY(R.style.Tint_Grey) }
+
+/** One of the colors that change with it, such as R.attr.paper. */
+fun Context.tinted(attribute: Int): Int = obtainStyledAttributes(intArrayOf(attribute)).run { getColor(0, 0).also { recycle() } }
+
+/** The letters and the tint of the style that shows, for the whole app. */
 class Look(private val context: Context) {
     private val style = Styles(context).current
 
@@ -34,7 +44,7 @@ class Look(private val context: Context) {
     val weight get() = style.weight
 
     /** Changes when a screen has to be made again. */
-    val letters get() = "$letter $weight ${LetterSize.of(context)}"
+    val letters get() = "$letter $weight ${style.tint} ${LetterSize.of(context)}"
 
     /** The same for the home screen, which can be always dark. */
     val home get() = "$letters ${style.isDark}"
@@ -44,6 +54,7 @@ class Look(private val context: Context) {
     fun dress(theme: Resources.Theme) {
         theme.applyStyle(letter.style, true)
         theme.applyStyle(Style.WEIGHTS.getValue(weight), true)
+        theme.applyStyle(style.tint.style, true)
     }
 
     companion object {
@@ -54,7 +65,7 @@ class Look(private val context: Context) {
             val now = sized.resources.configuration
             return sized.createConfigurationContext(Configuration(now).apply { uiMode = now.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or Configuration.UI_MODE_NIGHT_YES })
         }
-
-        private fun Configuration.isNight() = uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     }
 }
+
+fun Configuration.isNight() = uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES

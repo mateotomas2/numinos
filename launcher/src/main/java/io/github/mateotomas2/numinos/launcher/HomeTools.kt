@@ -37,7 +37,7 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
             """"values":{"type":"object","description":"The key of each control that changes, with its number or its color like #2A6F7F"},"apps_side":{$SIDE}""", setOf("values", "apps_side"), run = ::setControls,
         ),
         Tool("remove_home_style", "Deletes a style that you made.", """"name":{"type":"string"}""") { remove(it.getString("name")) },
-        Tool("set_letter_size", "The size of the letters in the whole app, for the eyes of the person.", """"percent":{"type":"integer","description":"From ${LetterSize.LEAST} to ${LetterSize.MOST}, usually 100"}""", run = ::setLetterSize),
+        Tool("set_home_letter_size", "The size of the letters in the whole app, for the eyes of the person.", """"percent":{"type":"integer","description":"From ${LetterSize.LEAST} to ${LetterSize.MOST}, usually 100"}""", run = ::setLetterSize),
     )
 
     private fun read(): Outcome {
@@ -88,6 +88,7 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
         val values = JSONObject()
         if (input.isNull("controls")) for (key in moved.keys()) values.put(key, moved.get(key))
         if (!input.isNull("apps_side")) values.remove(Styles.SIDE)
+        if (found == null && one.hasPhoto && styles.photoOf(before).exists()) styles.photoOf(before).copyTo(styles.photoOf(one), overwrite = true)
         styles.add(one)
         styles.setValues(one.name, values)
         styles.current = one
@@ -122,7 +123,7 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
 
     private fun remove(name: String): Outcome {
         val one = styles.own.find { it.name.equals(name.trim(), ignoreCase = true) } ?: return failure("there is no style of theirs called $name. There are: ${styles.own.map { it.name }}")
-        styles.remove(one.name)
+        styles.remove(one.name, keepsPhoto = true) // It can be undone.
         return done("Done", context.getString(R.string.tool_home_style_removed, one.name))
     }
 
@@ -177,7 +178,8 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
             "clock":{"type":"object","properties":{"letter":{$LETTER},"thickness":{"type":"integer","description":"100 to 900"},"size":{"type":"integer","description":"Of its letter, in percent of the width of the screen, 8 to 40"},
             "y":{"type":"integer","description":"The middle of the numbers, in percent of the height of the screen, 8 to 50"},"side":{$SIDE},"date_above":{"type":"boolean"},"gap":{"type":"integer","description":"To the date, in percent of the width, usually 3"}}},
             "letter":{$LETTER,"description":"Of all but the clock, in the whole app"},"thickness":{"type":"integer","enum":[300,400,500]},"apps_side":{$SIDE},
-            "always_dark":{"type":"boolean","description":"If the scene is dark also in the light theme"},"frames":{"type":"integer","description":"Times a second that it is painted, 5 to 30"}"""
-        private val STYLE_WORDS = setOf("code", "controls", "clock", "letter", "thickness", "apps_side", "always_dark", "frames")
+            "always_dark":{"type":"boolean","description":"If the scene is dark also in the light theme"},"frames":{"type":"integer","description":"Times a second that it is painted, 5 to 30"},
+            "tint":{"type":"string","enum":["warm","blue","green","violet","grey"],"description":"Of the dark of the rest of the app, to go with the scene"}"""
+        private val STYLE_WORDS = setOf("code", "controls", "clock", "letter", "thickness", "apps_side", "always_dark", "frames", "tint")
     }
 }

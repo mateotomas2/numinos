@@ -427,7 +427,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
     }
 
     override fun onDraw(canvas: Canvas) {
-        val x = SIDE.dp
+        val x = width * SIDE
         if (column.isEmpty()) {
             val lines = resources.getString(R.string.nothing_pinned).lines()
             lines.forEachIndexed { i, line -> canvas.drawText(line, x, height / 2f + i * quietPaint.fontSpacing, quietPaint) }
@@ -481,7 +481,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
     private fun drawSearch(canvas: Canvas): Float {
         if (!canSearch) return height - BOTTOM.dp
         val searchY = minOf(heightOnScreen(SEARCH_AT), height - BOTTOM.dp)
-        canvas.drawText(resources.getString(R.string.search), SIDE.dp, searchY, quietPaint)
+        canvas.drawText(resources.getString(R.string.search), width * SIDE, searchY, quietPaint)
         return searchY - quietPaint.fontSpacing * 1.4f
     }
 
@@ -494,7 +494,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
         val name = TextUtils.ellipsize(item.name, namePaint, (width - 2 * x - timeRoom) / scale, TextUtils.TruncateAt.END).toString()
         val strength = item.strength + (1 - item.strength) * near
         val present = if (hasEntered) OUT + (1 - OUT) * lens else 1f // Pale when lifting the finger does nothing.
-        namePaint.alpha = (255 * visible * present * strength * (FAINT + (1 - FAINT) * (1 - distance / GAPS.size).coerceAtLeast(0f) * lens)).toInt()
+        namePaint.alpha = (255 * visible * present * (strength * (FAINT + (1 - FAINT) * (1 - distance / GAPS.size).coerceAtLeast(0f) * lens)).coerceAtLeast(FAINTEST)).toInt()
         val below = -(namePaint.ascent() + namePaint.descent()) / 2 // From the middle of the letters to their base.
         canvas.save()
         canvas.scale(scale, scale, x, y)
@@ -537,16 +537,17 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
         const val GIVE = 24
         const val LONGEST_STEP = 72
         const val READABLE = 11
-        const val TITLE_ROOM = 0.8f // In steps.
-        const val TITLE_PLACE = 0.85f
+        const val TITLE_ROOM = 1.2f // In steps.
+        const val TITLE_PLACE = 1f
 
         val GAPS = intArrayOf(42, 30, 24, 20) // Between the names under the lens, from its center.
         val SIZES = floatArrayOf(36f, 24f, 20f, 18f, 17f)
         const val TITLE = 12f
         const val TIME = 16f
         const val FAINT = 0.8f
+        const val FAINTEST = 0.5f // With all that makes them faint together.
         const val TIME_GAP = 12
-        const val SIDE = 32
+        const val SIDE = 0.09f // Of the width, as the rest of the home screen.
         const val BOTTOM = 12
         const val SLIDE = 72
     }

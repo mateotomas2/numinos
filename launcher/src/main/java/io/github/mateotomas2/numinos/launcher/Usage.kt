@@ -41,10 +41,13 @@ class Usage(private val context: Context) {
     /** How long this app has been on screen today. Blocks. */
     fun today(packageName: String) = days(1).values.single()[packageName] ?: 0
 
-    /** The app on screen now, or null with the screen off. Blocks. */
-    fun onScreen(): String? {
+    /** The app on screen now, since you opened it, or null with the screen off. Each of its screens is another visit, and so is what you come back from at once. Blocks. */
+    fun onScreen(): Visit? {
         val now = System.currentTimeMillis()
-        return visits(now - 86_400_000L, now).lastOrNull()?.takeIf { it.end == now }?.app
+        val all = visits(now - 86_400_000L, now)
+        val last = all.lastOrNull()?.takeIf { it.end == now } ?: return null
+        val start = all.filter { it.app == last.app }.reversed().fold(last.start) { since, one -> if (since - one.end < AT_ONCE) minOf(since, one.start) else since }
+        return Visit(last.app, start, now)
     }
 
     /** When each app was last on screen, in about the last two days. Blocks. */
@@ -122,6 +125,7 @@ class Usage(private val context: Context) {
     }
 
     companion object {
+        private const val AT_ONCE = 60_000L
         private const val YEAR_2000 = 946_684_800_000 // Apps never used say 1970.
 
         /** Android only lets you give this permission by hand. */

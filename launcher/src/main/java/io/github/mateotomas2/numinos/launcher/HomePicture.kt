@@ -59,14 +59,16 @@ object HomePicture {
         val recent = root.findViewById<LinearLayout>(R.id.recent)
         val count = if (settings.shown == HomeSettings.Shown.NONE) 0 else settings.count // As many as there really are.
         for ((i, name) in APPS.take(count).withIndex()) {
-            val strength = 1 - 0.4f * i / count
+            val used = 1f * i / count
+            val strength = home.strengthAfter(used)
             val row = LayoutInflater.from(context).inflate(R.layout.recent_row, recent, false)
             row.findViewById<TextView>(R.id.label).run {
                 text = name
                 alpha = strength
             }
-            row.findViewById<TextView>(R.id.time).text = context.duration(((1 - strength) * 100).toInt() * 60_000L)
-            row.setTag(R.id.usage, 1 - strength)
+            row.findViewById<TextView>(R.id.time).alpha = (1 + strength) / 2
+            row.findViewById<TextView>(R.id.time).text = context.duration((used * 60).toInt() * 60_000L)
+            row.setTag(R.id.usage, used)
             recent.addView(row)
         }
         val width = metrics.widthPixels
@@ -86,7 +88,7 @@ object HomePicture {
             val node = RenderNode("home").apply { setPosition(0, 0, WIDTH, small) }
             node.beginRecording().run {
                 scale(WIDTH / width.toFloat(), WIDTH / width.toFloat())
-                drawColor(context.getColor(R.color.background))
+                drawColor(context.tinted(R.attr.paper))
                 root.draw(this)
             }
             node.endRecording()
@@ -129,7 +131,7 @@ object HomePicture {
         val exact = View.MeasureSpec.EXACTLY
         measure(View.MeasureSpec.makeMeasureSpec(width, exact), View.MeasureSpec.makeMeasureSpec(height, exact))
         layout(0, 0, width, height)
-        if (Build.VERSION.SDK_INT >= 33 && wallpaper.current?.hasMenu == true) panel.background = MenuPaper(panel, wallpaper) else panel.background.mutate().alpha = 215
+        if (Build.VERSION.SDK_INT >= 33 && wallpaper.current?.hasMenu == true) panel.background = MenuPaper(panel, wallpaper) else panel.background.mutate().alpha = Sheet.SEE_THROUGH
         wallpaper.follow(panel, 0f, panel.top.toFloat(), width.toFloat(), height.toFloat(), 1f)
     }
 

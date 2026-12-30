@@ -14,7 +14,7 @@ import androidx.annotation.RequiresApi
 class MenuPaper(private val view: View, private val wallpaper: WallpaperView) : Drawable() {
     private val whole = wallpaper.current!!.whole
     private val shader = StyleCode.compileMenu(wallpaper.current!!)
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = view.context.getColor(R.color.background_raised) } // Until it has painted once.
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = view.context.tinted(R.attr.raised) } // Until it has painted once.
     private val round = 28 * view.resources.displayMetrics.density
 
     override fun draw(canvas: Canvas) {

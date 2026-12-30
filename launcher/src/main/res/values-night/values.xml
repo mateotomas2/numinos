@@ -5,22 +5,49 @@
     <color name="text_over">#C4BEB4</color>
     <color name="background">#000000</color>
     <color name="background_raised">#1C1A18</color>
-    <color name="background_box">#1C1A18</color>
     <color name="card">#2C2925</color>
-    <color name="paper_yellow">#474024</color>
-    <color name="paper_rose">#4A3431</color>
-    <color name="paper_green">#35412E</color>
-    <color name="paper_blue">#2D3C48</color>
-    <color name="paper_sand">#3C3934</color>
+    <color name="paper_yellow">#4A3F14</color>
+    <color name="paper_rose">#512E33</color>
+    <color name="paper_green">#2B4429</color>
+    <color name="paper_blue">#20405A</color>
+    <color name="paper_sand">#38352F</color>
     <color name="paper_quiet">#B8B1A6</color>
 
     <style name="Launcher" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/background</item>
+        <item name="paper">@color/background</item>
+        <item name="raised">@color/background_raised</item>
+        <item name="card">@color/card</item>
+        <item name="android:windowBackground">?attr/paper</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:colorAccent">@color/text_quiet</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text_quiet</item>
         <item name="android:fontFamily">@font/nunito</item>
+    </style>
+
+    <!-- The dark of each scene, for the rest of the app. -->
+    <style name="Tint.Blue">
+        <item name="paper">#050A10</item>
+        <item name="raised">#0E1822</item>
+        <item name="card">#1A2733</item>
+    </style>
+
+    <style name="Tint.Green">
+        <item name="paper">#040B0C</item>
+        <item name="raised">#0C191B</item>
+        <item name="card">#17282A</item>
+    </style>
+
+    <style name="Tint.Violet">
+        <item name="paper">#08070F</item>
+        <item name="raised">#15131F</item>
+        <item name="card">#24202F</item>
+    </style>
+
+    <style name="Tint.Grey">
+        <item name="paper">#060607</item>
+        <item name="raised">#161618</item>
+        <item name="card">#242427</item>
     </style>
 </resources>

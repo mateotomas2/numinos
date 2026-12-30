@@ -162,7 +162,6 @@
                     android:paddingHorizontal="32dp"
                     android:paddingTop="8dp"
                     android:paddingBottom="16dp"
-                    android:text="@string/hint"
                     android:textColor="?android:attr/textColorSecondary"
                     android:textSize="14sp" />
 

@@ -29,10 +29,12 @@ class StyleMenu(private val activity: Activity, private val actions: AppActions,
 
     /** All of them, to see each one behind as you tap it. */
     fun showStyles(): Unit = open(R.string.style) {
+        val opened = styles.current
         val gallery = add<View>(R.layout.sheet_gallery)
         val row = gallery.findViewById<ViewGroup>(R.id.cards)
         lateinit var adjust: View
         lateinit var delete: View
+        lateinit var back: View
         val cards = mutableMapOf<String, View>()
         fun update() {
             val now = styles.current
@@ -42,6 +44,15 @@ class StyleMenu(private val activity: Activity, private val actions: AppActions,
             }
             adjust.visibility = visibleIf(StyleCode.IS_POSSIBLE || now.code.isEmpty())
             delete.visibility = visibleIf(now.title == 0)
+            val before = if (now.name != opened.name) opened else styles.previous
+            back.visibility = visibleIf(before != null && before.name != now.name)
+            if (before != null) back.findViewById<TextView>(R.id.label).text = activity.getString(R.string.style_back, before.nameIn(activity))
+            back.setOnClickListener {
+                styles.current = before ?: return@setOnClickListener
+                onLook()
+                update()
+                cards[before.name]?.let { gallery.scrollToCard(it) }
+            }
         }
         for (one in styles.all) {
             val card = layoutInflater.inflate(R.layout.style_card, row, false)
@@ -55,15 +66,23 @@ class StyleMenu(private val activity: Activity, private val actions: AppActions,
             row.addView(card)
             cards[one.name] = card
         }
+        back = value("", "", R.drawable.ic_undo) {}
         adjust = value(string(R.string.style_adjust), "", R.drawable.ic_settings, ::showAdjust)
         value(string(R.string.style_ask), "", R.drawable.ic_chat) { activity.startActivity(Intent(activity, ChatActivity::class.java)) }
         delete = action(string(R.string.style_delete)) {
-            styles.remove(styles.current.name)
-            onLook()
-            showStyles()
+            val one = styles.current
+            open(R.string.style_delete) {
+                text(activity.getString(R.string.style_delete_sure, one.name))
+                button(string(R.string.delete)) {
+                    styles.remove(one.name)
+                    onLook()
+                    showStyles()
+                }
+                action(string(android.R.string.cancel), ::showStyles)
+            }
         }
         update()
-        gallery.post { cards[styles.current.name]?.let { gallery.scrollTo(it.left - (gallery.width - it.width) / 2, 0) } }
+        gallery.post { cards[styles.current.name]?.let { gallery.scrollToCard(it) } }
         // One of yours has no picture until it has been seen.
         val now = styles.current
         if (now.title == 0 && !styles.pictureOf(now).exists()) MainScope().launch {
@@ -75,6 +94,8 @@ class StyleMenu(private val activity: Activity, private val actions: AppActions,
             }
         }
     }
+
+    private fun View.scrollToCard(card: View) = scrollTo(card.left - (width - card.width) / 2, 0)
 
     private fun ImageView.show(one: Style) {
         clipToOutline = true
@@ -113,15 +134,18 @@ class StyleMenu(private val activity: Activity, private val actions: AppActions,
         }
         heading(string(R.string.apps_side))
         val names = mapOf(Side.LEFT to R.string.side_left, Side.CENTER to R.string.side_center, Side.RIGHT to R.string.side_right)
-        val rows = mutableMapOf<Side, View>()
-        for ((side, name) in names) rows[side] = choice(string(name), side == styles.sideOf(one)) {
-            styles.setSide(one, side)
-            rows.forEach { (each, row) -> mark(row, each == side) }
+        pills(names.mapValues { string(it.value) }, styles.sideOf(one)) {
+            styles.setSide(one, it)
             onLook()
+        }
+        if (one.hasPhoto && styles.photoOf(one).exists()) action(string(R.string.style_photo_remove)) {
+            styles.photoOf(one).delete()
+            styles.pictureOf(one).delete()
+            onLook()
+            showAdjust()
         }
         action(string(R.string.look_reset)) {
             styles.setValues(one.name, JSONObject())
-            styles.photoOf(one).delete()
             onLook()
             showAdjust()
         }

@@ -18,6 +18,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -114,8 +115,8 @@ class ChatActivity : ComponentActivity() {
 fun ChatTheme(content: @Composable () -> Unit) {
     val text = colorResource(R.color.text)
     val quiet = colorResource(R.color.text_quiet)
-    val background = colorResource(R.color.background)
-    val raised = colorResource(R.color.background_raised)
+    val background = Color(LocalContext.current.tinted(R.attr.paper))
+    val raised = Color(LocalContext.current.tinted(R.attr.raised))
     val base = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     val context = LocalContext.current
     val letters = remember { Look(context).run { familyOf(letter, weight) } }
