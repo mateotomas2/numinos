@@ -12,6 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -115,10 +116,11 @@ class ChatActivity : ComponentActivity() {
 fun ChatTheme(content: @Composable () -> Unit) {
     val text = colorResource(R.color.text)
     val quiet = colorResource(R.color.text_quiet)
-    val background = Color(LocalContext.current.tinted(R.attr.paper))
-    val raised = Color(LocalContext.current.tinted(R.attr.raised))
-    val base = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     val context = LocalContext.current
+    val background = Color(context.tinted(R.attr.paper))
+    val raised = Color(context.tinted(R.attr.raised))
+    val card = Color(context.tinted(R.attr.card))
+    val base = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     val letters = remember { Look(context).run { familyOf(letter, weight) } }
     MaterialTheme(
         colorScheme = base.copy(
@@ -126,12 +128,13 @@ fun ChatTheme(content: @Composable () -> Unit) {
             background = background, onBackground = text, surface = background, onSurface = text,
             onSurfaceVariant = quiet, outline = quiet, outlineVariant = quiet.copy(alpha = 0.3f),
             surfaceContainerLowest = raised, surfaceContainerLow = raised, surfaceContainer = raised,
-            surfaceContainerHigh = raised, surfaceContainerHighest = raised,
+            surfaceContainerHigh = raised, surfaceContainerHighest = card,
         ),
         typography = Typography().run {
             fun TextStyle.calm() = copy(fontFamily = letters, letterSpacing = 0.sp)
             copy(
-                headlineSmall = headlineSmall.calm(), titleLarge = titleLarge.calm(), titleMedium = titleMedium.calm(),
+                headlineSmall = headlineSmall.calm(), titleLarge = titleLarge.calm(),
+                titleMedium = titleMedium.calm().copy(fontSize = 18.sp, fontWeight = FontWeight.Normal), // The rows of every menu.
                 titleSmall = titleSmall.calm(), bodyLarge = bodyLarge.calm(), bodyMedium = bodyMedium.calm(),
                 bodySmall = bodySmall.calm(), labelLarge = labelLarge.calm(), labelMedium = labelMedium.calm(),
                 labelSmall = labelSmall.calm(),
@@ -141,10 +144,13 @@ fun ChatTheme(content: @Composable () -> Unit) {
     )
 }
 
-/** A little bolder than elsewhere, as there is more to read. */
+/** What stands out over the screen or over a menu, as in the rest of the app. */
+val ColorScheme.card get() = surfaceContainerHighest
+
+/** The weight of the rest of the app, with small steps from there. Only the bold of an answer really stands out. */
 @OptIn(ExperimentalTextApi::class)
 private fun familyOf(letter: Letter, weight: Int): FontFamily {
     fun font(name: FontWeight, drawn: Int) =
         Font(letter.file, name, variationSettings = FontVariation.Settings(FontVariation.weight(drawn.coerceIn(letter.lightest, letter.boldest))))
-    return FontFamily(font(FontWeight.Normal, weight + 50), font(FontWeight.Medium, weight + 150), font(FontWeight.Bold, weight + 350))
+    return FontFamily(font(FontWeight.Normal, weight), font(FontWeight.Medium, weight + 50), font(FontWeight.SemiBold, weight + 100), font(FontWeight.Bold, weight + 350))
 }

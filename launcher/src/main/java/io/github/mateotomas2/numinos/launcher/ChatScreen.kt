@@ -28,6 +28,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -44,6 +45,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -56,17 +58,13 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -158,17 +156,19 @@ fun ChatScreen(chat: ChatViewModel, onOpenPage: (Uri) -> Unit, onShowActions: (A
 }
 
 @Composable
-private fun ChatList(chat: ChatViewModel, onClose: () -> Unit) = ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer) {
+private fun ChatList(chat: ChatViewModel, onClose: () -> Unit) = ModalDrawerSheet(
+    drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp), drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+) {
     var asked by remember { mutableStateOf<ChatStore.Summary?>(null) }
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
     fun Entry(title: String, note: String?, isOpen: Boolean, onHold: (() -> Unit)?, isNew: Boolean = false, onClick: () -> Unit) = Column(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(16.dp))
-            .background(if (isOpen) MaterialTheme.colorScheme.background else Color.Transparent)
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(20.dp))
+            .background(if (isOpen) MaterialTheme.colorScheme.card else Color.Transparent)
             .combinedClickable(onLongClick = onHold, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        val weight = if (isNew) FontWeight.Bold else null
-        Text(title, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+        val weight = if (isNew) FontWeight.SemiBold else null
+        Text(title, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
         if (note != null) Quiet(note)
     }
 
@@ -198,34 +198,30 @@ private fun ChatList(chat: ChatViewModel, onClose: () -> Unit) = ModalDrawerShee
 @Composable
 private fun TopBar(chat: ChatViewModel, onChats: () -> Unit, onSheet: (String) -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (chat.isConnected) IconButton(onChats) {
             BadgedBox({ if ((chat.unseen - chat.chatId).isNotEmpty()) Badge(containerColor = MaterialTheme.colorScheme.primary) }) {
                 Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.chats))
             }
         }
-        Text(stringResource(R.string.chat), Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.chat), Modifier.weight(1f).padding(start = if (chat.isConnected) 8.dp else 16.dp), style = MaterialTheme.typography.titleLarge)
         if (!chat.isConnected) return@Row
-        Surface({ onSheet("spent") }, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Surface({ onSheet("spent") }, shape = CircleShape, color = MaterialTheme.colorScheme.card) {
             Text(
                 dollars(spentIn(chat.messages).dollars), Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                 MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
             )
         }
         IconButton(chat::newChat, enabled = chat.messages.isNotEmpty()) { Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.new_chat)) }
-        Box {
-            IconButton({ isOpen = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more_options)) }
-            DropdownMenu(isOpen, { isOpen = false }) {
-                MenuOption(R.string.privacy) { isOpen = false; onSheet("privacy") }
-                MenuOption(R.string.disconnect) { isOpen = false; chat.disconnect() }
-            }
+        IconButton({ isOpen = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more_options)) }
+    }
+    if (isOpen) {
+        MenuSheet(R.string.more_options, onClose = { isOpen = false }) { leave ->
+            Choice(stringResource(R.string.privacy)) { leave { onSheet("privacy") } }
+            Choice(stringResource(R.string.disconnect)) { leave(chat::disconnect) }
         }
     }
 }
-
-@Composable
-private fun MenuOption(name: Int, action: () -> Unit) =
-    DropdownMenuItem({ Text(stringResource(name), style = MaterialTheme.typography.bodyLarge) }, action)
 
 @Composable
 private fun Connect(chat: ChatViewModel, onOpenPage: (Uri) -> Unit) {
@@ -235,13 +231,11 @@ private fun Connect(chat: ChatViewModel, onOpenPage: (Uri) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Text(stringResource(R.string.organize_about), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
-        Button({ onOpenPage(chat.startSignIn()) }) { Text(stringResource(R.string.connect), style = MaterialTheme.typography.titleMedium) }
+        MainButton(stringResource(R.string.connect)) { onOpenPage(chat.startSignIn()) }
         if (chat.isWaitingForCode) {
             Text(stringResource(R.string.paste_code), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
-            OutlinedTextField(code, { code = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
-            Button({ chat.useCode(code) }, enabled = code.isNotBlank() && !chat.isWorking) {
-                Text(stringResource(if (chat.isWorking) R.string.connecting else R.string.use_code), style = MaterialTheme.typography.titleMedium)
-            }
+            Field(code, { code = it }, MaterialTheme.colorScheme.surfaceContainer)
+            MainButton(stringResource(if (chat.isWorking) R.string.connecting else R.string.use_code), enabled = code.isNotBlank() && !chat.isWorking) { chat.useCode(code) }
         }
         chat.error?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
     }
@@ -289,7 +283,7 @@ private fun Welcome(chat: ChatViewModel, modifier: Modifier) = Column(
     )
     if (!chat.model.canUseTools) return@Column
     for (suggestion in stringArrayResource(R.array.chat_suggestions)) {
-        Surface({ chat.send(suggestion) }, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Surface({ chat.send(suggestion) }, shape = CircleShape, color = MaterialTheme.colorScheme.card) {
             Text(suggestion, Modifier.padding(horizontal = 20.dp, vertical = 14.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
         }
     }
@@ -304,8 +298,8 @@ private fun Item(item: ChatItem, chat: ChatViewModel, onShowActions: (App) -> Un
             }
         }
         if (item.text.isNotEmpty()) {
-            Surface(Modifier.widthIn(max = 300.dp), RoundedCornerShape(22.dp), MaterialTheme.colorScheme.surfaceContainer) {
-                SelectionContainer { Text(item.text, Modifier.padding(horizontal = 18.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyLarge) }
+            Surface(Modifier.widthIn(max = 300.dp), RoundedCornerShape(20.dp), MaterialTheme.colorScheme.surfaceContainer) {
+                SelectionContainer { Text(item.text, Modifier.padding(horizontal = 18.dp, vertical = 12.dp), style = reading) }
             }
         }
     }
@@ -315,12 +309,13 @@ private fun Item(item: ChatItem, chat: ChatViewModel, onShowActions: (App) -> Un
     )
     is ChatItem.Reply -> Column {
         SelectionContainer {
-            val body = MaterialTheme.typography.bodyLarge
+            val body = reading
+            val title = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
             Markdown(
                 rememberMarkdownState(item.markdown, retainState = true), // Otherwise it blinks each time more text arrives.
                 typography = markdownTypography(
-                    h1 = MaterialTheme.typography.titleLarge, h2 = MaterialTheme.typography.titleLarge,
-                    h3 = MaterialTheme.typography.titleMedium, text = body, paragraph = body, ordered = body, bullet = body, list = body,
+                    h1 = title, h2 = title, h3 = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    text = body, paragraph = body, ordered = body, bullet = body, list = body,
                 ),
             )
         }
@@ -371,7 +366,7 @@ private fun Item(item: ChatItem, chat: ChatViewModel, onShowActions: (App) -> Un
 /** What the model wants to use, where it goes and your answer. */
 @Composable
 private fun Ask(access: Access, chat: ChatViewModel, onAllow: (Access) -> Unit) = Surface(
-    Modifier.fillMaxWidth(), RoundedCornerShape(22.dp), MaterialTheme.colorScheme.surfaceContainer,
+    Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), MaterialTheme.colorScheme.surfaceContainer,
 ) {
     val context = LocalContext.current
     // Another question may come in the same place, and a second tap was not for it.
@@ -386,15 +381,15 @@ private fun Ask(access: Access, chat: ChatViewModel, onAllow: (Access) -> Unit) 
         if (!chat.onlyPrivate || !chat.model.isPrivate) Quiet(stringResource(R.string.ask_kept))
         if (access == Access.JOURNAL) Quiet(stringResource(R.string.ask_journal_about))
         if (access == Access.USAGE && !Usage(context).isAllowed) Quiet(stringResource(R.string.ask_usage_about))
-        Button({ if (isReady) onAllow(access) }, Modifier.padding(top = 8.dp).fillMaxWidth()) { Text(stringResource(R.string.ask_yes), style = MaterialTheme.typography.titleMedium) }
-        TextButton({ if (isReady) chat.decide(access, false) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.ask_no), style = MaterialTheme.typography.titleMedium) }
+        MainButton(stringResource(R.string.ask_yes), Modifier.padding(top = 8.dp)) { if (isReady) onAllow(access) }
+        TextButton({ if (isReady) chat.decide(access, false) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.ask_no), style = MaterialTheme.typography.titleMedium) }
     }
 }
 
 /** Tap an app to open its Android page, where you can uninstall it. */
 @Composable
 private fun Cards(cards: List<AppCard>, chat: ChatViewModel, onShowActions: (App) -> Unit) = Surface(
-    Modifier.fillMaxWidth(), RoundedCornerShape(22.dp), MaterialTheme.colorScheme.surfaceContainer,
+    Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), MaterialTheme.colorScheme.surfaceContainer,
 ) {
     val context = LocalContext.current
     Column(Modifier.padding(vertical = 6.dp)) {
@@ -412,7 +407,7 @@ private fun Cards(cards: List<AppCard>, chat: ChatViewModel, onShowActions: (App
                 }
                 Box(Modifier.size(40.dp)) { icon?.let { Image(it, null) } }
                 Column(Modifier.weight(1f).alpha(if (isGone) 0.5f else 1f)) {
-                    Text(card.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+                    Text(card.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
                     val note = if (isGone) stringResource(R.string.not_installed) else card.note
                     if (note.isNotEmpty()) Quiet(note)
                 }
@@ -459,6 +454,9 @@ private fun Modifier.breathing(): Modifier {
     return alpha(strength)
 }
 
+/** A little bolder than the menus, as there is more to read. */
+private val reading @Composable get() = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
+
 @Composable
 fun Quiet(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -480,7 +478,7 @@ private fun Composer(chat: ChatViewModel, onChooseModel: () -> Unit) {
                 text,
                 { text = it },
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+                textStyle = reading.copy(color = colors.onSurface),
                 keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences),
                 maxLines = 6,
                 cursorBrush = SolidColor(colors.onSurface),
@@ -499,11 +497,14 @@ private fun Composer(chat: ChatViewModel, onChooseModel: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AttachButton(chat)
                 Box(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                    Surface(onChooseModel, shape = CircleShape, color = colors.background) {
-                        Row(Modifier.heightIn(min = 44.dp).padding(horizontal = 16.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                    Surface(onChooseModel, shape = CircleShape, color = colors.card) {
+                        // What doesn't fit next to the name goes away, before the name gets shorter.
+                        FlowRow(
+                            Modifier.heightIn(min = 44.dp).padding(horizontal = 16.dp).wrapContentHeight(), Arrangement.spacedBy(6.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically, maxLines = 1,
+                        ) {
                             Text(
-                                chat.model.shortName, Modifier.weight(1f, fill = false),
-                                maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
+                                chat.model.shortName, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
                             )
                             chat.estimate?.let { Quiet("≈ " + about(it)) }
                             chat.currentEffort?.takeIf { chat.model.efforts.isNotEmpty() }?.let { Quiet(effortName(it)) }
@@ -513,7 +514,7 @@ private fun Composer(chat: ChatViewModel, onChooseModel: () -> Unit) {
                 val canSend = chat.isWorking || (!chat.isAttaching && chat.obstacle == null && (text.isNotBlank() || chat.drafts.isNotEmpty()))
                 Surface(
                     onClick = { if (chat.isWorking) chat.stop() else { chat.send(text); text = "" } },
-                    enabled = canSend, shape = CircleShape, color = if (canSend) colors.primary else colors.background,
+                    enabled = canSend, shape = CircleShape, color = if (canSend) colors.primary else colors.card,
                 ) {
                     Icon(
                         painterResource(if (chat.isWorking) R.drawable.ic_stop else R.drawable.ic_send),
@@ -574,12 +575,12 @@ private fun AttachButton(chat: ChatViewModel) {
             Toast.makeText(context, R.string.no_camera, Toast.LENGTH_SHORT).show()
         }
     }
-    Box {
-        IconButton({ isOpen = true }, enabled = !chat.isAttaching) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.attach)) }
-        DropdownMenu(isOpen, { isOpen = false }) {
-            MenuOption(R.string.take_photo) { isOpen = false; use(takePhoto, chat.newPhotoFile()) }
-            MenuOption(R.string.take_video) { isOpen = false; use(takeVideo, chat.newVideoFile()) }
-            MenuOption(R.string.gallery) { isOpen = false; pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }
+    IconButton({ isOpen = true }, enabled = !chat.isAttaching) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.attach)) }
+    if (isOpen) {
+        MenuSheet(R.string.attach, onClose = { isOpen = false }) { leave ->
+            Choice(stringResource(R.string.take_photo)) { leave { use(takePhoto, chat.newPhotoFile()) } }
+            Choice(stringResource(R.string.take_video)) { leave { use(takeVideo, chat.newVideoFile()) } }
+            Choice(stringResource(R.string.gallery)) { leave { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) } }
         }
     }
 }
@@ -590,7 +591,7 @@ private fun Picture(media: Media, modifier: Modifier, scale: ContentScale) {
     val context = LocalContext.current
     val picture by produceState<ImageBitmap?>(null, media) { value = withContext(Dispatchers.IO) { media.thumbnail(1024) }?.asImageBitmap() }
     Box(
-        modifier.clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable {
+        modifier.clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable {
             show(context, Intent(Intent.ACTION_VIEW).setDataAndType(media.uri(context), media.type))
         },
         Alignment.Center,
@@ -606,12 +607,9 @@ private fun Picture(media: Media, modifier: Modifier, scale: ContentScale) {
 private fun Made(media: Media, chat: ChatViewModel) = Column {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    @Composable
-    fun Action(name: Int, action: () -> Unit) = TextButton(action) { Text(stringResource(name), style = MaterialTheme.typography.bodyMedium) }
-
     Picture(media, Modifier.heightIn(min = 120.dp, max = 420.dp), ContentScale.Fit)
-    Row {
-        Action(R.string.save) {
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
+        Pill(stringResource(R.string.save)) {
             scope.launch {
                 val message = try {
                     withContext(Dispatchers.IO) { media.saveToGallery(context.applicationContext) }
@@ -622,12 +620,12 @@ private fun Made(media: Media, chat: ChatViewModel) = Column {
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             }
         }
-        Action(R.string.share) {
+        Pill(stringResource(R.string.share)) {
             val share = Intent(Intent.ACTION_SEND).setType(media.type).putExtra(Intent.EXTRA_STREAM, media.uri(context))
             share.clipData = ClipData.newRawUri(null, media.uri(context)) // Shows a preview.
             show(context, Intent.createChooser(share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
         }
-        Action(R.string.use_in_message) { chat.attachCopy(media) }
+        Pill(stringResource(R.string.use_in_message)) { chat.attachCopy(media) }
     }
 }
 

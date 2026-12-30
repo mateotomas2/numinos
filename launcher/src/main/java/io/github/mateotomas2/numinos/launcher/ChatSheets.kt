@@ -2,14 +2,20 @@ package io.github.mateotomas2.numinos.launcher
 
 import android.icu.text.CompactDecimalFormat
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,28 +23,22 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,46 +46,49 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 
 /** A few good models, how to use the chosen one and, one step further, every other model. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ModelSheet(chat: ChatViewModel, onClose: () -> Unit) {
     var page by remember { mutableIntStateOf(R.string.model) }
     var kind by remember { mutableStateOf(chat.model.kind) }
     var risky by remember { mutableStateOf<Model?>(null) }
-    fun choose(model: Model) {
-        if (chat.onlyPrivate && !model.isPrivate) {
-            risky = model
-        } else {
-            chat.choose(model)
-            onClose()
-        }
-    }
     LaunchedEffect(Unit) { chat.refreshCatalog() }
-    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        SheetTitle(page, onBack = { page = R.string.model }.takeIf { page != R.string.model })
+    BottomSheet(onClose) { leave ->
+        fun choose(model: Model) {
+            if (chat.onlyPrivate && !model.isPrivate) {
+                risky = model
+            } else {
+                chat.choose(model)
+                leave {}
+            }
+        }
+        SheetTitle(stringResource(page), onBack = { page = R.string.model }.takeIf { page != R.string.model })
         if (page == R.string.model || page == R.string.more_models) KindTabs(kind) { kind = it }
         when (page) {
             R.string.model -> MainPage(chat, kind, onOpen = { page = it }, ::choose)
             R.string.more_models -> AllModels(chat, kind, ::choose)
             else -> {
                 val values = optionValues(chat, page)
-                LazyColumn {
+                LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
                     items(values) { (value, label) ->
-                        Choice(label ?: stringResource(R.string.automatic), null, null, value == optionValue(chat, page)) {
+                        Choice(label ?: stringResource(R.string.automatic), isChosen = value == optionValue(chat, page)) {
                             if (page == R.string.effort) value?.let(chat::chooseEffort) else chat.chooseOption(OPTIONS.getValue(page), value)
                             page = R.string.model
                         }
@@ -93,56 +96,45 @@ fun ModelSheet(chat: ChatViewModel, onClose: () -> Unit) {
                 }
             }
         }
-    }
-    risky?.let { model ->
-        Question(
-            model.shortName, stringResource(R.string.keeps_data_about), stringResource(R.string.use_anyway),
-            onYes = { chat.choose(model); onClose() }, onClose = { risky = null },
-        )
+        risky?.let { model ->
+            Question(
+                model.shortName, stringResource(R.string.keeps_data_about), stringResource(R.string.use_anyway),
+                onYes = { chat.choose(model); leave {} }, onClose = { risky = null },
+            )
+        }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun KindTabs(chosen: Model.Kind, onChoose: (Model.Kind) -> Unit) =
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
-        for (kind in Model.Kind.entries) {
-            SegmentedButton(
-                kind == chosen, { onChoose(kind) }, SegmentedButtonDefaults.itemShape(kind.ordinal, Model.Kind.entries.size),
-                colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = MaterialTheme.colorScheme.primary, activeContentColor = MaterialTheme.colorScheme.onPrimary,
-                    inactiveContainerColor = Color.Transparent,
-                ),
-                icon = {},
-            ) {
-                Text(
-                    stringResource(when (kind) { Model.Kind.TEXT -> R.string.text; Model.Kind.IMAGE -> R.string.image; Model.Kind.VIDEO -> R.string.video }),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
+private fun KindTabs(chosen: Model.Kind, onChoose: (Model.Kind) -> Unit) = Pills {
+    for (kind in Model.Kind.entries) {
+        val name = when (kind) { Model.Kind.TEXT -> R.string.text; Model.Kind.IMAGE -> R.string.image; Model.Kind.VIDEO -> R.string.video }
+        Pill(stringResource(name), kind == chosen, role = Role.RadioButton) { onChoose(kind) }
     }
+}
 
 @Composable
-private fun MainPage(chat: ChatViewModel, kind: Model.Kind, onOpen: (Int) -> Unit, onChoose: (Model) -> Unit) = LazyColumn {
+private fun MainPage(chat: ChatViewModel, kind: Model.Kind, onOpen: (Int) -> Unit, onChoose: (Model) -> Unit) = LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
     val recommended = Model.recommended(chat.catalog, kind)
     val isCurrent = chat.model.kind == kind
     val shown = if (!isCurrent || recommended.any { it.id == chat.model.id }) recommended else listOf(chat.model) + recommended
     items(shown) { ModelChoice(it, it.shortName, it.id == chat.model.id, onChoose) }
     item {
         CatalogState(chat)
-        HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
         if (isCurrent) {
-            for (option in listOf(R.string.effort) + OPTIONS.keys) {
-                val values = optionValues(chat, option)
-                if (values.any { it.first != null }) {
-                    val current = optionValue(chat, option)
-                    More(option, values.find { it.first == current }?.second ?: stringResource(R.string.automatic)) { onOpen(option) }
+            Spacer(Modifier.height(10.dp))
+            Group {
+                for (option in listOf(R.string.effort) + OPTIONS.keys) {
+                    val values = optionValues(chat, option)
+                    if (values.any { it.first != null }) {
+                        val current = optionValue(chat, option)
+                        Value(option, values.find { it.first == current }?.second ?: stringResource(R.string.automatic)) { onOpen(option) }
+                    }
                 }
             }
             chat.estimate?.let { Quiet(stringResource(R.string.next_costs, about(it)), Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) }
         }
-        More(R.string.more_models, null) { onOpen(R.string.more_models) }
+        Choice(stringResource(R.string.more_models)) { onOpen(R.string.more_models) }
     }
 }
 
@@ -180,35 +172,24 @@ private fun AllModels(chat: ChatViewModel, kind: Model.Kind, onChoose: (Model) -
     val list = rememberLazyListState()
     LaunchedEffect(kind, words, needs, order) { list.scrollToItem(0) }
 
-    OutlinedTextField(
-        words, { words = it }, Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        placeholder = { Text(stringResource(R.string.search)) }, singleLine = true, shape = RoundedCornerShape(16.dp),
-    )
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
+    Field(words, { words = it }, MaterialTheme.colorScheme.card, Modifier.padding(horizontal = 24.dp, vertical = 4.dp), stringResource(R.string.search), R.drawable.ic_search)
+    Pills {
         for (need in Need.entries.filter { it.isFor(kind) }) {
-            FilterChip(
-                need in needs, { needs = if (need in needs) needs - need else needs + need },
-                { Text(needName(need), style = MaterialTheme.typography.bodyMedium) },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            )
+            Pill(needName(need), need in needs, role = Role.Checkbox) { needs = if (need in needs) needs - need else needs + need }
         }
     }
-    Row(Modifier.padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
         Quiet(pluralStringResource(R.plurals.models, found.size, found.size), Modifier.weight(1f))
         var isOpen by remember { mutableStateOf(false) }
-        Box {
-            TextButton({ isOpen = true }) { Text(orderName(order) + "  ▾", style = MaterialTheme.typography.bodyMedium) }
-            DropdownMenu(isOpen, { isOpen = false }) {
-                for (option in Order.entries.filter { it.isFor(kind) }) {
-                    DropdownMenuItem({ Text(orderName(option), style = MaterialTheme.typography.bodyLarge) }, { chosenOrder = option; isOpen = false })
-                }
+        Pill(orderName(order) + "  ▾") { isOpen = true }
+        if (isOpen) {
+            MenuSheet(R.string.order, onClose = { isOpen = false }) { leave ->
+                for (option in Order.entries.filter { it.isFor(kind) }) Choice(orderName(option), isChosen = option == order) { leave { chosenOrder = option } }
             }
         }
     }
     CatalogState(chat)
-    LazyColumn(Modifier.fillMaxHeight(), list) {
+    LazyColumn(Modifier.fillMaxHeight(), list, PaddingValues(bottom = 16.dp)) {
         items(found, key = { it.id }) { ModelChoice(it, it.name, it.id == chat.model.id, onChoose) }
     }
 }
@@ -267,33 +248,28 @@ private fun factsOf(model: Model) = listOfNotNull(
 ).joinToString(" · ")
 
 /** What this chat and this phone's key have cost. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SpentSheet(chat: ChatViewModel, onOpenPage: (Uri) -> Unit, onClose: () -> Unit) {
     LaunchedEffect(Unit) { chat.refreshAccount() }
     val spent = spentIn(chat.messages)
     val number = NumberFormat.getInstance()
-    @Composable
-    fun Line(name: Int, value: String) = Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
-        Text(stringResource(name), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
-    }
-    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        SheetTitle(R.string.spent, onBack = null)
+    BottomSheet(onClose) {
+        SheetTitle(stringResource(R.string.spent))
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
-            Line(R.string.spent_chat, dollars(spent.dollars))
-            Line(R.string.tokens_sent, number.format(spent.sent))
-            if (spent.cached > 0) Line(R.string.tokens_cached, number.format(spent.cached))
-            Line(R.string.tokens_received, number.format(spent.received))
-            if (spent.thinking > 0) Line(R.string.tokens_thinking, number.format(spent.thinking))
+            Group {
+                Value(R.string.spent_chat, dollars(spent.dollars))
+                Value(R.string.tokens_sent, number.format(spent.sent))
+                if (spent.cached > 0) Value(R.string.tokens_cached, number.format(spent.cached))
+                Value(R.string.tokens_received, number.format(spent.received))
+                if (spent.thinking > 0) Value(R.string.tokens_thinking, number.format(spent.thinking))
+            }
             chat.account?.let { account ->
-                HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                Line(R.string.spent_total, dollars(account.spent))
-                Line(R.string.spent_left, account.left?.let { dollars(it) } ?: stringResource(R.string.no_limit))
+                Group {
+                    Value(R.string.spent_total, dollars(account.spent))
+                    Value(R.string.spent_left, account.left?.let { dollars(it) } ?: stringResource(R.string.no_limit))
+                }
             }
-            TextButton({ onOpenPage(Uri.parse("https://openrouter.ai/settings/keys")) }, Modifier.padding(horizontal = 12.dp)) {
-                Text(stringResource(R.string.change_limit), style = MaterialTheme.typography.bodyLarge)
-            }
+            Choice(stringResource(R.string.change_limit)) { onOpenPage(Uri.parse("https://openrouter.ai/settings/keys")) }
         }
     }
 }
@@ -309,13 +285,14 @@ fun dollars(amount: Double): String = NumberFormat.getInstance().run {
 fun about(amount: Double) = dollars(if (amount < 0.01) amount else Math.round(amount * 100) / 100.0)
 
 @Composable
-fun Question(title: String, text: String, yes: String, onYes: () -> Unit, onClose: () -> Unit) = AlertDialog(
-    onClose,
-    confirmButton = { TextButton({ onClose(); onYes() }) { Text(yes, style = MaterialTheme.typography.bodyLarge) } },
-    dismissButton = { TextButton(onClose) { Text(stringResource(android.R.string.cancel), style = MaterialTheme.typography.bodyLarge) } },
-    title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-    text = { Text(text, style = MaterialTheme.typography.bodyLarge) },
-)
+fun Question(title: String, text: String, yes: String, onYes: () -> Unit, onClose: () -> Unit) = BottomSheet(onClose) { leave ->
+    SheetTitle(title)
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+        Text(text, Modifier.padding(horizontal = 24.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyLarge)
+        MainButton(yes, Modifier.padding(start = 24.dp, top = 16.dp, end = 24.dp)) { leave(onYes) }
+        Choice(stringResource(android.R.string.cancel)) { leave {} }
+    }
+}
 
 @Composable
 private fun CatalogState(chat: ChatViewModel) {
@@ -324,73 +301,151 @@ private fun CatalogState(chat: ChatViewModel) {
 }
 
 /** What leaves the phone. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrivacySheet(chat: ChatViewModel, onClose: () -> Unit) =
-    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        SheetTitle(R.string.privacy, onBack = null)
-        LazyColumn {
+    BottomSheet(onClose) {
+        SheetTitle(stringResource(R.string.privacy))
+        LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
             item {
-                Toggle(stringResource(R.string.only_private), chat.onlyPrivate, chat::shareOnlyPrivately) { Switch(it, null) }
-                if (chat.apps.workProfile != null) Toggle(stringResource(R.string.include_work), chat.includeWork, chat::shareWork) { Switch(it, null) }
+                Toggle(stringResource(R.string.only_private), chat.onlyPrivate, chat::shareOnlyPrivately) { OnOff(it) }
+                if (chat.apps.workProfile != null) Toggle(stringResource(R.string.include_work), chat.includeWork, chat::shareWork) { OnOff(it) }
                 Column(Modifier.padding(vertical = 12.dp)) {
                     Quiet(stringResource(R.string.share_sections), Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
                     for (access in Access.entries.filter { it.isUseful }) {
                         Toggle(stringResource(access.label), access !in chat.never, { chat.letAsk(access, it) }) {
                             Quiet(stringResource(if (it) R.string.access_ask else R.string.access_never), Modifier.padding(end = 12.dp))
-                            Switch(it, null)
+                            OnOff(it)
                         }
                     }
                 }
-                Text(
-                    stringResource(R.string.apps_to_send), Modifier.padding(start = 24.dp, top = 20.dp, bottom = 4.dp),
-                    MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
-                )
+                Quiet(stringResource(R.string.apps_to_send), Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
             }
             items(chat.candidates, key = { it.key }) { app ->
                 val label = if (app.isWork) stringResource(R.string.app_work, app.label) else app.label
-                Toggle(label, app.key !in chat.excluded, { chat.share(app, it) }) { Checkbox(it, null) }
+                Toggle(label, app.key !in chat.excluded, { chat.share(app, it) }) { if (it) Check() }
             }
         }
     }
 
+/** Like the [Sheet] of the rest of the app. What is inside can put it away and then do something. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SheetTitle(title: Int, onBack: (() -> Unit)?) = Row(Modifier.heightIn(min = 48.dp).padding(start = if (onBack == null) 24.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
-    if (onBack != null) IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
-    Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
+fun BottomSheet(onClose: () -> Unit, content: @Composable ColumnScope.(leave: (() -> Unit) -> Unit) -> Unit) {
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    ModalBottomSheet(onClose, sheetState = state, scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f)) {
+        content { action ->
+            scope.launch {
+                state.hide()
+                onClose()
+                action()
+            }
+        }
+    }
+}
+
+/** A few things to choose from. */
+@Composable
+fun MenuSheet(title: Int, onClose: () -> Unit, options: @Composable ColumnScope.(leave: (() -> Unit) -> Unit) -> Unit) = BottomSheet(onClose) { leave ->
+    SheetTitle(stringResource(title))
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) { options(leave) }
 }
 
 @Composable
-private fun Choice(title: String, note: String?, facts: String?, isChosen: Boolean, onChoose: () -> Unit) = Row(
+private fun SheetTitle(title: String, onBack: (() -> Unit)? = null) = Row(Modifier.heightIn(min = 48.dp).padding(start = if (onBack == null) 24.dp else 8.dp, end = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (onBack != null) IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
+    Text(title, style = MaterialTheme.typography.titleLarge)
+}
+
+/** What goes together, in a card of its own. */
+@Composable
+private fun Group(content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier.padding(horizontal = 12.dp).padding(bottom = 10.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.card), content = content,
+)
+
+@Composable
+fun Choice(title: String, note: String? = null, facts: String? = null, isChosen: Boolean = false, onChoose: () -> Unit) = Row(
     Modifier.fillMaxWidth().clickable(onClick = onChoose).heightIn(min = 56.dp).padding(horizontal = 24.dp, vertical = 10.dp),
     Arrangement.spacedBy(16.dp),
     Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
-        if (note != null) Text(note, style = MaterialTheme.typography.bodySmall)
-        if (!facts.isNullOrEmpty()) Text(facts, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium)
+        if (!facts.isNullOrEmpty()) Quiet(facts)
     }
-    if (isChosen) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(22.dp))
+    if (isChosen) Check()
 }
 
 @Composable
-private fun More(title: Int, value: String?, onOpen: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clickable(onClick = onOpen).heightIn(min = 56.dp).padding(horizontal = 24.dp),
-    verticalAlignment = Alignment.CenterVertically,
+private fun Check() = Icon(painterResource(R.drawable.ic_check), null, Modifier.size(22.dp))
+
+/** Something with what it is now. */
+@Composable
+private fun Value(title: Int, value: String, onOpen: (() -> Unit)? = null) = Row(
+    Modifier.fillMaxWidth().clickable(enabled = onOpen != null) { onOpen?.invoke() }.heightIn(min = 52.dp).padding(horizontal = 24.dp),
+    Arrangement.spacedBy(24.dp),
+    Alignment.CenterVertically,
 ) {
     Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-    if (value != null) Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-    Icon(painterResource(R.drawable.ic_chevron), null, Modifier.padding(start = 8.dp).size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
 }
 
 @Composable
 private fun Toggle(title: String, isOn: Boolean, onChange: (Boolean) -> Unit, control: @Composable (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth().toggleable(isOn, role = Role.Checkbox, onValueChange = onChange).heightIn(min = 52.dp).padding(horizontal = 24.dp),
+    Modifier.fillMaxWidth().toggleable(isOn, role = Role.Checkbox, onValueChange = onChange).heightIn(min = 56.dp).padding(horizontal = 24.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Text(title, Modifier.weight(1f).padding(end = 16.dp), style = MaterialTheme.typography.bodyLarge)
+    Text(title, Modifier.weight(1f).padding(end = 16.dp), style = MaterialTheme.typography.titleMedium)
     control(isOn)
+}
+
+@Composable
+private fun OnOff(isOn: Boolean) = MaterialTheme.colorScheme.run {
+    Switch(isOn, null, colors = SwitchDefaults.colors(uncheckedThumbColor = onSurfaceVariant, uncheckedTrackColor = card, uncheckedBorderColor = Color.Transparent))
+}
+
+@Composable
+private fun Pills(content: @Composable RowScope.() -> Unit) =
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp), content = content)
+
+/** The chosen one stands out, like the categories of the search. */
+@Composable
+fun Pill(text: String, isChosen: Boolean = false, role: Role = Role.Button, onTap: () -> Unit) = MaterialTheme.colorScheme.run {
+    val tap = if (role == Role.Button) Modifier.clickable(role = role, onClick = onTap) else Modifier.selectable(isChosen, role = role, onClick = onTap)
+    Text(
+        text,
+        Modifier.minimumInteractiveComponentSize().clip(CircleShape).background(if (isChosen) primary else card).then(tap).padding(horizontal = 16.dp, vertical = 7.dp),
+        color = if (isChosen) onPrimary else onSurface, maxLines = 1, style = MaterialTheme.typography.bodyLarge,
+    )
+}
+
+/** The main thing to do. */
+@Composable
+fun MainButton(name: String, modifier: Modifier = Modifier, enabled: Boolean = true, onTap: () -> Unit) =
+    Button(onTap, modifier.fillMaxWidth().heightIn(min = 52.dp), enabled) { Text(name, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium) }
+
+/** Where you write, like the field of the search. */
+@Composable
+fun Field(text: String, onChange: (String) -> Unit, color: Color, modifier: Modifier = Modifier, hint: String = "", icon: Int? = null) {
+    val colors = MaterialTheme.colorScheme
+    BasicTextField(
+        text, onChange, modifier.fillMaxWidth(),
+        textStyle = MaterialTheme.typography.titleMedium.copy(color = colors.onSurface), singleLine = true, cursorBrush = SolidColor(colors.onSurface),
+        decorationBox = { field ->
+            Row(
+                Modifier.background(color, RoundedCornerShape(28.dp)).padding(horizontal = 20.dp, vertical = 14.dp),
+                Arrangement.spacedBy(14.dp),
+                Alignment.CenterVertically,
+            ) {
+                if (icon != null) Icon(painterResource(icon), null, tint = colors.onSurfaceVariant)
+                Box(Modifier.weight(1f)) {
+                    if (text.isEmpty()) Text(hint, color = colors.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
+                    field()
+                }
+            }
+        },
+    )
 }
 
 @Composable

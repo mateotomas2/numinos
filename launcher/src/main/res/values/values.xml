@@ -468,6 +468,7 @@
     <string name="need_sound">With sound</string>
     <string name="need_private">Keeps no data</string>
     <string name="keeps_data">May keep data</string>
+    <string name="order">Order</string>
     <string name="order_newest">Newest</string>
     <string name="order_cheapest">Cheapest</string>
     <string name="order_dearest">Most expensive</string>
