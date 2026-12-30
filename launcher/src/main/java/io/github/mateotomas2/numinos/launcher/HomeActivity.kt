@@ -556,10 +556,10 @@ class HomeActivity : Activity() {
         phrase.textSize = settings.phraseSize.toFloat()
         phrase.visibility = visibleIf(settings.phrase != null)
         if (search.visibility == View.VISIBLE) return
-        val before = wallpaper.visibility
+        val before = isOverSomething
         wallpaper.start()
         look.show()
-        if (wallpaper.visibility == before) fitRecent() else showRecent() // Names fade less over a background.
+        if (isOverSomething == before) fitRecent() else showRecent()
     }
 
     /** The settings can stay open, to try others. */
@@ -582,7 +582,7 @@ class HomeActivity : Activity() {
         if (scroll.height == 0 || recent.childCount == 0) return
         val density = resources.displayMetrics.density
         val room = scroll.height - clock.height - 48 * density // With some air around them.
-        val height = (room / recent.childCount).coerceIn(32 * density, look.row)
+        val height = (room / recent.childCount - look.gap).coerceIn(32 * density, look.row)
         for (i in 0 until recent.childCount) look.fit(recent.getChildAt(i), height)
     }
 
@@ -600,10 +600,13 @@ class HomeActivity : Activity() {
         return getString(R.string.time_of_limit, duration(time), duration(limit))
     }
 
+    /** Names fade less over a background or a panel. */
+    private val isOverSomething get() = wallpaper.visibility == View.VISIBLE || look.isOnApps
+
     /** Names fade as you use the app more. Paused ones are faint too. */
     private fun strengthOf(app: App) = when {
         app.isWork && apps.isWorkPaused -> 0.5f
-        else -> 1 - (if (wallpaper.visibility == View.VISIBLE) FADE_OVER else FADE) * ((today?.of(app) ?: 0).toFloat() / LONG_USE).coerceAtMost(1f)
+        else -> 1 - (if (isOverSomething) FADE_OVER else FADE) * ((today?.of(app) ?: 0).toFloat() / LONG_USE).coerceAtMost(1f)
     }
 
     private fun showUsageToday() {
@@ -715,6 +718,6 @@ class HomeActivity : Activity() {
         const val LONG_USE = 60 * 60_000L // A day's use that fades the name completely...
         const val MUCH_USE = 4 * 3_600_000L // Of all the apps, in a day.
         const val FADE = 0.6f // ...which still leaves it readable...
-        const val FADE_OVER = 0.25f // ...also over a background.
+        const val FADE_OVER = 0.25f // ...also over a background or a panel.
     }
 }

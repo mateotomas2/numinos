@@ -1,5 +1,13 @@
 Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
 
+## 0.32.0
+- Ajustes, Cristal ahora se llama Paneles. Eliges el tipo: cristal, liso, papel, metal o neón, cada uno con sus controles.
+- La IA puede hacerte un panel nuevo. Por ejemplo: «hazme un panel de madera detrás de las apps».
+- Eliges dónde va: apps, hora y botones de abajo.
+- Eliges la forma: uno para todas las apps o uno por app, con borde o sin él, y con las esquinas rectas o redondas. Uno por app con las esquinas al máximo quedan como píldoras.
+- Los estilos guardan también los paneles.
+- Yin y yang: ahora el propio fondo pinta la hora y la fecha, así que sus colores no se quedan atrás.
+
 ## 0.31.0
 - El cristal es nuevo, al estilo del de Mac: transparente, con los bordes curvos que doblan el fondo y brillo en las esquinas.
 - Se ilumina donde lo tocas.

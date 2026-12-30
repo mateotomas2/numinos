@@ -10,10 +10,11 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** The home screen for the model, which designs it: phrases, backgrounds that it paints, letters, spaces and glass. */
+/** The home screen for the model, which designs it: phrases, backgrounds that it paints, letters, spaces and panels. */
 class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
     private val settings = HomeSettings(context.getSharedPreferences("launcher", Context.MODE_PRIVATE))
     private val wallpapers = Wallpapers(context)
+    private val panels = Panels(context)
     private val look = Look(context)
     private val styles = HomeStyles(context)
 
@@ -21,36 +22,36 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
     var picture: File? = null
 
     override val rules = "Home screen: a clock with the date, sometimes a phrase that changes each day, a short list of apps and behind everything a living " +
-        "background. You design it: the background, the letters, the spaces and the glass behind the apps. Change it only when the person asks for it, and only what they ask. " +
-        "First call read_home_look, which has how it is now and how to write a background. If the code of a background fails, correct it and try again, three times at most. " +
+        "background. You design it: the background, the letters, the spaces and the panels behind the apps. Change it only when the person asks for it, and only what they ask. " +
+        "First call read_home_look, which has how it is now and how to write a background or a panel. If the code fails, correct it and try again, three times at most. " +
         "If you can see pictures, call $PICTURE after you change how it looks, and correct what looks bad or can't be read, twice at most. " +
         "When they want something new or a big change, first save how it is with save_home_style, unless it is already saved."
 
     override val tools = listOf(
-        Tool("read_home_look", "How the home screen is: phrases, backgrounds, controls, design and saved styles, and how to write a new background.", changes = false) { read() },
+        Tool("read_home_look", "How the home screen is: phrases, backgrounds, controls, design and saved styles, and how to write a new background or panel.", changes = false) { read() },
         Tool(PICTURE, "A picture of how the home screen looks now, with made-up apps.", changes = false) { showPicture() },
         Tool(
             "set_home_phrases", "Replaces all the phrases of the home screen. Keep those that the person doesn't want to change. None leaves it without phrase.",
             """"phrases":{"type":"array","items":{"type":"string"},"description":"Short, without quotation marks"},"size":{"type":"integer","description":"Of the letters, from ${HomeSettings.SMALLEST} to ${HomeSettings.LARGEST}"}""",
             setOf("size"), run = ::setPhrases,
         ),
-        Tool("set_home_design", "Changes the letters, the spaces and the glass. Say only what changes.", DESIGN, DESIGN_WORDS, run = ::setDesign),
+        Tool("set_home_design", "Changes the letters, the spaces and the shape of the panels. Say only what changes.", DESIGN, DESIGN_WORDS, run = ::setDesign),
         Tool(
-            "make_home_wallpaper", "Saves a background and shows it. With the name of one that you made before, it replaces it.",
-            """"name":{"type":"string","description":"One or two words in the person's language"},"code":{"type":"string","description":"AGSL"},"controls":{"type":"array","description":"What the person can adjust",
+            "make_home_wallpaper", "Saves a background, or a panel, and shows it. With the name of one that you made before, it replaces it.",
+            """$WHAT"name":{"type":"string","description":"One or two words in the person's language"},"code":{"type":"string","description":"AGSL"},"controls":{"type":"array","description":"What the person can adjust",
             "items":{"type":"object","properties":{"key":{"type":"string","description":"Its name in the code"},"label":{"type":"string","description":"One or two words in the person's language"},
             "value":{"description":"To begin with: a number, or a color like #2A6F7F"},"min":{"type":"number"},"max":{"type":"number"}},"required":["key","label","value"]}}""",
-            setOf("controls"), run = ::make,
+            setOf("what", "controls"), run = ::make,
         ),
         Tool(
-            "choose_home_wallpaper", "Shows one of the backgrounds there are.",
-            """"name":{"type":"string","description":"Empty for the plain one"}""", run = ::choose,
+            "choose_home_wallpaper", "Shows one of the backgrounds, or of the panels, there are.",
+            """$WHAT"name":{"type":"string","description":"Empty for the usual one"}""", setOf("what"), run = ::choose,
         ),
         Tool(
-            "set_home_controls", "Moves the controls of the background that shows.",
-            """"values":{"type":"object","description":"The key of each control that changes, with its number or its color like #2A6F7F"}""", run = ::setControls,
+            "set_home_controls", "Moves the controls of the background, or of the panel, that shows.",
+            """$WHAT"values":{"type":"object","description":"The key of each control that changes, with its number or its color like #2A6F7F"}""", setOf("what"), run = ::setControls,
         ),
-        Tool("remove_home_wallpaper", "Deletes a background that you made.", """"name":{"type":"string"}""") { remove(it.getString("name")) },
+        Tool("remove_home_wallpaper", "Deletes a background, or a panel, that you made.", """$WHAT"name":{"type":"string"}""", setOf("what"), run = ::remove),
         Tool("save_home_style", "Saves how everything looks now under a name, to come back to it. The same name replaces it.", """"name":{"type":"string","description":"One or two words in the person's language"}""") { saveStyle(it.getString("name")) },
         Tool("use_home_style", "Makes everything look as in a saved style.", """"name":{"type":"string"}""") { useStyle(it.getString("name")) },
     )
@@ -64,7 +65,10 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
             if (chosen != null) {
                 answer.put("controls", JSONArray(chosen.controls.map { it.toJson().put("label", it.nameIn(context)).put("value", it.say(wallpapers.valueOf(chosen, it))) }))
             }
-            answer.put("how_to_write_one", Wallpapers.GUIDE.trim())
+            val panel = panels.current
+            answer.put("how_to_write_one", Wallpapers.GUIDE.trim()).put("panels", JSONArray(panels.all.map { it.nameIn(context) })).put("panels_made_by_you", JSONArray(panels.own.map { it.name }))
+                .put("panel", panel.nameIn(context)).put("panel_code", panel.code).put("how_to_write_a_panel", Panels.GUIDE.trim())
+                .put("panel_controls", JSONArray(panel.controls.map { it.toJson().put("label", it.nameIn(context)).put("value", it.say(panels.valueOf(panel, it))) }))
         } else {
             answer.put("backgrounds", OLD)
         }
@@ -80,7 +84,8 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
     private fun design() = JSONObject().apply {
         for (amount in Amount.entries) put(amount.word, look[amount])
         put("clock_letter", look.clockLetter.title).put("letter", look.letter.title).put("letter_thickness", look.weight)
-        put("letter_size", (LetterSize.of(context) * 100).roundToInt()).put("glass_on_apps", look.isGlassOnApps).put("glass_on_clock", look.isGlassOnClock).put("glass_numbers", look.areNumbersGlass)
+        put("letter_size", (LetterSize.of(context) * 100).roundToInt()).put("panel_on_apps", look.isPanelOnApps).put("panel_on_clock", look.isPanelOnClock)
+            .put("panel_on_buttons", look.isPanelOnButtons).put("one_panel_per_app", look.isPanelSplit).put("panel_border", look.hasPanelBorder).put("glass_numbers", look.areNumbersGlass)
     }
 
     private fun setDesign(input: JSONObject): Outcome {
@@ -95,13 +100,17 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
         for (amount in Amount.entries) if (!input.isNull(amount.word)) look[amount] = input.getInt(amount.word).coerceIn(amount.least, amount.most)
         if (!input.isNull("letter_thickness")) look.weight = Look.WEIGHTS.keys.minBy { abs(it - input.getInt("letter_thickness")) }
         if (!input.isNull("letter_size")) LetterSize.set(context, input.getInt("letter_size").coerceIn(LetterSize.LEAST, LetterSize.MOST) / 100f)
-        if (!input.isNull("glass_on_apps")) look.isGlassOnApps = input.getBoolean("glass_on_apps")
-        if (!input.isNull("glass_on_clock")) look.isGlassOnClock = input.getBoolean("glass_on_clock")
+        if (!input.isNull("panel_on_apps")) look.isPanelOnApps = input.getBoolean("panel_on_apps")
+        if (!input.isNull("panel_on_clock")) look.isPanelOnClock = input.getBoolean("panel_on_clock")
+        if (!input.isNull("panel_on_buttons")) look.isPanelOnButtons = input.getBoolean("panel_on_buttons")
+        if (!input.isNull("one_panel_per_app")) look.isPanelSplit = input.getBoolean("one_panel_per_app")
+        if (!input.isNull("panel_border")) look.hasPanelBorder = input.getBoolean("panel_border")
         if (!input.isNull("glass_numbers")) look.areNumbersGlass = input.getBoolean("glass_numbers")
         val after = design()
         val names = Amount.entries.associate { it.word to it.title } + mapOf(
             "clock_letter" to R.string.letters_clock, "letter" to R.string.letters_rest, "letter_thickness" to R.string.letters_weight,
-            "letter_size" to R.string.letters_everywhere, "glass_on_apps" to R.string.glass_apps, "glass_on_clock" to R.string.glass_clock, "glass_numbers" to R.string.glass_numbers,
+            "letter_size" to R.string.letters_everywhere, "panel_on_apps" to R.string.glass_apps, "panel_on_clock" to R.string.glass_clock,
+            "panel_on_buttons" to R.string.panel_buttons, "one_panel_per_app" to R.string.panel_split, "panel_border" to R.string.panel_border, "glass_numbers" to R.string.glass_numbers,
         )
         val lines = after.keys().asSequence().filter { after.get(it) != before.get(it) }.map { word ->
             val value = after.get(word)
@@ -111,18 +120,19 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
     }
 
     private fun setControls(input: JSONObject): Outcome {
-        val one = wallpapers.chosen ?: return failure("the plain background has no controls")
+        val kind = kindOf(input)
+        val one = (if (kind is Panels) kind.current else kind.chosen) ?: return failure("the plain background has no controls")
         val given = input.getJSONObject("values")
         val lines = mutableListOf<String>()
-        val values = wallpapers.valuesOf(one.name)
+        val values = kind.valuesOf(one.name)
         for (key in given.keys()) {
             val control = one.controls.find { it.key == key } ?: return failure("it has no control called $key. It has: ${one.controls.map { it.key }}")
             val value = control.hear(given.get(key)) ?: return failure("$key has to be ${if (control.isColor) "a color like #2A6F7F" else "a number"}")
             values.put(key, value)
             lines += "${control.nameIn(context)}: ${control.say(value)}"
         }
-        wallpapers.setValues(one.name, values)
-        return done("Done", context.getString(R.string.tool_home_controls, one.nameIn(context)), lines)
+        kind.setValues(one.name, values)
+        return done("Done", context.getString(if (kind is Panels) R.string.tool_home_panel_controls else R.string.tool_home_controls, one.nameIn(context)), lines)
     }
 
     private fun saveStyle(given: String): Outcome {
@@ -150,9 +160,10 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
 
     private fun make(input: JSONObject): Outcome {
         if (Build.VERSION.SDK_INT < 33) return failure(OLD)
+        val kind = kindOf(input)
         val name = input.getString("name").trim().take(30)
         if (name.isEmpty()) return failure("the name is empty")
-        if (find(name)?.title.let { it != null && it != 0 }) return failure("$name is one of those of the app. Use another name.")
+        if (kind.find(name)?.title.let { it != null && it != 0 }) return failure("$name is one of those of the app. Use another name.")
         val code = input.getString("code").trim().removePrefix("```agsl").removePrefix("```glsl").removePrefix("```").removeSuffix("```").trim()
         if (code.length > LONGEST) return failure("the code is too long. Make it simpler.")
         val controls = try {
@@ -160,40 +171,47 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
         } catch (error: IllegalArgumentException) {
             return failure("${error.message}. Nothing changed.")
         }
-        val one = Wallpaper(find(name)?.name ?: name, code, controls = controls)
+        val one = Wallpaper(kind.find(name)?.name ?: name, code, controls = controls)
         try {
-            Wallpapers.compile(one)
-            if (one.hasInk) Wallpapers.compileInk(one)
+            if (kind is Panels) Panels.compile(one) else Wallpapers.compile(one)
+            if (kind !is Panels && one.hasInk) Wallpapers.compileInk(one)
         } catch (error: IllegalArgumentException) {
-            return failure("the code doesn't compile, and nothing changed. The line numbers count ${Wallpapers.LINES_BEFORE + controls.size} lines before yours. ${error.message?.take(1_500)}")
+            return failure("the code doesn't compile, and nothing changed. The line numbers count ${(if (kind is Panels) Panels.LINES_BEFORE else Wallpapers.LINES_BEFORE) + controls.size} lines before yours. ${error.message?.take(1_500)}")
         }
-        wallpapers.add(one)
-        wallpapers.setValues(one.name, JSONObject()) // What they had moved was of the one before.
-        wallpapers.chosen = one
-        return done("Done. It shows now on the home screen. If you can see pictures, call $PICTURE to check it. If not, ask the person how it looks.", context.getString(R.string.tool_home_made, one.name), controls.map { it.nameIn(context) })
+        kind.add(one)
+        kind.setValues(one.name, JSONObject()) // What they had moved was of the one before.
+        kind.chosen = one
+        if (kind is Panels && !look.isPanelOnApps && !look.isPanelOnClock) look.isPanelOnApps = true // Or nobody would see it.
+        return done("Done. It shows now on the home screen. If you can see pictures, call $PICTURE to check it. If not, ask the person how it looks.", context.getString(if (kind is Panels) R.string.tool_home_panel_made else R.string.tool_home_made, one.name), controls.map { it.nameIn(context) })
     }
 
     private fun choose(input: JSONObject): Outcome {
         if (!Wallpapers.IS_POSSIBLE) return failure(OLD)
+        val kind = kindOf(input)
         val name = input.getString("name").trim()
-        val one = find(name)
-        if (one == null && name.isNotEmpty()) return failure("there is no background called $name. They are: ${wallpapers.all.map { it.nameIn(context) }}")
-        wallpapers.chosen = one
-        val shown = wallpapers.chosen?.nameIn(context) ?: context.getString(R.string.wallpaper_plain)
-        return done("Done. It shows $shown.", context.getString(R.string.tool_home_chosen, shown))
+        val one = kind.find(name)
+        if (one == null && name.isNotEmpty()) return failure("there is none called $name. They are: ${kind.all.map { it.nameIn(context) }}")
+        kind.chosen = one
+        val shown = (if (kind is Panels) kind.current else kind.chosen)?.nameIn(context) ?: context.getString(R.string.wallpaper_plain)
+        return done("Done. It shows $shown.", context.getString(if (kind is Panels) R.string.tool_home_panel_chosen else R.string.tool_home_chosen, shown))
     }
 
-    private fun remove(name: String): Outcome {
-        val one = wallpapers.own.find { it.name.equals(name.trim(), ignoreCase = true) } ?: return failure("you didn't make any called $name. You made: ${wallpapers.own.map { it.name }}")
-        wallpapers.remove(one.name)
-        return done("Done", context.getString(R.string.tool_home_removed, one.name))
+    private fun remove(input: JSONObject): Outcome {
+        val kind = kindOf(input)
+        val name = input.getString("name")
+        val one = kind.own.find { it.name.equals(name.trim(), ignoreCase = true) } ?: return failure("you didn't make any called $name. You made: ${kind.own.map { it.name }}")
+        kind.remove(one.name)
+        return done("Done", context.getString(if (kind is Panels) R.string.tool_home_panel_removed else R.string.tool_home_removed, one.name))
     }
 
     private fun phrases() = settings.phrases.lines().map { it.trim() }.filter { it.isNotEmpty() }
 
-    private fun find(name: String) = wallpapers.all.find { it.nameIn(context).equals(name, ignoreCase = true) || it.name.equals(name, ignoreCase = true) }
+    private fun kindOf(input: JSONObject): Shaders = if (input.optString("what") == "panel") panels else wallpapers
 
-    override fun state() = wallpapers.own.associate { OWN + it.name to it.toJson().toString() } +
+    private fun Shaders.find(name: String) = all.find { it.nameIn(context).equals(name, ignoreCase = true) || it.name.equals(name, ignoreCase = true) }
+
+    override fun state() = panels.own.associate { PANEL_OWN + it.name to it.toJson().toString() } +
+        panels.all.associate { PANEL_VALUES + it.name to panels.valuesOf(it.name).toString() }.filterValues { it != "{}" } + (PANEL to panels.current.name) + wallpapers.own.associate { OWN + it.name to it.toJson().toString() } +
         wallpapers.all.associate { VALUES + it.name to wallpapers.valuesOf(it.name).toString() }.filterValues { it != "{}" } +
         look.values().mapKeys { (key, _) -> LOOK + key } + styles.own.mapKeys { (name, _) -> STYLE + name } + mapOf(
             PHRASES to settings.phrases, SIZE to settings.phraseSize.toString(), CHOSEN to wallpapers.chosen?.name.orEmpty(), LETTER_SIZE to LetterSize.of(context).toString(),
@@ -207,6 +225,9 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
             else -> wallpapers.add(Wallpaper(name, value)) // Until 0.28.0 it was only the code.
         }
         for ((name, value) in those(VALUES)) wallpapers.setValues(name, JSONObject(value ?: "{}"))
+        for ((name, value) in those(PANEL_OWN)) if (value == null) panels.remove(name) else panels.add(Wallpaper.of(JSONObject(value)))
+        for ((name, value) in those(PANEL_VALUES)) panels.setValues(name, JSONObject(value ?: "{}"))
+        values[PANEL]?.let { name -> panels.chosen = panels.all.find { it.name == name } }
         look.put(those(LOOK))
         for ((name, value) in those(STYLE)) if (value == null) styles.remove(name) else styles.save(name, value)
         values[PHRASES]?.let { settings.phrases = it }
@@ -225,19 +246,24 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
         private const val SIZE = "size"
         private const val CHOSEN = "chosen"
         private const val VALUES = "values:"
+        private const val PANEL_OWN = "panel_own:"
+        private const val PANEL_VALUES = "panel_values:"
+        private const val PANEL = "panel"
+        private const val WHAT = """"what":{"type":"string","enum":["background","panel"],"description":"A background if you don't say it"},"""
         private const val LOOK = "look:"
         private const val STYLE = "style:"
         private const val LETTER_SIZE = "letter_size"
 
         private val LETTERS = Letter.entries.joinToString(",") { "\"${it.title}\"" }
         private val HINTS = mapOf(
-            Amount.CLOCK_HEIGHT to "0 at the top, 100 right over the apps", Amount.CLOCK_GAP to "between the time and the date", Amount.LETTERS to "hundredths of their size", Amount.FROST to "0 is clear glass and 100 frosted",
+            Amount.CLOCK_HEIGHT to "0 at the top, 100 right over the apps", Amount.CLOCK_GAP to "between the time and the date", Amount.LETTERS to "hundredths of their size", Amount.FROST to "how blurred it is behind the panels, 0 for clear glass",
         )
         private val DESIGN = Amount.entries.joinToString(",") {
             """"${it.word}":{"type":"integer","description":"${listOfNotNull(HINTS[it], "from ${it.least} to ${it.most}", "usually ${it.usual}").joinToString(", ")}"}"""
         } + ""","clock_letter":{"type":"string","enum":[$LETTERS]},"letter":{"type":"string","enum":[$LETTERS],"description":"Of all but the clock, in the whole app"},
             "letter_thickness":{"type":"integer","enum":[300,400,500]},"letter_size":{"type":"integer","description":"Percent, from ${LetterSize.LEAST} to ${LetterSize.MOST}, in the whole app"},
-            "glass_on_apps":{"type":"boolean"},"glass_on_clock":{"type":"boolean"},"glass_numbers":{"type":"boolean","description":"The clock made of glass. It takes the place of glass_on_clock"}"""
-        private val DESIGN_WORDS = Amount.entries.map { it.word }.toSet() + setOf("clock_letter", "letter", "letter_thickness", "letter_size", "glass_on_apps", "glass_on_clock", "glass_numbers")
+            "panel_on_apps":{"type":"boolean"},"panel_on_clock":{"type":"boolean"},"panel_on_buttons":{"type":"boolean"},"one_panel_per_app":{"type":"boolean","description":"With the largest corners each one is a pill"},
+            "panel_border":{"type":"boolean"},"glass_numbers":{"type":"boolean","description":"The clock made of glass. It takes the place of panel_on_clock"}"""
+        private val DESIGN_WORDS = Amount.entries.map { it.word }.toSet() + setOf("clock_letter", "letter", "letter_thickness", "letter_size", "panel_on_apps", "panel_on_clock", "panel_on_buttons", "one_panel_per_app", "panel_border", "glass_numbers")
     }
 }

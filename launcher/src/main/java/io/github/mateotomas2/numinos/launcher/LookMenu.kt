@@ -16,63 +16,59 @@ import kotlin.math.roundToInt
 /** The settings of how the home screen looks. It changes behind them: after [onLook] at once, and after [onLetters] the screen has to be made again, with these settings open or not. */
 class LookMenu(private val activity: Activity, private val actions: AppActions, private val onLook: () -> Unit, private val onLetters: (Boolean) -> Unit) {
     private val wallpapers = Wallpapers(activity)
+    private val panels = Panels(activity)
     private val look = Look(activity)
     private val styles = HomeStyles(activity)
 
     fun addTo(sheet: Sheet) = sheet.run {
         value(string(R.string.styles), "", R.drawable.ic_styles, ::showStyles)
         if (Wallpapers.IS_POSSIBLE) {
-            value(string(R.string.wallpaper), wallpapers.chosen?.nameIn(activity) ?: string(R.string.wallpaper_plain), R.drawable.ic_image, ::showWallpapers)
-            value(string(R.string.glass), string(nameOfGlass()), R.drawable.ic_glass, ::showGlass)
+            value(string(R.string.wallpaper), wallpapers.chosen?.nameIn(activity) ?: string(R.string.wallpaper_plain), R.drawable.ic_image, { showAll(wallpapers) })
+            value(string(R.string.panels), nameOfPanels(), R.drawable.ic_glass, ::showPanels)
         }
         val kinds = listOf(look.clockLetter.title, look.letter.title).distinct().joinToString(", ")
         value(string(R.string.letters), kinds, R.drawable.ic_letters, ::showLetters)
         value(string(R.string.spaces), "", R.drawable.ic_spaces, ::showSpaces)
     }
 
-    private fun nameOfGlass() = when {
-        look.isGlassOnApps && (look.isGlassOnClock || look.areNumbersGlass) -> R.string.glass_both
-        look.isGlassOnApps -> R.string.glass_apps
-        look.isGlassOnClock -> R.string.glass_clock
-        look.areNumbersGlass -> R.string.glass_numbers
-        else -> R.string.glass_none
-    }
+    private fun nameOfPanels() = if (look.isPanelOnApps || look.isPanelOnClock || look.isPanelOnButtons) panels.current.nameIn(activity) else string(R.string.glass_none)
 
-    private fun showWallpapers(): Unit = open(R.string.wallpaper) {
-        val chosen = wallpapers.chosen
-        val adjust = value(string(R.string.wallpaper_adjust), "", R.drawable.ic_settings, ::showControls)
+    /** The backgrounds or the panels. */
+    private fun showAll(kind: Shaders): Unit = open(if (kind is Panels) R.string.panel_kind else R.string.wallpaper) {
+        val chosen = if (kind is Panels) kind.current else kind.chosen
+        val adjust = value(string(if (kind is Panels) R.string.panel_adjust else R.string.wallpaper_adjust), "", R.drawable.ic_settings) { showControls(kind) }
         adjust.visibility = visibleIf(chosen?.controls?.isNotEmpty() == true)
         val rows = mutableListOf<View>()
-        for (one in listOf(null) + wallpapers.all) {
+        for (one in if (kind is Panels) kind.all else listOf(null) + kind.all) {
             rows += choice(one?.nameIn(activity) ?: string(R.string.wallpaper_plain), one?.name == chosen?.name) { row ->
-                wallpapers.chosen = one
+                kind.chosen = one
                 rows.forEach { mark(it, it == row) }
                 adjust.visibility = visibleIf(one?.controls?.isNotEmpty() == true)
                 onLook()
             }
         }
-        text(string(R.string.wallpaper_about))
+        text(string(if (kind is Panels) R.string.panel_about else R.string.wallpaper_about))
         action(string(R.string.wallpaper_make)) { activity.startActivity(Intent(activity, ChatActivity::class.java)) }
-        if (wallpapers.own.isNotEmpty()) action(string(R.string.wallpaper_delete), ::showOwn)
+        if (kind.own.isNotEmpty()) action(string(if (kind is Panels) R.string.panel_delete else R.string.wallpaper_delete)) { showOwn(kind) }
     }
 
     /** A color has a slider for each side of it. */
-    private fun showControls(): Unit = open(R.string.wallpaper_adjust) {
-        val one = wallpapers.chosen ?: return@open
+    private fun showControls(kind: Shaders): Unit = open(if (kind is Panels) R.string.panel_adjust else R.string.wallpaper_adjust) {
+        val one = (if (kind is Panels) kind.current else kind.chosen) ?: return@open
         for (control in one.controls) {
             fun set(value: Double) {
-                wallpapers.setValue(one, control, value)
+                kind.setValue(one, control, value)
                 onLook()
             }
             if (!control.isColor) {
-                val now = (wallpapers.valueOf(one, control) - control.least) / (control.most - control.least)
+                val now = (kind.valueOf(one, control) - control.least) / (control.most - control.least)
                 slider(control.nameIn(activity), 100, (now * 100).roundToInt(), { activity.getString(R.string.percent, it) }, isSeenAlone = true) {
                     set(control.least + (control.most - control.least) * it / 100)
                 }
                 continue
             }
             heading(control.nameIn(activity))
-            val parts = FloatArray(3).also { Color.colorToHSV(wallpapers.valueOf(one, control).toInt(), it) }
+            val parts = FloatArray(3).also { Color.colorToHSV(kind.valueOf(one, control).toInt(), it) }
             fun part(title: Int, i: Int, most: Int) = slider(string(title), most, (parts[i] * if (i == 0) 1 else 100).roundToInt(), { "$it" }, isSeenAlone = true) {
                 parts[i] = if (i == 0) it.toFloat() else it / 100f
                 set(Color.HSVToColor(parts).toDouble())
@@ -82,9 +78,9 @@ class LookMenu(private val activity: Activity, private val actions: AppActions, 
             part(R.string.color_light, 2, 100)
         }
         action(string(R.string.look_reset)) {
-            wallpapers.setValues(one.name, JSONObject())
+            kind.setValues(one.name, JSONObject())
             onLook()
-            showControls()
+            showControls(kind)
         }
     }
 
@@ -129,35 +125,34 @@ class LookMenu(private val activity: Activity, private val actions: AppActions, 
         name.requestFocus()
     }
 
-    private fun showOwn() = open(R.string.wallpaper_delete) {
-        for (one in wallpapers.own) action(one.name) {
-            wallpapers.remove(one.name)
+    private fun showOwn(kind: Shaders) = open(if (kind is Panels) R.string.panel_delete else R.string.wallpaper_delete) {
+        for (one in kind.own) action(one.name) {
+            kind.remove(one.name)
             onLook()
-            showWallpapers()
+            showAll(kind)
         }
     }
 
-    private fun showGlass() = open(R.string.glass) {
-        if (wallpapers.chosen == null) text(string(R.string.glass_about))
-        choice(string(R.string.glass_apps), look.isGlassOnApps) { row ->
-            look.isGlassOnApps = !row.isSelected
-            mark(row, look.isGlassOnApps)
-            onLook()
+    private fun showPanels() = open(R.string.panels) {
+        value(string(R.string.panel_kind), panels.current.nameIn(activity), R.drawable.ic_glass) { showAll(panels) }
+        if (panels.current.controls.isNotEmpty()) value(string(R.string.panel_adjust), "", R.drawable.ic_settings) { showControls(panels) }
+        if (wallpapers.chosen == null && panels.current.name == Panels.GLASS) text(string(R.string.glass_about))
+        val switches = mutableListOf<Pair<View, () -> Boolean>>()
+        fun switch(name: Int, now: () -> Boolean, set: (Boolean) -> Unit) {
+            switches += choice(string(name), now()) {
+                set(!now())
+                for ((row, isOn) in switches) mark(row, isOn()) // One can turn another off.
+                onLook()
+            } to now
         }
-        val ofClock = mutableListOf<View>() // One or the other.
-        fun showClock() {
-            mark(ofClock[0], look.isGlassOnClock)
-            mark(ofClock[1], look.areNumbersGlass)
-            onLook()
-        }
-        ofClock += choice(string(R.string.glass_clock), look.isGlassOnClock) { row ->
-            look.isGlassOnClock = !row.isSelected
-            showClock()
-        }
-        ofClock += choice(string(R.string.glass_numbers), look.areNumbersGlass) { row ->
-            look.areNumbersGlass = !row.isSelected
-            showClock()
-        }
+        heading(string(R.string.panel_where))
+        switch(R.string.glass_apps, { look.isPanelOnApps }) { look.isPanelOnApps = it }
+        switch(R.string.glass_clock, { look.isPanelOnClock }) { look.isPanelOnClock = it }
+        switch(R.string.panel_buttons, { look.isPanelOnButtons }) { look.isPanelOnButtons = it }
+        switch(R.string.glass_numbers, { look.areNumbersGlass }) { look.areNumbersGlass = it }
+        heading(string(R.string.panel_shape))
+        switch(R.string.panel_split, { look.isPanelSplit }) { look.isPanelSplit = it }
+        switch(R.string.panel_border, { look.hasPanelBorder }) { look.hasPanelBorder = it }
         amount(Amount.FROST) { activity.getString(R.string.percent, it) }
         amount(Amount.ROUND) { "$it" }
     }

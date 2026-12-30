@@ -5,11 +5,11 @@ import android.graphics.BitmapShader
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
+import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.SystemClock
@@ -26,61 +26,56 @@ import androidx.core.widget.doAfterTextChanged
  */
 @RequiresApi(33)
 class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
-    private class Ink(val view: TextView, val shader: RuntimeShader)
-
+    private val face = root.findViewById<FaceLayout>(R.id.face)
     private val clock = root.findViewById<TextView>(R.id.time_now)
     private val texts = listOf(R.id.date, R.id.usage, R.id.phrase).map { root.findViewById<TextView>(it) }
     private val recent = root.findViewById<ViewGroup>(R.id.recent)
     private val density = root.resources.displayMetrics.density
-    private val matrix = Matrix()
     private val box = FloatArray(4)
     private var input = BitmapShader(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLACK) }, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
     private var painted = 0 // What the picture has.
     private var paintedAt = 0L
-    private var inks = emptyList<Ink>()
+    private var ink: RuntimeShader? = null
     private var inkOf: String? = null
     private var hasGlass = false
 
+    /** If the background colors the texts now. */
+    val isColoring get() = ink != null
+
     init {
-        clock.doAfterTextChanged { wallpaper.invalidate() } // To spare the battery there may be no other frame soon.
+        clock.doAfterTextChanged { clock.postDelayed(wallpaper::refresh, 50) } // Once it has its place. To spare the battery there may be no other frame soon.
     }
 
     /** Lets [one] color the texts, if it knows how. False if they keep their own color, except for the numbers when they are of glass. */
     fun dress(one: Wallpaper?, isGlass: Boolean): Boolean {
-        val code = one?.takeIf { it.hasInk || isGlass }?.let { "$isGlass ${it.whole}" }
+        val isInked = one?.hasInk == true
+        val code = one?.takeIf { isInked || isGlass }?.let { "$isGlass ${it.whole}" }
         if (code != inkOf) {
             inkOf = code
             hasGlass = isGlass && one != null
-            val views = listOf(clock) + texts
-            inks = if (one == null || code == null) emptyList() else runCatching {
-                views.filter { one.hasInk || it == clock }.map { Ink(it, if (isGlass && it == clock) Wallpapers.compileGlass(one) else Wallpapers.compileInk(one)) }
-            }.getOrDefault(emptyList())
-            for (view in views) {
-                view.paint.shader = inks.find { it.view == view }?.shader
-                view.invalidate()
+            ink = if (one == null || code == null) null else runCatching { Wallpapers.compileInk(one) }.getOrNull()?.apply {
+                setFloatUniform("faceKind", if (isInked) 1f else 0f, if (isGlass) 1f else 0f)
             }
+            if (ink == null) face.effect = null else wallpaper.refresh()
         }
-        return inks.any { it.view != clock }
+        return isInked && ink != null
     }
 
-    /** So that they are painted again with the background. */
-    fun invalidate() = inks.forEach { it.view.invalidate() }
-
-    /** Before each frame: [fill] gives a shader what the background gets, which is also what the inks need. */
-    fun prepare(background: RuntimeShader, one: Wallpaper, fill: (RuntimeShader) -> Unit) {
+    /** Before each frame: [fill] gives a shader what the background gets, at the same moment. */
+    fun prepare(one: Wallpaper, fill: (RuntimeShader) -> Unit) {
         look(one.usesWords || hasGlass)
-        for (shader in inks.map { it.shader } + background) {
-            fill(shader)
-            shader.setInputBuffer("homeWords", input)
-            shader.setFloatUniform("clockBox", box)
-        }
-        for (ink in inks) {
-            val (x, y) = ink.view.placeOver(wallpaper)
-            matrix.setScale(WallpaperView.COARSE.toFloat(), WallpaperView.COARSE.toFloat())
-            matrix.postTranslate(-x, -y)
-            ink.shader.setLocalMatrix(matrix)
-            ink.view.paint.renew(ink.shader)
-        }
+        val ink = ink?.takeIf { inkOf == "$hasGlass ${one.whole}" } ?: return // Just after a change it is still of the one before.
+        fill(ink)
+        give(ink)
+        val (x, y) = face.placeOver(wallpaper)
+        ink.setFloatUniform("facePlace", x - face.room, y - face.room)
+        face.effect = RenderEffect.createRuntimeShaderEffect(ink, "faceTexts")
+    }
+
+    /** What it knows. */
+    fun give(shader: RuntimeShader) {
+        shader.setInputBuffer("homeWords", input)
+        shader.setFloatUniform("clockBox", box)
     }
 
     private fun look(isNeeded: Boolean) {
@@ -120,7 +115,6 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
     private fun TextView.writeOn(canvas: Canvas, color: Int, blur: Float) {
         val (x, y) = placeOver(wallpaper)
         val one = TextPaint(paint)
-        one.shader = null
         one.clearShadowLayer()
         one.color = color
         one.xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
@@ -138,10 +132,7 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
     }
 }
 
-/**
- * After its values change. Android only looks at the address of a shader to know if it is another one, and the new one often gets
- * the address that the old one has just left, so the paint went on with the colors of some time ago.
- */
+/** After its values change. Android only looks at the address of a shader to know if it is another one, and the new one can get that of the old one. */
 fun Paint.renew(shader: Shader) {
     this.shader = null
     this.shader = shader

@@ -28,6 +28,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
     private var isRunning = false
     private var isStill = false // To spare the battery, or because you turned the animations off.
     private var battery = 1f
+    private var now = 0L // The moment of this frame, the same for all that is painted in it.
     private var lastFrame = 0L
     private var pressed = 0f // How much of the finger there is, which comes and goes slowly.
     private var isPressed = false
@@ -56,9 +57,16 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
 
     private val working = Runnable(wallpapers::worked)
     private val nextFrame = Runnable {
-        invalidate()
+        now = SystemClock.uptimeMillis()
+        val step = ((now - lastFrame) / 400f).coerceIn(0f, 1f)
+        lastFrame = now
+        pressed = if (isPressed) (pressed + step).coerceAtMost(1f) else (pressed - step).coerceAtLeast(0f)
+        if (Build.VERSION.SDK_INT >= 33) current?.let { words?.prepare(it, ::fill) }
         onFrame()
+        invalidate()
+        if (current == null) goOn()
     }
+    private val again = Runnable(::refresh)
 
     init {
         setLayerType(LAYER_TYPE_HARDWARE, Paint(Paint.FILTER_BITMAP_FLAG)) // Painted at its own size and then enlarged.
@@ -75,6 +83,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
     fun start() {
         val chosen = wallpapers.chosen
         visibility = visibleIf(chosen != null)
+        isStill = context.getSystemService(PowerManager::class.java).isPowerSaveMode || !ValueAnimator.areAnimatorsEnabled()
         if (chosen == null || Build.VERSION.SDK_INT < 33) {
             current = null
             return stop()
@@ -93,17 +102,21 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
             removeCallbacks(working)
             postDelayed(working, 5_000)
         }
-        values = chosen.controls.map { it to wallpapers.valueOf(chosen, it) }
+        values = wallpapers.valuesFor(chosen)
         battery = context.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100) / 100f
-        isStill = context.getSystemService(PowerManager::class.java).isPowerSaveMode || !ValueAnimator.areAnimatorsEnabled()
         isRunning = true
         nextFrame.run()
+        postDelayed(again, 120) // Once the texts have their place.
     }
+
+    /** Another frame now, as something over it has changed. */
+    fun refresh() = nextFrame.run()
 
     fun stop() {
         isRunning = false
         isPressed = false
         removeCallbacks(nextFrame)
+        removeCallbacks(again)
     }
 
     override fun onDetachedFromWindow() {
@@ -127,26 +140,32 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
 
     override fun onDraw(canvas: Canvas) {
         val shader = paint.shader
-        val one = current
-        if (one == null || Build.VERSION.SDK_INT < 33 || shader !is RuntimeShader) return
-        val now = SystemClock.uptimeMillis()
-        val step = ((now - lastFrame) / 400f).coerceIn(0f, 1f)
-        lastFrame = now
-        pressed = if (isPressed) (pressed + step).coerceAtMost(1f) else (pressed - step).coerceAtLeast(0f)
-        val time = LocalDateTime.now()
-        val isDark = resources.configuration.isNightModeActive
-        val fill = { it: RuntimeShader -> fill(it, now, time, isDark) }
-        words?.prepare(shader, one, fill) ?: fill(shader)
+        if (current == null || Build.VERSION.SDK_INT < 33 || shader !is RuntimeShader) return
+        fill(shader)
+        words?.give(shader)
         paint.renew(shader)
         canvas.drawPaint(paint)
         val paper = context.getColor(R.color.background)
         canvas.drawColor(((menu * BEHIND_MENU * 255).toInt() shl 24) or (paper and 0xFFFFFF))
+        goOn()
+    }
+
+    /** Without a background there may still be something over it that moves. After [start]. */
+    fun keepMoving() {
+        if (current != null) return
+        isRunning = true
+        goOn()
+    }
+
+    private fun goOn() {
         removeCallbacks(nextFrame)
         if (isRunning) postDelayed(nextFrame, if (isStill) 60_000 else 33)
     }
 
     @RequiresApi(33)
-    private fun fill(shader: RuntimeShader, now: Long, time: LocalDateTime, isDark: Boolean) = shader.run {
+    private fun fill(shader: RuntimeShader) = shader.run {
+        val time = LocalDateTime.now()
+        val isDark = resources.configuration.isNightModeActive
         setFloatUniform("size", width.toFloat(), height.toFloat())
         setFloatUniform("time", now % 3_600_000 / 1000f)
         setFloatUniform("day", time.toLocalTime().toSecondOfDay() / 86_400f)
@@ -160,7 +179,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
         setFloatUniform("finger", fingerX, fingerY, pressed)
         setColorUniform("paper", context.getColor(R.color.background))
         setColorUniform("ink", context.getColor(R.color.text))
-        for ((control, value) in values) if (control.isColor) setColorUniform(control.key, value.toInt()) else setFloatUniform(control.key, value.toFloat())
+        setValues(values)
     }
 
     companion object {

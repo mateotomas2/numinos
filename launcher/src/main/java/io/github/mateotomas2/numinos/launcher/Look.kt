@@ -43,8 +43,8 @@ class Look(context: Context) {
 
         /** In hundredths of the size of the letter. */
         LETTERS("letter_spacing", R.string.space_letters, 0, 20, 0),
-        FROST("glass_frost", R.string.glass_frost, 0, 100, 10),
-        ROUND("glass_corners", R.string.glass_round, 0, 40, 24),
+        FROST("panel_frost", R.string.glass_frost, 0, 100, 10),
+        ROUND("panel_corners", R.string.glass_round, 0, 40, 24),
     }
 
     operator fun get(amount: Amount) = prefs.getInt("look_${amount.name}", amount.usual).coerceIn(amount.least, amount.most)
@@ -65,11 +65,25 @@ class Look(context: Context) {
         get() = prefs.getInt("letter_weight", 300)
         set(value) = prefs.edit { putInt("letter_weight", value) }
 
-    var isGlassOnApps: Boolean
+    /** The panels of [Panels], wherever you want them. */
+    var isPanelOnApps: Boolean
         get() = prefs.getBoolean("glass_apps", true)
         set(value) = prefs.edit { putBoolean("glass_apps", value) }
 
-    var isGlassOnClock: Boolean
+    var isPanelOnButtons: Boolean
+        get() = prefs.getBoolean("glass_buttons", isPanelOnApps)
+        set(value) = prefs.edit { putBoolean("glass_buttons", value) }
+
+    /** One for each app, instead of one for all. */
+    var isPanelSplit: Boolean
+        get() = prefs.getBoolean("panel_split", false)
+        set(value) = prefs.edit { putBoolean("panel_split", value) }
+
+    var hasPanelBorder: Boolean
+        get() = prefs.getBoolean("panel_border", true)
+        set(value) = prefs.edit { putBoolean("panel_border", value) }
+
+    var isPanelOnClock: Boolean
         get() = prefs.getBoolean("glass_clock", false)
         set(value) = prefs.edit {
             putBoolean("glass_clock", value)
@@ -94,8 +108,8 @@ class Look(context: Context) {
 
     /** All of it, except the size of the letters, which is for your eyes and not for the looks. */
     fun values(): Map<String, String> = Amount.entries.associate { "look_${it.name}" to "${this[it]}" } + mapOf(
-        "clock_letter" to clockLetter.name, "letter" to letter.name, "letter_weight" to "$weight", "glass_apps" to "$isGlassOnApps", "glass_clock" to "$isGlassOnClock",
-        "glass_numbers" to "$areNumbersGlass",
+        "clock_letter" to clockLetter.name, "letter" to letter.name, "letter_weight" to "$weight", "glass_apps" to "$isPanelOnApps", "glass_clock" to "$isPanelOnClock",
+        "glass_numbers" to "$areNumbersGlass", "glass_buttons" to "$isPanelOnButtons", "panel_split" to "$isPanelSplit", "panel_border" to "$hasPanelBorder",
     )
 
     /** Those of [values] that are null, or make no sense, go back to how they came. */
@@ -106,7 +120,7 @@ class Look(context: Context) {
                 amount != null -> value?.toIntOrNull()?.let { putInt(key, it.coerceIn(amount.least, amount.most)) } ?: remove(key)
                 key == "letter_weight" -> value?.toIntOrNull()?.takeIf { it in WEIGHTS }?.let { putInt(key, it) } ?: remove(key)
                 key == "clock_letter" || key == "letter" -> if (Letter.entries.any { it.name == value }) putString(key, value) else remove(key)
-                key == "glass_apps" || key == "glass_clock" || key == "glass_numbers" -> value?.toBooleanStrictOrNull()?.let { putBoolean(key, it) } ?: remove(key)
+                key in SWITCHES -> value?.toBooleanStrictOrNull()?.let { putBoolean(key, it) } ?: remove(key)
             }
         }
     }
@@ -126,6 +140,7 @@ class Look(context: Context) {
     private fun letter(key: String) = prefs.getString(key, null).let { name -> Letter.entries.find { it.name == name } } ?: Letter.NUNITO
 
     companion object {
+        private val SWITCHES = setOf("glass_apps", "glass_clock", "glass_numbers", "glass_buttons", "panel_split", "panel_border")
         val WEIGHTS = mapOf(300 to R.style.Weight_Light, 400 to R.style.Weight_Normal, 500 to R.style.Weight_Medium)
     }
 }

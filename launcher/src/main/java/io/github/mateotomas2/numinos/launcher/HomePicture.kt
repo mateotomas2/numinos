@@ -68,6 +68,7 @@ object HomePicture {
         val height = metrics.heightPixels
         root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
         root.layout(0, 0, width, height)
+        wallpaper.refresh() // Now that the texts have their place.
 
         val small = height * WIDTH / width
         val reader = ImageReader.newInstance(WIDTH, small, PixelFormat.RGBA_8888, 1, HardwareBuffer.USAGE_CPU_READ_OFTEN or HardwareBuffer.USAGE_GPU_COLOR_OUTPUT)

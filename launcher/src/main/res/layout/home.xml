@@ -60,7 +60,7 @@
                             android:orientation="vertical"
                             android:paddingTop="16dp">
 
-                            <LinearLayout
+                            <io.github.mateotomas2.numinos.launcher.FaceLayout
                                 android:id="@+id/face"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
@@ -126,7 +126,7 @@
                                     android:paddingBottom="16dp"
                                     android:textColor="?android:attr/textColorPrimary"
                                     android:visibility="gone" />
-                            </LinearLayout>
+                            </io.github.mateotomas2.numinos.launcher.FaceLayout>
                         </LinearLayout>
 
                         <Space

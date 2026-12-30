@@ -20,10 +20,11 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
     private val time = find<TextView>(R.id.time_now)
     private val line = find<View>(R.id.date_line)
     private val face = find<View>(R.id.face)
-    private val recent = find<View>(R.id.recent)
+    private val recent = find<LinearLayout>(R.id.recent)
     private val icons = listOf(find<ImageView>(R.id.open_settings), find(R.id.open_chat))
     private val halo = context.getColor(R.color.background)
-    private var glasses = emptyList<View>()
+    private val panels = Panels(context)
+    private var panes = emptyList<View>() // Besides those of each app.
     private val words: HomeWords?
 
     /** The room at both sides of an app, inside the glass if there is one. */
@@ -31,6 +32,16 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
 
     /** Of what is not a name. It is stronger over a background. */
     private var quiet = 0
+
+    /** Each app has its own panel. */
+    private var isSplit = false
+
+    /** Whether the apps have a panel behind. */
+    var isOnApps = false
+        private set
+
+    /** The room between two apps. */
+    val gap get() = if (isSplit) 6.dp.roundToInt() else 0
 
     /** The height of an app, if they fit. */
     val row get() = look[Look.Amount.ROWS].dp
@@ -40,8 +51,8 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
         this.words = words
         wallpaper.words = words
         wallpaper.onFrame = {
-            glasses.forEach { it.background?.invalidateSelf() }
-            if (Build.VERSION.SDK_INT >= 33) words?.invalidate()
+            panes.forEach { it.background?.invalidateSelf() }
+            if (isSplit) for (i in 0 until recent.childCount) recent.getChildAt(i).background?.invalidateSelf()
         }
     }
 
@@ -49,24 +60,36 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
     fun show() {
         val isLiving = wallpaper.visibility == View.VISIBLE
         quiet = context.getColor(if (isLiving) R.color.text_over else R.color.text_quiet)
-        showClock(isLiving)
         val margins = look[Look.Amount.MARGINS].dp
         inside = (margins / 2).coerceAtMost(16 * density).roundToInt()
         recent.setMargins(margins.roundToInt() - inside)
-        val air = if (isLiving && look.isGlassOnApps) 8.dp.roundToInt() else 0
+        // Glass needs something to show through it.
+        val isPossible = Build.VERSION.SDK_INT >= 33 && (isLiving || panels.current.name != Panels.GLASS)
+        isOnApps = isPossible && look.isPanelOnApps
+        isSplit = isOnApps && look.isPanelSplit
+        val air = if (isOnApps && !isSplit) 8.dp.roundToInt() else 0
         recent.setPadding(0, air, 0, air)
         find<View>(R.id.corners).run { setPadding((margins - 12 * density).coerceAtLeast(0f).roundToInt(), 0, (margins - 12 * density).coerceAtLeast(0f).roundToInt(), 0) }
         icons.forEach { it.imageTintList = ColorStateList.valueOf(quiet) }
-        val glasses = if (isLiving) (if (look.isGlassOnApps) icons + recent else emptyList()) + listOfNotNull(face.takeIf { look.isGlassOnClock }) else emptyList()
-        for (view in icons + recent + face) {
-            view.background = if (view in glasses && Build.VERSION.SDK_INT >= 33) {
-                Glass(view, wallpaper, look[Look.Amount.FROST] / 100f, if (view in icons) 24.dp else look[Look.Amount.ROUND].dp)
-            } else {
-                null
+        panes = if (isPossible) (if (look.isPanelOnButtons) icons else emptyList()) + listOfNotNull(recent.takeIf { isOnApps && !isSplit }, face.takeIf { look.isPanelOnClock }) else emptyList()
+        val round = look[Look.Amount.ROUND].dp
+        for (view in icons + recent + face) view.setPane(view in panes, if (view in icons) (round * 2).coerceAtMost(24.dp) else round)
+        showClock(isLiving)
+        if (!isLiving && (panes + recent.takeIf { isSplit }).any { it != null } && panels.current.isMoving) wallpaper.keepMoving()
+    }
+
+    private fun View.setPane(isShown: Boolean, radius: Float) {
+        background = if (isShown && Build.VERSION.SDK_INT >= 33) {
+            val one = panels.current
+            fun make(it: Wallpaper) = Pane(this, wallpaper, it, panels.valuesFor(it), look[Look.Amount.FROST] / 100f, radius, look.hasPanelBorder)
+            runCatching { make(one) }.getOrElse {
+                panels.chosen = null
+                make(panels.current)
             }
-            view.clipToOutline = view in glasses
+        } else {
+            null
         }
-        this.glasses = glasses
+        clipToOutline = isShown
     }
 
     /** The date goes as near the numbers as you want, whatever empty room their letter has around. */
@@ -88,7 +111,7 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
         (time.layoutParams as MarginLayoutParams).topMargin = font.ascent - numbers.top
         (line.layoutParams as MarginLayoutParams).topMargin = look[Look.Amount.CLOCK_GAP].dp.roundToInt() - (font.descent - numbers.bottom)
         time.requestLayout()
-        val isGlass = isLiving && look.isGlassOnClock
+        val isGlass = face.background != null
         val side = if (isGlass) 24.dp.roundToInt() else 0
         face.setPadding(side, if (isGlass) 22.dp.roundToInt() else 0, side, 0)
         val texts = listOf<TextView>(find(R.id.date), find(R.id.usage), find(R.id.phrase))
@@ -105,7 +128,9 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
     fun fit(row: View, height: Float) {
         row.minimumHeight = height.toInt()
         row.setPadding(inside, 0, inside, 0)
-        val shadow = if (wallpaper.visibility == View.VISIBLE) halo else Color.TRANSPARENT // The glass is clear.
+        row.setPane(isSplit, look[Look.Amount.ROUND].dp)
+        (row.layoutParams as MarginLayoutParams).bottomMargin = gap
+        val shadow = if (wallpaper.visibility == View.VISIBLE) halo else Color.TRANSPARENT // A panel can be clear.
         val spacing = look[Look.Amount.LETTERS] / 100f
         row.findViewById<TextView>(R.id.label).run {
             textSize = if (height < 36 * density) 18f else 22f

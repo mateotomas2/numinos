@@ -8,12 +8,15 @@ import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** A living background: the AGSL code that paints it, and what you can change of it. [title] is only for those of NuminOS. */
+/** A living background, or a panel: the AGSL code that paints it, and what you can change of it. [title] is only for those of NuminOS. */
 class Wallpaper(val name: String, val code: String, val title: Int = 0, val controls: List<Control> = emptyList()) {
     fun nameIn(context: Context): String = if (title == 0) name else context.getString(title)
 
     /** With what the code needs before it. */
     val whole get() = controls.joinToString("") { it.declaration } + code
+
+    /** If it changes by itself. */
+    val isMoving get() = MOVING.containsMatchIn(code)
 
     /** If it has its own colors for the texts. */
     val hasInk get() = INK.containsMatchIn(code)
@@ -24,6 +27,7 @@ class Wallpaper(val name: String, val code: String, val title: Int = 0, val cont
     fun toJson(): JSONObject = JSONObject().put("name", name).put("code", code).put("controls", JSONArray(controls.map { it.toJson() }))
 
     companion object {
+        private val MOVING = Regex("""\b(time|breath)\b""")
         private val INK = Regex("""half4\s+inkAt\s*\(\s*float2\s+\w+\s*\)""")
         private val WORDS = listOf("clockAt", "clockGlow", "textsAt")
 
@@ -31,17 +35,17 @@ class Wallpaper(val name: String, val code: String, val title: Int = 0, val cont
     }
 }
 
-/** The background of the home screen, and those that the AI made for you. Main thread only. */
-class Wallpapers(context: Context) {
-    private val prefs = context.getSharedPreferences("wallpaper", Context.MODE_PRIVATE)
+/** Those of NuminOS and those that the AI made for you, which one shows and how you adjusted them. They are kept in [file]. Main thread only. */
+abstract class Shaders(context: Context, file: String, private val ours: List<Wallpaper>) {
+    private val prefs = context.getSharedPreferences(file, Context.MODE_PRIVATE)
 
     val own: List<Wallpaper> get() = JSONArray(prefs.getString("own", "[]")).objects().map(Wallpaper::of)
 
-    val all get() = OURS + own
+    val all get() = ours + own
 
-    /** Null for the plain one. */
+    /** Null for the usual one. */
     var chosen: Wallpaper?
-        get() = if (IS_POSSIBLE) prefs.getString("chosen", null)?.let { name -> all.find { it.name == name } } else null
+        get() = if (Wallpapers.IS_POSSIBLE) prefs.getString("chosen", null)?.let { name -> all.find { it.name == name } } else null
         set(value) = prefs.edit {
             putString("chosen", value?.name)
             remove("trying")
@@ -71,6 +75,8 @@ class Wallpapers(context: Context) {
 
     fun valueOf(one: Wallpaper, control: Control) = valuesOf(one.name).optDouble(control.key, control.usual)
 
+    fun valuesFor(one: Wallpaper) = one.controls.map { it to valueOf(one, it) }
+
     fun setValue(one: Wallpaper, control: Control, value: Double) = setValues(one.name, valuesOf(one.name).put(control.key, value))
 
     /**
@@ -88,7 +94,15 @@ class Wallpapers(context: Context) {
     }
 
     fun worked() = prefs.edit { remove("trying") }
+}
 
+@RequiresApi(33)
+fun RuntimeShader.setValues(values: List<Pair<Control, Double>>) {
+    for ((control, value) in values) if (control.isColor) setColorUniform(control.key, value.toInt()) else setFloatUniform(control.key, value.toFloat())
+}
+
+/** The background of the home screen. */
+class Wallpapers(context: Context) : Shaders(context, "wallpaper", OURS) {
     companion object {
         /** Older ones can't run this kind of code. */
         val IS_POSSIBLE = Build.VERSION.SDK_INT >= 33
@@ -97,32 +111,53 @@ class Wallpapers(context: Context) {
         @RequiresApi(33)
         fun compile(one: Wallpaper) = RuntimeShader(SHARED + one.whole)
 
-        /** The same code, to color the texts instead of what is behind them. */
+        /** The same code, to color the texts over it, so that all of it is painted at the same moment. */
         @RequiresApi(33)
-        fun compileInk(one: Wallpaper) = RuntimeShader(behind(one) + "\nhalf4 main(float2 p) { return half4(inkAt(p).rgb, 1.0); }")
+        fun compileInk(one: Wallpaper) = RuntimeShader(SHARED + one.whole.replace(MAIN, "half4 behind(") + (if (one.hasInk) "" else "\nhalf4 inkAt(float2 p) { return ink; }") + TEXTS)
 
-        /** The same code, seen through numbers of glass. */
-        @RequiresApi(33)
-        fun compileGlass(one: Wallpaper) = RuntimeShader(behind(one) + (if (one.hasInk) "" else "\nhalf4 inkAt(float2 p) { return ink; }") + GLASS)
-
-        private fun behind(one: Wallpaper) = SHARED + one.whole.replace(MAIN, "half4 behind(")
-
-        /** The slope points to the inside of the stroke, so the light from above and the left falls where it goes down and right. */
-        private const val GLASS = """
-half4 main(float2 p) {
+        /**
+         * [faceTexts] has the texts in one color, maybe with a halo around. [faceKind] says if they get other colors, and if the numbers
+         * are of glass. The slope points to the inside of the stroke, so the light from above and the left falls where it goes down and right.
+         */
+        private const val TEXTS = """
+uniform shader faceTexts;
+uniform float2 facePlace;
+uniform float2 faceKind;
+half3 glassAt(float2 p) {
     float2 slope = float2(clockAt(p + float2(1.2, 0.0)) - clockAt(p - float2(1.2, 0.0)), clockAt(p + float2(0.0, 1.2)) - clockAt(p - float2(0.0, 1.2)));
     half3 c = mix(behind(p + slope * 16.0).rgb, inkAt(p).rgb, 0.55);
     float light = dot(slope, float2(0.55, 0.83));
-    c += half3(half(0.55 * max(light, 0.0) + 0.15 * max(-light, 0.0)));
-    return half4(clamp(c, half3(0.0), half3(1.0)), 1.0);
+    return clamp(c + half3(half(0.55 * max(light, 0.0) + 0.15 * max(-light, 0.0))), half3(0.0), half3(1.0));
+}
+half4 main(float2 at) {
+    half4 text = faceTexts.eval(at);
+    if (text.a <= 0.0) return half4(0.0);
+    float2 p = (at + facePlace) / 2.0;
+    bool isGlass = faceKind.y > 0.5 && p.y < clockBox.w + 2.0;
+    if (faceKind.x > 0.5) return half4((isGlass ? glassAt(p) : inkAt(p).rgb) * text.a, text.a);
+    if (!isGlass) return text;
+    half3 luma = half3(0.299, 0.587, 0.114);
+    half letter = clamp((dot(text.rgb, luma) - text.a * dot(paper.rgb, luma)) / (dot(ink.rgb, luma) - dot(paper.rgb, luma)), 0.0, text.a);
+    return half4(clamp(text.rgb + (glassAt(p) - ink.rgb) * letter, half3(0.0), half3(text.a)), text.a);
 }"""
 
-        private val MAIN = Regex("""half4\s+main\s*\(""")
+        internal val MAIN = Regex("""half4\s+main\s*\(""")
 
         /**
-         * What every background has at hand. The names must be those that [WallpaperView] fills. The noise only counts with whole
-         * numbers that a float holds exactly: phones round the rest differently on each side of a square, and the squares showed.
+         * It only counts with whole numbers that a float holds exactly: phones round the rest differently on each side of a square,
+         * and the squares showed.
          */
+        internal const val NOISE = """float turn(float x) { return mod((x * 34.0 + 1.0) * x, 289.0); }
+float hash(float2 p) { p = mod(p, 289.0); return fract((turn(turn(p.x) + p.y) + 0.5) / 289.0); }
+float corner(float2 p) { return hash(floor(p + 0.5)); }
+float noise(float2 p) {
+    float2 i = floor(p); float2 f = p - i; f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(corner(i), corner(i + float2(1, 0)), f.x), mix(corner(i + float2(0, 1)), corner(i + float2(1, 1)), f.x), f.y);
+}
+float fbm(float2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 17.0; a *= 0.5; } return v; }
+"""
+
+        /** What every background has at hand. The names must be those that [WallpaperView] fills. */
         private const val SHARED = """
 uniform float2 size;
 uniform float time;
@@ -142,15 +177,7 @@ uniform float4 clockBox;
 float clockAt(float2 p) { return homeWords.eval(p).r * (1.0 - menu); }
 float clockGlow(float2 p) { return homeWords.eval(p).g * (1.0 - menu); }
 float textsAt(float2 p) { return homeWords.eval(p).b * (1.0 - menu); }
-float turn(float x) { return mod((x * 34.0 + 1.0) * x, 289.0); }
-float hash(float2 p) { p = mod(p, 289.0); return fract((turn(turn(p.x) + p.y) + 0.5) / 289.0); }
-float corner(float2 p) { return hash(floor(p + 0.5)); }
-float noise(float2 p) {
-    float2 i = floor(p); float2 f = p - i; f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(corner(i), corner(i + float2(1, 0)), f.x), mix(corner(i + float2(0, 1)), corner(i + float2(1, 1)), f.x), f.y);
-}
-float fbm(float2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 17.0; a *= 0.5; } return v; }
-"""
+""" + NOISE
 
         /** What the compiler counts before the first line of the code. */
         val LINES_BEFORE = SHARED.count { it == '\n' }
@@ -164,7 +191,7 @@ Functions already there: float hash(float2) (for whole numbers, such as those of
 It can play with the clock and the texts, which is worth doing, softly:
 float4 clockBox: the left, top, right and bottom of the numbers, in pixels. float clockAt(float2 p): 1 inside the numbers and 0 outside, with their exact shape, also useful to paint them elsewhere, as a reflection or a shadow. float clockGlow(float2 p): 1 at the numbers, fading to 0 around them. float textsAt(float2 p): the same near the other texts and the names of the apps, much closer.
 The numbers themselves are painted on top in the color of ink. To give them other colors, also write `half4 inkAt(float2 p)`, the color of the clock, the date and the phrase at each pixel, such as light where the background is dark and dark where it is light. Without it they get a soft halo of the color of paper. With it there is no halo, so they need strong contrast everywhere.
-It shows at full strength. The clock, in the color of ink, sits directly on it, and the list of apps below has clear glass behind, which bends it at the edges.
+It shows at full strength. The clock, in the color of ink, sits directly on it, and the list of apps below has a panel behind, usually of clear glass, which bends it at the edges.
 Controls: what the person may want to adjust goes in "controls", from two to five, such as a color, the speed, the size or the amount. They get a slider for each in the settings. Each key is already declared for the code, a number as `uniform float` and a color as `uniform half4`, so don't declare it. For a speed, multiply time by it.
 Rules: calm and slow, but with color and contrast of its own, not a faint shade of paper. Unless you write inkAt, keep every part clearly on the side of paper in lightness, so that ink can be read: in the dark theme no large area lighter than about 0.45, in the light one none darker than about 0.6. No pow of what can be negative: many phones paint garbage. No textures, no arrays with a variable index, loops only with constant limits and at most about 20 turns in total. Make it cheap: it runs 30 times a second.
 """
@@ -293,8 +320,8 @@ half4 inkAt(float2 p) {
         /** What it does with the clock. */
         private fun effect() = Control("effect", R.string.control_effect, 0.7, 0.0, 1.0)
 
-        private fun tint(color: Long) = Control("tint", R.string.control_color, color)
+        internal fun tint(color: Long) = Control("tint", R.string.control_color, color)
 
-        private fun speed() = Control("speed", R.string.control_speed, 1.0, 0.0, 4.0)
+        internal fun speed() = Control("speed", R.string.control_speed, 1.0, 0.0, 4.0)
     }
 }
