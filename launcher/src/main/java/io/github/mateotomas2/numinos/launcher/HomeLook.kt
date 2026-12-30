@@ -3,225 +3,172 @@ package io.github.mateotomas2.numinos.launcher
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Rect
-import android.graphics.RectF
 import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewGroup.LayoutParams
 import android.view.ViewGroup.MarginLayoutParams
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.roundToInt
 
-/** Gives its [Look] to the home screen, whose layout is in [root]. */
+/** Gives its [Style] to the home screen, whose layout is in [root]. */
 class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
     private val context = root.context
-    private val look = Look(context)
+    private val styles = Styles(context)
     private val density = context.resources.displayMetrics.density
+    private val wide = context.resources.displayMetrics.widthPixels
     private val time = find<TextView>(R.id.time_now)
     private val line = find<View>(R.id.date_line)
-    private val face = find<View>(R.id.face)
-    private val clock = find<View>(R.id.clock)
-    private val content = find<ShadedLayout>(R.id.content)
+    private val phrase = find<TextView>(R.id.phrase)
+    private val texts = listOf<TextView>(find(R.id.date), find(R.id.usage), phrase)
+    private val face = find<LinearLayout>(R.id.face)
+    private val clock = find<LinearLayout>(R.id.clock)
+    private val scroll = find<View>(R.id.scroll)
+    private val above = find<View>(R.id.above)
     private val recent = find<LinearLayout>(R.id.recent)
+    private val corners = find<ViewGroup>(R.id.corners)
     private val icons = listOf(find<ImageView>(R.id.open_settings), find(R.id.open_chat))
     private val halo = context.getColor(R.color.background)
-    private val panels = Panels(context)
-    private var panes = emptyList<View>() // Besides those of each app.
-    private val words: HomeWords?
+    private val words = if (Build.VERSION.SDK_INT >= 33) HomeWords(root, wallpaper) else null
+    private var style = styles.current
+    private var side = style.side
 
-    /** The room at both sides of an app, inside the glass if there is one. */
-    private var inside = 0
+    /** The room at both sides of everything. */
+    private val margin = (wide * 0.09f).roundToInt()
 
-    /** Of what is not a name. It is stronger over a background. */
+    /** Of what is not a name. It is stronger over a scene. */
     private var quiet = 0
 
-    /** Each app has its own panel. */
-    private var isSplit = false
-
-    /** Where things go, when it is not where they usually do. */
-    private var places = Spots.NONE
-    private var ofApps: List<Spot>? = null
-
-    /** Whether the apps have a panel behind. */
-    var isOnApps = false
-        private set
-
-    /** The room between two apps. */
-    val gap get() = if (isSplit) 6.dp.roundToInt() else 0
-
-    /** The height of an app, if they fit. */
-    val row get() = look[Look.Amount.ROWS].dp
+    private val hasScene get() = wallpaper.visibility == View.VISIBLE
 
     init {
-        val words = if (Build.VERSION.SDK_INT >= 33) HomeWords(root, wallpaper) else null
-        this.words = words
-        content.onPlaced = ::move
         wallpaper.words = words
-        wallpaper.onFrame = {
-            panes.forEach { it.background?.invalidateSelf() }
-            if (isSplit) for (i in 0 until recent.childCount) recent.getChildAt(i).background?.invalidateSelf()
-        }
+        // An open menu lets the scene show through, and there the names would be in the way.
+        wallpaper.onSheet = { shown -> for (view in listOf(recent, corners)) view.alpha = 1 - shown }
     }
 
-    /** After the background has changed or started. */
+    /** After the style has changed or started. */
     fun show() {
-        val isLiving = wallpaper.visibility == View.VISIBLE
-        places = look.places
-        ofApps = placesOfApps()
-        quiet = context.getColor(if (isLiving) R.color.text_over else R.color.text_quiet)
-        val margins = look[Look.Amount.MARGINS].dp
-        inside = (margins / 2).coerceAtMost(16 * density).roundToInt()
-        recent.setMargins(margins.roundToInt() - inside)
-        // Glass needs something to show through it.
-        val isPossible = Build.VERSION.SDK_INT >= 33 && (isLiving || panels.current.name != Panels.GLASS)
-        isOnApps = isPossible && look.isPanelOnApps
-        isSplit = isOnApps && (look.isPanelSplit || ofApps != null)
-        val air = if (isOnApps && !isSplit) 8.dp.roundToInt() else 0
-        recent.setPadding(0, air, 0, air)
-        find<View>(R.id.corners).run { setPadding((margins - 12 * density).coerceAtLeast(0f).roundToInt(), 0, (margins - 12 * density).coerceAtLeast(0f).roundToInt(), 0) }
+        style = styles.current
+        side = styles.sideOf(style)
+        quiet = context.getColor(if (hasScene) R.color.text_over else R.color.text_quiet)
         icons.forEach { it.imageTintList = ColorStateList.valueOf(quiet) }
-        panes = if (isPossible) (if (look.isPanelOnButtons) icons else emptyList()) + listOfNotNull(recent.takeIf { isOnApps && !isSplit }, face.takeIf { look.isPanelOnClock }) else emptyList()
-        val round = look[Look.Amount.ROUND].dp
-        for (view in icons + recent + face) view.setPane(view in panes, if (view in icons) (round * 2).coerceAtMost(24.dp) else round)
-        showClock(isLiving)
-        wallpaper.hasMoving = (panes.isNotEmpty() || isSplit) && panels.current.isMoving
+        val edge = margin - (12 * density).roundToInt() // Their drawings have room around.
+        corners.setPadding(edge, 0, edge, 0)
+        showClock()
         if (Build.VERSION.SDK_INT >= 33) words?.hand(wallpaper.current)
-        // What is put elsewhere, or painted by the background, goes out of its parents.
-        val isFree = !places.isEmpty || Build.VERSION.SDK_INT >= 33 && words?.isWhole == true
-        for (parent in generateSequence(recent.parent as ViewGroup) { it.parent as? ViewGroup }.takeWhile { it != root.parent && it.id != android.R.id.content } + find<ViewGroup>(R.id.corners) + recent) {
+        // What the code of the style paints may go out of its place.
+        val isFree = Build.VERSION.SDK_INT >= 33 && words?.isWhole == true
+        for (parent in generateSequence(recent.parent as ViewGroup) { it.parent as? ViewGroup }.takeWhile { it != root.parent && it.id != android.R.id.content } + corners + recent) {
             parent.clipChildren = !isFree
             parent.clipToPadding = !isFree
         }
-        content.requestLayout()
     }
 
-    private fun View.setPane(isShown: Boolean, radius: Float) {
-        background = if (isShown && Build.VERSION.SDK_INT >= 33) {
-            val one = panels.current
-            fun make(it: Wallpaper) = Pane(this, wallpaper, it, panels.valuesFor(it), look[Look.Amount.FROST] / 100f, radius, look.hasPanelBorder)
-            runCatching { make(one) }.getOrElse {
-                panels.chosen = null
-                make(panels.current)
-            }
-        } else {
-            null
-        }
-        clipToOutline = isShown
-    }
-
-    /** The date goes as near the numbers as you want, whatever empty room their letter has around. */
-    private fun showClock(isLiving: Boolean) {
-        val height = look[Look.Amount.CLOCK_HEIGHT]
-        find<View>(R.id.above).weight(height)
-        find<View>(R.id.below).weight(100 - height)
-        time.typeface = look.clockTypeface
+    /** The date goes as near the numbers as the style says, whatever empty room their letter has around. */
+    private fun showClock() {
+        val (own, gravity) = style.clock to style.clock.side.gravity
+        time.typeface = own.letter.at(own.weight, context.resources)
         time.fontFeatureSettings = "lnum" // All the numbers of the same height.
-        val spacing = look[Look.Amount.LETTERS] / 100f
-        time.letterSpacing = spacing
-        time.setTextSize(TypedValue.COMPLEX_UNIT_DIP, look[Look.Amount.CLOCK_SIZE].toFloat())
-        val room = context.resources.displayMetrics.widthPixels - 64 * density
-        val wide = time.paint.measureText("20:08")
-        if (wide > room) time.setTextSize(TypedValue.COMPLEX_UNIT_PX, time.textSize * room / wide)
-        val numbers = Rect()
-        time.paint.getTextBounds("0123456789", 0, 10, numbers)
+        time.setTextSize(TypedValue.COMPLEX_UNIT_PX, own.size * wide / 100f)
+        val room = wide - 2f * margin
+        val length = time.paint.measureText("20:08")
+        if (length > room) time.setTextSize(TypedValue.COMPLEX_UNIT_PX, time.textSize * room / length)
+        val numbers = numbers()
         val font = time.paint.fontMetricsInt
-        (time.layoutParams as MarginLayoutParams).topMargin = font.ascent - numbers.top
-        (line.layoutParams as MarginLayoutParams).topMargin = look[Look.Amount.CLOCK_GAP].dp.roundToInt() - (font.descent - numbers.bottom)
-        time.requestLayout()
-        val isGlass = face.background != null
-        val side = if (isGlass) 24.dp.roundToInt() else 0
-        face.setPadding(side, if (isGlass) 22.dp.roundToInt() else 0, side, 0)
-        val texts = listOf<TextView>(find(R.id.date), find(R.id.usage), find(R.id.phrase))
-        texts.forEach { it.letterSpacing = spacing }
-        // Over glass the background is almost of the paper's color, whatever it is outside.
-        val isInked = Build.VERSION.SDK_INT >= 33 && words != null && words.dress(wallpaper.current.takeUnless { isGlass }, look.areNumbersGlass)
+        val gap = own.gap * wide / 100
+        val order = if (own.isDateAbove) listOf(phrase, line, time) else listOf(time, line, phrase)
+        order.forEachIndexed { i, view ->
+            if (face.getChildAt(i) == view) return@forEachIndexed
+            face.removeView(view)
+            face.addView(view, i)
+        }
+        // The date is taller than it looks, to be easy to touch.
+        val slack = if (own.isDateAbove) gap - (line.minimumTall() - texts[0].lineHeight) else 0
+        (time.layoutParams as MarginLayoutParams).topMargin = font.ascent - numbers.top + slack
+        (line.layoutParams as MarginLayoutParams).run {
+            topMargin = if (own.isDateAbove) 0 else gap - (font.descent - numbers.bottom)
+            val room8 = (8 * density).roundToInt() // Which the date has at each side.
+            leftMargin = if (own.side == Side.LEFT) -room8 else 0
+            rightMargin = if (own.side == Side.RIGHT) -room8 else 0
+        }
+        clock.gravity = gravity
+        face.gravity = gravity
+        (face.layoutParams as MarginLayoutParams).run {
+            leftMargin = margin
+            rightMargin = margin
+        }
+        phrase.gravity = gravity
+        for (text in texts) text.typeface = Look(context).typeface
+        val isInked = Build.VERSION.SDK_INT >= 33 && words != null && words.dress(wallpaper.current)
         texts.take(2).forEach { it.setTextColor(if (isInked) (0xCC shl 24) else quiet) }
-        // Without glass, a soft shadow of the paper's color keeps them apart from what is behind.
+        // A soft shadow of the paper's color keeps them apart from what is behind.
         // Even without color it lets the slanted letters go a little beyond their box.
-        (texts + time).forEach { it.setShadowLayer(10 * density, 0f, 0f, if (isLiving && !isGlass && !isInked) halo else Color.TRANSPARENT) }
+        (texts + time).forEach { it.setShadowLayer(10 * density, 0f, 0f, if (hasScene && !isInked) halo else Color.TRANSPARENT) }
+        time.requestLayout()
     }
 
-    /** The apps, each one [height] high. */
-    fun fit(height: Float = row) {
-        ofApps = placesOfApps()
-        for (i in 0 until recent.childCount) fit(recent.getChildAt(i), height, ofApps?.get(i))
-    }
+    private fun View.minimumTall() = (40 * density).roundToInt().coerceAtLeast(measuredHeight)
 
-    private fun placesOfApps() = context.resources.displayMetrics.run { places.forApps(recent.childCount, widthPixels / density, heightPixels / density, look[Look.Amount.ROWS].toFloat()) }
+    /** Around the baseline. */
+    private fun numbers() = Rect().also { time.paint.getTextBounds("0123456789", 0, 10, it) }
 
-    private fun fit(row: View, height: Float, place: Spot?) {
-        row.layoutParams.width = if (place == null) LayoutParams.MATCH_PARENT else (place.width / 100 * context.resources.displayMetrics.widthPixels).roundToInt()
-        row.minimumHeight = height.toInt()
-        row.setPadding(inside, 0, inside, 0)
-        row.setPane(isSplit, look[Look.Amount.ROUND].dp)
-        (row.layoutParams as MarginLayoutParams).bottomMargin = gap
-        val shadow = if (wallpaper.visibility == View.VISIBLE) halo else Color.TRANSPARENT // A panel can be clear.
-        val spacing = look[Look.Amount.LETTERS] / 100f
-        row.findViewById<TextView>(R.id.label).run {
-            textSize = if (height < 36 * density) 18f else 22f
-            letterSpacing = spacing
-            setShadowLayer(6 * density, 0f, 0f, shadow)
-            gravity = when (place?.align) {
-                "center" -> Gravity.CENTER
-                "right" -> Gravity.END
-                else -> Gravity.START
+    /** The clock at its height, and the apps below as high as they can be. Once they have been measured. */
+    fun fit() {
+        if (scroll.height == 0) return
+        val count = recent.childCount
+        val free = scroll.height - clock.height - 24 * density - (if (clock.height > 0) (clock.layoutParams as MarginLayoutParams).bottomMargin else 0)
+        val back = wallpaper.parent as View
+        val middle = face.top + time.top + time.baseline + numbers().exactCenterY()
+        val place = back.height * style.clock.y / 100f - scroll.to(back).run { FloatArray(9).also(::getValues)[5] } - middle
+        val high = place.coerceAtMost(free - count * LEAST * density).coerceAtLeast(0f).roundToInt()
+        if (above.layoutParams.height != high) {
+            above.layoutParams.height = high
+            above.requestLayout()
+        }
+        if (count == 0) return
+        val height = ((free - high) / count).coerceIn(LEAST * density, MOST * density)
+        val typeface = Look(context).typeface
+        for (i in 0 until count) recent.getChildAt(i).run {
+            minimumHeight = height.toInt()
+            setPadding(margin, 0, margin, 0)
+            (this as LinearLayout).gravity = Gravity.CENTER
+            layoutDirection = if (side == Side.RIGHT) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR // The name at that side, and the time at the other.
+            val shadow = if (hasScene) halo else Color.TRANSPARENT
+            findViewById<TextView>(R.id.label).run {
+                textSize = if (height < 36 * density) 18f else 22f
+                this.typeface = typeface
+                setShadowLayer(6 * density, 0f, 0f, shadow)
+                gravity = side.gravity
+                // In the middle, the time goes right beside the name.
+                (layoutParams as LinearLayout.LayoutParams).run {
+                    width = if (side == Side.CENTER) ViewGroup.LayoutParams.WRAP_CONTENT else 0
+                    weight = if (side == Side.CENTER) 0f else 1f
+                }
+                requestLayout()
+            }
+            findViewById<TextView>(R.id.time).run {
+                setTextColor(quiet)
+                this.typeface = typeface
+                setShadowLayer(6 * density, 0f, 0f, shadow)
             }
         }
-        row.findViewById<TextView>(R.id.time).run {
-            visibility = visibleIf(place?.hasTime != false)
-            setTextColor(quiet)
-            letterSpacing = spacing
-            setShadowLayer(6 * density, 0f, 0f, shadow)
+    }
+
+    private val Side.gravity
+        get() = when (this) {
+            Side.LEFT -> Gravity.LEFT
+            Side.CENTER -> Gravity.CENTER_HORIZONTAL
+            Side.RIGHT -> Gravity.RIGHT
         }
-    }
-
-    /** After everything has its usual place. */
-    private fun move() {
-        val rows = (0 until recent.childCount).map(recent::getChildAt)
-        val moved = mutableListOf<Pair<View, View>>()
-        fun put(view: View, place: Spot?, seen: View = view) {
-            view.pivotX = if (seen == view) view.width / 2f else seen.left + seen.width / 2f
-            view.pivotY = if (seen == view) view.height / 2f else seen.top + seen.height / 2f
-            view.scaleX = (place?.size ?: 100f) / 100
-            view.scaleY = view.scaleX
-            view.rotation = place?.turn ?: 0f
-            view.translationX = 0f
-            view.translationY = 0f
-            if (place == null) return
-            val box = RectF(0f, 0f, seen.width.toFloat(), seen.height.toFloat())
-            seen.to(content).mapRect(box)
-            // As near as it can be without leaving the screen.
-            fun within(at: Float, size: Float, room: Int) = if (size >= room) room / 2f else at.coerceIn(size / 2, room - size / 2)
-            view.translationX = within(place.x / 100 * content.width, box.width(), content.width) - box.centerX()
-            view.translationY = within(place.y / 100 * content.height, box.height(), content.height) - box.centerY()
-            moved += seen to view
-        }
-        put(clock, places.clock, face)
-        put(icons[0], places.settings)
-        put(icons[1], places.chat)
-        rows.forEachIndexed { i, row -> put(row, ofApps?.getOrNull(i)) }
-        content.moved = moved
-        wallpaper.soon()
-    }
-
-    private fun View.weight(part: Int) {
-        (layoutParams as LinearLayout.LayoutParams).weight = part.toFloat()
-        requestLayout()
-    }
-
-    private fun View.setMargins(side: Int) {
-        (layoutParams as MarginLayoutParams).run {
-            leftMargin = side
-            rightMargin = side
-        }
-        requestLayout()
-    }
-
-    private val Int.dp get() = this * density
 
     private fun <T : View> find(id: Int): T = root.findViewById(id)
+
+    private companion object {
+        const val LEAST = 32 // The height of an app, in dp.
+        const val MOST = 48
+    }
 }

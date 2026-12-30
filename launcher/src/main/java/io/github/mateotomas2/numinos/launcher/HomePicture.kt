@@ -28,11 +28,11 @@ object HomePicture {
     private const val WIDTH = 540 // Enough to judge it, and cheap to send.
     private val APPS = listOf("Luna", "Bosque", "Río", "Nube", "Arena", "Faro", "Viento", "Piedra", "Isla", "Lluvia", "Nido", "Cala", "Duna", "Eco", "Sol")
 
-    /** Writes it in [folder]. On the main thread, except for the slow part. */
+    /** Writes it in [folder], with your photo only if it [isYours] alone. On the main thread, except for the slow part. */
     @Throws(IOException::class)
-    suspend fun take(base: Context, folder: File, hasMenu: Boolean = false): File {
+    suspend fun take(base: Context, folder: File, hasMenu: Boolean = false, isYours: Boolean = false): File {
         val look = Look(base)
-        val context = ContextThemeWrapper(LetterSize.wrap(base), R.style.Launcher).also { look.dress(it.theme) }
+        val context = ContextThemeWrapper(Look.wrap(base), R.style.Launcher).also { look.dress(it.theme) }
         val metrics = context.resources.displayMetrics
         val root = LayoutInflater.from(context).inflate(R.layout.home, null)
         val wallpaper = root.findViewById<WallpaperView>(R.id.wallpaper)
@@ -52,6 +52,7 @@ object HomePicture {
             textSize = settings.phraseSize.toFloat()
             visibility = visibleIf(settings.phrase != null)
         }
+        wallpaper.hidesPhoto = !isYours
         wallpaper.screenTime = 0.35f
         wallpaper.start()
         val home = HomeLook(root, wallpaper).also { it.show() }
@@ -68,9 +69,11 @@ object HomePicture {
             row.setTag(R.id.usage, 1 - strength)
             recent.addView(row)
         }
-        home.fit()
         val width = metrics.widthPixels
         val height = metrics.heightPixels
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, width, height)
+        home.fit() // Now that the clock has been measured.
         root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
         root.layout(0, 0, width, height)
         if (hasMenu) root.showMenu(wallpaper)
@@ -91,7 +94,7 @@ object HomePicture {
             renderer.setContentRoot(node)
             renderer.createRenderRequest().setWaitForPresent(true).syncAndDraw()
             wallpaper.stop()
-            Wallpapers(base).worked() // The view has no window to say it from.
+            Styles(base).worked() // The view has no window to say it from.
             return withContext(Dispatchers.IO) {
                 var image: Image? = null
                 for (attempt in 1..40) {
@@ -118,7 +121,7 @@ object HomePicture {
         val panel = sheet.findViewById<View>(R.id.panel)
         sheet.findViewById<TextView>(R.id.title).text = context.getString(R.string.settings)
         val rows = sheet.findViewById<LinearLayout>(R.id.rows)
-        for (name in listOf(R.string.styles, R.string.wallpaper, R.string.panels, R.string.letters, R.string.spaces)) {
+        for (name in listOf(R.string.settings_apps, R.string.phrase, R.string.style, R.string.letter_size, R.string.gestures)) {
             LayoutInflater.from(context).inflate(R.layout.sheet_row, rows, true)
             rows.getChildAt(rows.childCount - 1).findViewById<TextView>(R.id.label).text = context.getString(name)
         }
@@ -126,7 +129,7 @@ object HomePicture {
         val exact = View.MeasureSpec.EXACTLY
         measure(View.MeasureSpec.makeMeasureSpec(width, exact), View.MeasureSpec.makeMeasureSpec(height, exact))
         layout(0, 0, width, height)
-        if (Build.VERSION.SDK_INT >= 33 && wallpaper.current?.hasMenu == true) panel.background = MenuPaper(panel, wallpaper)
+        if (Build.VERSION.SDK_INT >= 33 && wallpaper.current?.hasMenu == true) panel.background = MenuPaper(panel, wallpaper) else panel.background.mutate().alpha = 215
         wallpaper.follow(panel, 0f, panel.top.toFloat(), width.toFloat(), height.toFloat(), 1f)
     }
 

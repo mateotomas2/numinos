@@ -8,7 +8,6 @@ import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.os.Build
 import android.util.AttributeSet
-import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
 
@@ -27,38 +26,6 @@ class ShadedLayout(context: Context, attrs: AttributeSet?) : LinearLayout(contex
             if (Build.VERSION.SDK_INT >= 31) inside.setRenderEffect(value)
             invalidate()
         }
-
-    /** After everything has its place in it. */
-    var onPlaced: () -> Unit = {}
-
-    /** What was moved out of its parents, which don't pass it the touches there: where to touch, and who hears it. */
-    var moved = emptyList<Pair<View, View>>()
-
-    private var touched: View? = null
-
-    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        super.onLayout(changed, l, t, r, b)
-        onPlaced()
-    }
-
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-            touched = moved.lastOrNull { (place, _) -> place.isShown && place.holds(event) }?.second
-        }
-        val view = touched ?: return super.dispatchTouchEvent(event)
-        val own = MotionEvent.obtain(event)
-        own.transform(view.from(this))
-        view.dispatchTouchEvent(own)
-        own.recycle()
-        if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) touched = null
-        return true
-    }
-
-    private fun View.holds(event: MotionEvent): Boolean {
-        val point = floatArrayOf(event.x, event.y)
-        from(this@ShadedLayout).mapPoints(point)
-        return point[0] >= 0 && point[1] >= 0 && point[0] < width && point[1] < height
-    }
 
     override fun dispatchDraw(canvas: Canvas) {
         if (effect == null || !canvas.isHardwareAccelerated) return super.dispatchDraw(canvas)

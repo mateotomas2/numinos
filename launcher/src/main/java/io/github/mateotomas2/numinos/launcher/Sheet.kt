@@ -3,6 +3,7 @@ package io.github.mateotomas2.numinos.launcher
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.Context
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.view.MotionEvent
 import android.view.View
@@ -20,7 +21,11 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
     private var target: LinearLayout // Where the next row goes: all of them, or a group.
     protected val panel: LinearLayout
     private var isLeaving = false
-    private val behind = (context as? HomeActivity)?.background // Which paints something for the menu, or changes with it.
+    private var see = 255 // How much of the panel there is over the scene.
+    private val behind = (context as? HomeActivity)?.scene // Which paints something for the menu, or changes with it.
+    private var over: Style? = null // The scene it is dressed for.
+    private val plain: Drawable
+    private val dim: Float
 
     /** False as soon as it starts to close. */
     val isOpen get() = isShowing && !isLeaving
@@ -32,11 +37,9 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
         target = rows
         panel = findViewById(R.id.panel)
         findViewById<TextView>(R.id.title).text = title
-        val back = behind?.current
-        if (Build.VERSION.SDK_INT >= 33 && back != null) {
-            if (back.hasMenu) runCatching { MenuPaper(panel, behind!!) }.onSuccess { panel.background = it }
-            if (back.knowsMenus) window!!.setDimAmount(0.15f) // To see it.
-        }
+        plain = panel.background.mutate()
+        dim = window!!.attributes.dimAmount
+        suitScene()
         val root = findViewById<View>(R.id.sheet)
         root.setOnClickListener { dismiss() }
         findViewById<View>(R.id.header).setOnTouchListener(Pull())
@@ -59,15 +62,32 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
             override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
                 v.removeOnLayoutChangeListener(this)
                 v.translationY = v.height.toFloat()
-                v.animate().translationY(0f).duration = 200
+                v.animate().translationY(0f).setDuration(200).setUpdateListener { tellScene() }
             }
         })
     }
 
+    /** Another one can be chosen while it is open. */
+    private fun suitScene() {
+        val wallpaper = behind ?: return
+        val scene = wallpaper.current
+        if (scene?.whole == over?.whole) return
+        over = scene
+        wallpaper.papers -= panel.background
+        val paper = if (Build.VERSION.SDK_INT >= 33 && scene?.hasMenu == true) runCatching { MenuPaper(panel, wallpaper) }.getOrNull() else null
+        if (paper != null && isShowing) wallpaper.papers += paper
+        see = if (scene == null || paper != null) 255 else SEE_THROUGH
+        panel.background = paper ?: plain
+        panel.background.alpha = see
+        window!!.setDimAmount(if (scene == null) dim else 0.15f)
+    }
+
     /** Closes the sheet and then does it. */
-    fun action(name: String, run: () -> Unit) = row(name).setOnClickListener {
-        dismiss()
-        run()
+    fun action(name: String, run: () -> Unit) = row(name).apply {
+        setOnClickListener {
+            dismiss()
+            run()
+        }
     }
 
     /** A setting, with what it is [now]. */
@@ -150,13 +170,13 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
             if (this == row) setBackgroundResource(R.drawable.slider_alone) else if (this is LinearLayout && findViewById<View>(R.id.bar) != null) background = null
         }
         findViewById<View>(R.id.header).alpha = rest
-        panel.background.mutate().alpha = (255 * rest).toInt()
+        panel.background.mutate().alpha = (see * rest).toInt()
     }
 
     /** What [fill] adds goes together, in a card of its own. */
     fun group(fill: () -> Unit) {
         target = add(R.layout.sheet_group)
-        if (panel.background is MenuPaper) target.background?.mutate()?.alpha = 110 // To see what is painted there.
+        if (behind?.current != null) target.background?.mutate()?.alpha = 110 // To see what is behind.
         fill()
         target = rows
     }
@@ -170,11 +190,16 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
     private fun row(name: String) = add<View>(R.layout.sheet_row).also { it.findViewById<TextView>(R.id.label).text = name }
 
     private val follow = ViewTreeObserver.OnPreDrawListener {
-        if (behind != null && panel.height > 0) {
-            val (x, y) = panel.placeOn(behind)
-            behind.follow(this, x, y, x + panel.width, y - panel.translationY + panel.height, (1 - panel.translationY / panel.height).coerceIn(0f, 1f))
-        }
+        tellScene()
         true
+    }
+
+    /** Where the panel is now. */
+    private fun tellScene() {
+        suitScene()
+        if (behind == null || panel.height == 0 || !isShowing) return
+        val (x, y) = panel.placeOn(behind)
+        behind.follow(this, x, y, x + panel.width, y - panel.translationY + panel.height, (1 - panel.translationY / panel.height).coerceIn(0f, 1f))
     }
 
     override fun onStart() {
@@ -215,5 +240,9 @@ open class Sheet(context: Context, title: String) : Dialog(context, R.style.Laun
             }
             return true
         }
+    }
+
+    private companion object {
+        const val SEE_THROUGH = 215
     }
 }

@@ -1,0 +1,195 @@
+[
+{
+"name": "stars",
+"code": "half3 night(float2 p, float drift) {\n    float2 q = p / size.x;\n    half3 high = mix(mix(half3(1.0), tint.rgb, 0.42), tint.rgb * 0.10, half(dark));\n    half3 low = mix(mix(half3(1.0), tint.rgb, 0.16), tint.rgb * 0.34, half(dark));\n    half3 c = mix(high, low, half(clamp(p.y / size.y + 0.35 * (fbm(q * 2.2 + drift) - 0.5), 0.0, 1.0)));\n    float2 cell = floor(q * 24.0);\n    float2 far = fract(q * 24.0) - 0.2 - 0.6 * float2(hash(cell), hash(cell + 9.0));\n    float one = (1.0 - smoothstep(0.0, 0.07, length(far))) * step(1.0 - 0.16 * stars, hash(cell + 3.0)) * (0.55 + 0.45 * sin(time * speed + hash(cell) * 40.0));\n    return c + (tint.rgb * 0.5 + 0.5 - c) * half(one * mix(0.5, 0.7, dark));\n}\nhalf4 main(float2 p) {\n    half3 c = night(p, time * speed * 0.012);\n    c = mix(c, tint.rgb, half(0.16 * clockGlow(p)));\n    float edge = menuKind > 3.5 ? exp(-abs(p.y - menuBox.y) / (46.0 * dpSize)) * menu : 0.0; // A dawn over the menu.\n    return half4(mix(c, mix(tint.rgb, half3(1.0), 0.3), half(0.55 * edge)), 1.0);\n}\nhalf4 menuAt(float2 p) {\n    float down = (p.y - menuBox.y) / size.y;\n    float bands = fbm(float2(p.x / size.x * 2.0 + time * speed * 0.02, down * 5.0));\n    return half4(mix(night(p, 3.0), tint.rgb, half(0.5 * bands * exp(-down * 2.5))), 1.0);\n}\nfloat2 starOf(float4 box) { return float2(box.x + 5.0 * dpSize, 0.5 * (box.y + box.w)); }\nhalf4 homeAt(float2 p) {\n    half4 c = drawn(p);\n    float lit = 0.0;\n    for (int i = 0; i < 15; i++) {\n        if (float(i) >= appCount) break;\n        float d = length(p - starOf(appBox[i])) / dpSize;\n        float r = 1.8 + 2.4 * appData[i].x + 2.0 * appData[i].y;\n        lit += 1.0 - smoothstep(r - 0.6, r + 0.6, d) + 0.45 * exp(-d / (4.0 + 8.0 * appData[i].x + 14.0 * appData[i].y));\n    }\n    float line = 0.0;\n    for (int i = 0; i < 14; i++) {\n        if (float(i) + 1.0 >= appCount) break;\n        float2 a = starOf(appBox[i]);\n        float2 way = starOf(appBox[i + 1]) - a;\n        float at = clamp(dot(p - a, way) / max(dot(way, way), 1.0), 0.0, 1.0);\n        float rest = min(at, 1.0 - at) * length(way) / dpSize;\n        line = max(line, (1.0 - smoothstep(0.3, 1.0, length(p - a - way * at) / dpSize)) * smoothstep(7.0, 16.0, rest));\n    }\n    lit = clamp(max(lit, line * 0.4 * (1.0 - 0.8 * textsAt(p))), 0.0, 1.0);\n    half3 color = mix(tint.rgb * 0.55, mix(tint.rgb, half3(1.0), 0.6), half(dark));\n    return c + half4(color * half(lit), half(lit)) * (1.0 - c.a);\n}",
+"controls": [
+{
+"key": "tint",
+"label": "Color",
+"value": "#6F86D6"
+},
+{
+"key": "stars",
+"label": "Estrellas",
+"value": 1,
+"min": 0,
+"max": 3
+},
+{
+"key": "speed",
+"label": "Velocidad",
+"value": 1,
+"min": 0,
+"max": 4
+}
+]
+},
+{
+"name": "fog",
+"code": "half4 main(float2 p) {\n    float2 q = p / size.x * 2.2;\n    float t = time * speed;\n    float bend = fbm(q + float2(t * 0.02, 0.0));\n    float fog = fbm(q + bend * 1.6 - float2(t * 0.012, t * 0.02));\n    float near = clockGlow(p);\n    float around = smoothstep(0.03, 0.45, near) * (1.0 - smoothstep(0.55, 1.0, near));\n    float shown = smoothstep(0.25, 0.8, fog + around * 0.40 * effect) * (0.45 + 0.55 * screenTime) * amount;\n    shown *= 1.0 - effect * max(0.9 * smoothstep(0.6, 1.0, near), 0.4 * textsAt(p));\n    half3 color = tint.rgb * half(mix(1.0, 0.62, dark));\n    return half4(mix(paper.rgb, color, half(clamp(shown, 0.0, 1.0))), 1.0);\n}",
+"controls": [
+{
+"key": "tint",
+"label": "Color",
+"value": "#8CA1B3"
+},
+{
+"key": "amount",
+"label": "Cantidad",
+"value": 1,
+"min": 0.3,
+"max": 1.8
+},
+{
+"key": "speed",
+"label": "Velocidad",
+"value": 1,
+"min": 0,
+"max": 4
+},
+{
+"key": "effect",
+"label": "Efecto con la hora",
+"value": 0.7,
+"min": 0,
+"max": 1
+}
+]
+},
+{
+"name": "sky",
+"code": "half3 at(half3 night, half3 dawn, half3 noon, half3 dusk) {\n    float d = day * 24.0;\n    half3 c = mix(night, dawn, half(smoothstep(5.0, 7.5, d)));\n    c = mix(c, noon, half(smoothstep(8.0, 11.0, d)));\n    c = mix(c, dusk, half(smoothstep(17.0, 19.5, d)));\n    return mix(c, night, half(smoothstep(20.0, 22.5, d)));\n}\nhalf4 main(float2 p) {\n    float h = p.y / size.y;\n    half3 high = at(half3(0.10, 0.13, 0.28), half3(0.55, 0.62, 0.80), half3(0.50, 0.70, 0.88), half3(0.42, 0.40, 0.62));\n    half3 low = at(half3(0.22, 0.22, 0.36), half3(0.98, 0.78, 0.62), half3(0.86, 0.92, 0.95), half3(0.97, 0.66, 0.48));\n    float clouds = fbm(float2(p.x / size.x * 2.0 + time * speed * 0.01, h * 7.0));\n    half3 c = mix(high, low, half(clamp(h + (clouds - 0.5) * 0.35 * amount, 0.0, 1.0)));\n    c = mix(mix(c, half3(1.0), 0.35), c * 0.45, half(dark));\n    float2 sun = float2(clamp((12.0 - day * 24.0) / 9.0, -1.0, 1.0), 0.75) * size.x * 0.011;\n    float shade = 0.0;\n    float start = hash(floor(p)); // Or its steps would show.\n    for (int i = 0; i < 16; i++) shade += clockAt(p - sun * (float(i) + start)) * (1.0 - float(i) / 16.0);\n    float up = smoothstep(5.5, 8.0, day * 24.0) * (1.0 - smoothstep(18.5, 20.5, day * 24.0));\n    shade = min(shade * 0.3, 1.0) * up * effect * (1.0 - 0.7 * textsAt(p));\n    c = mix(c, mix(c * 0.72, c * 1.5 + 0.05, half(dark)), half(shade));\n    return half4(c, 1.0);\n}",
+"controls": [
+{
+"key": "amount",
+"label": "Nubes",
+"value": 1,
+"min": 0,
+"max": 3
+},
+{
+"key": "speed",
+"label": "Velocidad",
+"value": 1,
+"min": 0,
+"max": 4
+},
+{
+"key": "effect",
+"label": "Efecto con la hora",
+"value": 0.7,
+"min": 0,
+"max": 1
+}
+]
+},
+{
+"name": "water",
+"code": "half4 main(float2 p) {\n    float2 q = p / size.x;\n    float w = sin(q.y * 26.0 / scale + fbm(q * 3.0 / scale + time * speed * 0.05) * 7.0 + time * speed * 0.35);\n    float d = distance(p, finger.xy) / size.x;\n    w += sin(d * 45.0 - time * 6.0) * exp(-d * 4.0) * finger.z * 2.0;\n    half3 deep = mix(mix(half3(1.0), tint.rgb, 0.50), tint.rgb * 0.24, half(dark));\n    half3 light = mix(mix(half3(1.0), tint.rgb, 0.14), tint.rgb * 0.55, half(dark));\n    half3 c = mix(deep, light, half(0.5 + 0.22 * w));\n    float tall = max(clockBox.w - clockBox.y, 1.0);\n    float down = (p.y - clockBox.w) / tall - 0.62; // Under the date.\n    if (down > 0.0 && down < 1.2) {\n        float2 from = float2(p.x + (sin(p.y / tall * 26.0 + time * 1.4) + 0.6 * sin(p.y / tall * 11.0 - time * 0.9)) * tall * 0.022 * (0.4 + down), clockBox.w - down * tall * 0.9);\n        float mirror = clockAt(from) * (1.0 - down / 1.2) * (0.75 + 0.25 * w) * (1.0 - 0.75 * textsAt(p));\n        c = mix(c, mix(half3(0.10), half3(0.92), half(dark)), half(clamp(mirror * 0.55 * effect, 0.0, 1.0)));\n    }\n    return half4(c, 1.0);\n}",
+"controls": [
+{
+"key": "tint",
+"label": "Color",
+"value": "#3F97A6"
+},
+{
+"key": "scale",
+"label": "Tamaño",
+"value": 1,
+"min": 0.5,
+"max": 3
+},
+{
+"key": "speed",
+"label": "Velocidad",
+"value": 1,
+"min": 0,
+"max": 4
+},
+{
+"key": "effect",
+"label": "Efecto con la hora",
+"value": 0.7,
+"min": 0,
+"max": 1
+}
+]
+},
+{
+"name": "moon",
+"code": "half4 main(float2 p) {\n    float2 q = p / size.x;\n    half3 c = mix(mix(half3(0.80, 0.83, 0.90), half3(0.04, 0.05, 0.10), half(dark)), mix(half3(0.95, 0.94, 0.93), half3(0.10, 0.11, 0.18), half(dark)), half(p.y / size.y));\n    float2 cell = floor(q * 26.0);\n    float2 star = fract(q * 26.0) - 0.2 - 0.6 * float2(hash(cell), hash(cell + 9.0));\n    float glow = (1.0 - smoothstep(0.0, 0.07, length(star))) * step(1.0 - 0.14 * stars, hash(cell + 3.0)) * (0.6 + 0.4 * sin(time * 0.8 + hash(cell) * 40.0));\n    c += half3(half(glow * (0.25 + 0.55 * dark)));\n    float2 m = (q - float2(0.72, 0.30)) / (0.13 * scale);\n    float r = length(m);\n    float lit = 0.0;\n    if (r < 1.0) {\n        float angle = moon * 6.2831853;\n        lit = smoothstep(-0.08, 0.08, dot(float3(m.x, m.y, sqrt(1.0 - r * r)), float3(sin(angle), 0.0, -cos(angle))));\n        lit = (0.08 + 0.92 * lit) * (1.0 - smoothstep(0.96, 1.0, r)) * (0.85 + 0.15 * fbm(m * 2.5));\n    }\n    c = mix(c, mix(half3(1.0, 0.99, 0.95), half3(0.92, 0.89, 0.80), half(dark)), half(lit));\n    float near = clockGlow(p);\n    float full = 0.5 - 0.5 * cos(moon * 6.2831853);\n    c += mix(half3(0.10), half3(0.22, 0.25, 0.36), half(dark)) * half(smoothstep(0.0, 0.5, near) * (0.45 + 0.55 * full) * effect * (0.9 + 0.1 * sin(time * 0.5)));\n    c += half3(half(0.10 * exp(-max(r - 1.0, 0.0) * 2.0) * (0.5 - 0.5 * cos(moon * 6.2831853))));\n    return half4(c, 1.0);\n}",
+"controls": [
+{
+"key": "scale",
+"label": "Tamaño de la luna",
+"value": 1,
+"min": 0.5,
+"max": 2.5
+},
+{
+"key": "stars",
+"label": "Estrellas",
+"value": 1,
+"min": 0,
+"max": 3
+},
+{
+"key": "effect",
+"label": "Efecto con la hora",
+"value": 0.7,
+"min": 0,
+"max": 1
+}
+]
+},
+{
+"name": "breath",
+"code": "half4 main(float2 p) {\n    float d = distance(p, float2(0.5 * size.x, 0.42 * size.y)) / size.x;\n    float r = (0.22 + 0.24 * breath) * scale;\n    float halo = (1.0 - smoothstep(r - 0.15, r + 0.25, d)) * (1.0 - 0.6 * menu);\n    float line = (d - r) * 16.0;\n    float ring = exp(-line * line) * (1.0 - menu);\n    half3 color = tint.rgb * half(mix(1.0, 0.52, dark));\n    float light = clockGlow(p) * (0.15 + 0.85 * breath) * 0.45 * effect;\n    return half4(mix(paper.rgb, color, half(clamp(max(halo * 0.7, light) + ring * 0.25, 0.0, 1.0))), 1.0);\n}",
+"controls": [
+{
+"key": "tint",
+"label": "Color",
+"value": "#EDC09C"
+},
+{
+"key": "scale",
+"label": "Tamaño",
+"value": 1,
+"min": 0.5,
+"max": 1.8
+},
+{
+"key": "effect",
+"label": "Efecto con la hora",
+"value": 0.7,
+"min": 0,
+"max": 1
+}
+]
+},
+{
+"name": "yin",
+"code": "float2 around(float2 p) {\n    float2 q = (p - 0.5 * (clockBox.xy + clockBox.zw)) / (size.x * 0.43 * scale);\n    float a = time * speed * 0.03;\n    return float2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));\n}\nfloat light(float2 q) {\n    float soft = 0.006;\n    float v = smoothstep(-soft, soft, q.x);\n    v = mix(v, 1.0, 1.0 - smoothstep(0.5 - soft, 0.5 + soft, length(q - float2(0.0, 0.5))));\n    v = mix(v, 0.0, 1.0 - smoothstep(0.5 - soft, 0.5 + soft, length(q + float2(0.0, 0.5))));\n    v = mix(v, 0.0, 1.0 - smoothstep(0.12 - soft, 0.12 + soft, length(q - float2(0.0, 0.5))));\n    v = mix(v, 1.0, 1.0 - smoothstep(0.12 - soft, 0.12 + soft, length(q + float2(0.0, 0.5))));\n    return mix(dark > 0.5 ? 0.0 : 1.0, v, 1.0 - smoothstep(1.0 - soft, 1.0 + soft, length(q)));\n}\nhalf4 main(float2 p) {\n    float2 q = around(p);\n    float r = length(q);\n    half3 deep = tint.rgb * 0.22;\n    half3 pale = mix(half3(1.0), tint.rgb, 0.16);\n    half3 c = mix(deep, pale, half(light(q)));\n    c *= half(0.90 + 0.20 * fbm(q * 2.5 + time * speed * 0.04));\n    half3 outside = mix(paper.rgb, mix(half3(1.0), tint.rgb, half(mix(0.5, 1.0, dark))), half(0.35 * exp(-max(r - 1.0, 0.0) * 5.0)));\n    return half4(mix(c, outside, half(smoothstep(0.994, 1.006, r))), 1.0);\n}\nhalf4 inkAt(float2 p) {\n    float2 q = around(p);\n    return half4(mix(mix(half3(1.0), tint.rgb, 0.10), tint.rgb * 0.16, half(light(q))), 1.0);\n}",
+"controls": [
+{
+"key": "tint",
+"label": "Color",
+"value": "#6E8CA8"
+},
+{
+"key": "scale",
+"label": "Tamaño",
+"value": 1,
+"min": 0.6,
+"max": 1.4
+},
+{
+"key": "speed",
+"label": "Velocidad",
+"value": 1,
+"min": 0,
+"max": 4
+}
+]
+}
+]

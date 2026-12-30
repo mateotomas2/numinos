@@ -40,7 +40,7 @@ import kotlin.math.hypot
 
 /** The home screen: a clock and the latest apps. Drag down for the categories and their apps or, further, the search, left for the pinned apps, and up for the notes, books, videos and journal. */
 class HomeActivity : Activity() {
-    override fun attachBaseContext(base: Context) = super.attachBaseContext(LetterSize.wrap(base))
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Look.wrap(base))
 
     private val prefs by lazy { getSharedPreferences("launcher", MODE_PRIVATE) }
     private val keyboard by lazy { getSystemService(InputMethodManager::class.java) }
@@ -177,7 +177,7 @@ class HomeActivity : Activity() {
         phrase.setOnClickListener { settingsMenu.showPhrases() }
         wallpaper = findViewById(R.id.wallpaper)
         look = HomeLook(findViewById(android.R.id.content), wallpaper)
-        letters = Look(this).letters
+        letters = Look(this).home
         update = findViewById(R.id.update)
         update.setOnClickListener { updater.offered?.let(updater::show) }
         findViewById<View>(R.id.open_settings).setOnClickListener { settingsMenu.show() }
@@ -234,7 +234,7 @@ class HomeActivity : Activity() {
                 if (state == AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL) hideKeyboard()
             }
         })
-        if (savedInstanceState?.getBoolean("settings") == true) home.post { settingsMenu.showLetters() }
+        if (savedInstanceState?.getBoolean("settings") == true) home.post { settingsMenu.showLetterSize() }
     }
 
     /** The [content] gives way to a carousel. */
@@ -261,7 +261,7 @@ class HomeActivity : Activity() {
     }
 
     /** What is behind the menus of this screen, or null while there is nothing. */
-    val background get() = if (::wallpaper.isInitialized && wallpaper.visibility == View.VISIBLE) wallpaper else null
+    val scene get() = if (::wallpaper.isInitialized) wallpaper else null
 
     /** Its limit counts the same from a video. */
     private fun allowVideo(open: () -> Unit) {
@@ -317,7 +317,7 @@ class HomeActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
-        if (Look(this).letters != letters) recreate() // The AI changed them meanwhile.
+        if (Look(this).home != letters) recreate() // The AI changed them meanwhile.
         if (SystemClock.elapsedRealtime() - lastOpened < TOO_SOON) lastLog?.addMistake()
         lastLog = null
         val isHome = getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_HOME)
@@ -350,6 +350,7 @@ class HomeActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         bookMenu.onResult(requestCode, data)
         noteMenu.onResult(requestCode, data)
+        settingsMenu.onResult(requestCode, data)
     }
 
     override fun onStop() {
@@ -570,7 +571,7 @@ class HomeActivity : Activity() {
         else -> offerUsage()
     }
 
-    /** The phrase, the background and the rest of the look. */
+    /** The phrase and the style. */
     private fun showLook() {
         phrase.text = settings.phrase
         phrase.textSize = settings.phraseSize.toFloat()
@@ -597,13 +598,9 @@ class HomeActivity : Activity() {
         update.visibility = visibleIf(updater.offered != null)
     }
 
-    /** Many apps get lower rows, so that they fit without scrolling. */
+    /** So that the apps fit without scrolling. */
     private fun fitRecent() {
-        if (scroll.height == 0 || recent.childCount == 0) return
-        val density = resources.displayMetrics.density
-        val room = scroll.height - clock.height - 48 * density // With some air around them.
-        val height = (room / recent.childCount - look.gap).coerceIn(32 * density, look.row)
-        look.fit(height)
+        look.fit()
     }
 
     private fun showPinned() {
@@ -620,8 +617,8 @@ class HomeActivity : Activity() {
         return getString(R.string.time_of_limit, duration(time), duration(limit))
     }
 
-    /** Names fade less over a background or a panel. */
-    private val isOverSomething get() = wallpaper.visibility == View.VISIBLE || look.isOnApps
+    /** Names fade less over a scene. */
+    private val isOverSomething get() = wallpaper.visibility == View.VISIBLE
 
     /** Names fade as you use the app more. Paused ones are faint too. */
     private fun strengthOf(app: App) = when {
@@ -739,6 +736,6 @@ class HomeActivity : Activity() {
         const val LONG_USE = 60 * 60_000L // A day's use that fades the name completely...
         const val MUCH_USE = 4 * 3_600_000L // Of all the apps, in a day.
         const val FADE = 0.6f // ...which still leaves it readable...
-        const val FADE_OVER = 0.25f // ...also over a background or a panel.
+        const val FADE_OVER = 0.25f // ...also over a scene.
     }
 }

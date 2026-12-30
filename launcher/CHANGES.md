@@ -1,5 +1,17 @@
 Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
 
+## 0.34.0
+- Un solo sistema: Ajustes, Estilo. Cada estilo trae su fondo, su letra, sus colores y su sitio para cada cosa. Ya no hay opciones aparte de fondo, paneles, letra y espacios.
+- Nueve estilos nuevos, hechos desde cero: Montañas, Galaxia, Planeta, Mar, Aurora, Bosque, Foto con vida, Yin y yang y Liso. Los eliges viéndolos en pequeño.
+- Montañas y Mar cambian con la hora del día.
+- Foto con vida puede usar una foto tuya. Se queda en el móvil y la IA no la ve.
+- Las apps van siempre en una lista recta, abajo, cerca del pulgar. Eliges si van a la izquierda, en el centro o a la derecha.
+- Lo que tenías se guarda como «Mi estilo», junto a los estilos que habías guardado y los fondos que te hizo la IA. Los paneles y las apps giradas o sueltas desaparecen.
+- La IA hace estilos enteros: Ajustes, Estilo, «Pedir uno a la IA».
+- El tamaño de letra sigue aparte y vale para toda la app.
+- Al abrir un menú, las apps de detrás se apartan para que se lea bien.
+- Arreglado: los números de la hora podían quedarse con los colores de otro sitio.
+
 ## 0.33.0
 - La IA puede dibujar el inicio entero: la hora, las apps, los botones y los menús, no solo el fondo. Pídeselo, por ejemplo: «haz que mis apps sean hojas flotando en un río».
 - También puede poner cada cosa donde quiera, girada o en otro tamaño. Los toques siguen a cada app.

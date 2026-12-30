@@ -24,8 +24,8 @@ import androidx.core.widget.doAfterTextChanged
 
 /**
  * What the background knows of the texts over it, which are in [root]: a small picture with the numbers of the clock in red,
- * the light around them in green and the other texts in blue, and where the apps and the buttons are. It can also color the texts
- * that have no glass behind, make the numbers of glass and give the whole home screen to the background, to paint it as it wants.
+ * the light around them in green and the other texts in blue, and where the apps and the buttons are. It can also color the clock
+ * and give the whole home screen to the background, to paint it as it wants.
  */
 @RequiresApi(33)
 class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
@@ -42,7 +42,6 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
     private var paintedAt = 0L
     private var ink: RuntimeShader? = null
     private var inkOf: String? = null
-    private var hasGlass = false
     private var home: RuntimeShader? = null
     private var homeOf: String? = null
     private val appBoxes = FloatArray(4 * HomeSettings.MOST)
@@ -57,39 +56,39 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
     init {
         val room = (24 * density).toInt() // For the slanted letters, which go beyond their box.
         face.around.set(room, room, room, room)
+        // Or the colors would stay for a while where the clock was.
+        for (view in listOf(root.findViewById(R.id.clock), face, clock, recent)) view.addOnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
+            if (l != oldL || t != oldT || r != oldR || b != oldB) wallpaper.soon()
+        }
         clock.doAfterTextChanged { clock.postDelayed(wallpaper::refresh, 50) } // Once it has its place. To spare the battery there may be no other frame soon.
     }
 
-    /** Lets [one] color the texts, if it knows how. False if they keep their own color, except for the numbers when they are of glass. */
-    fun dress(one: Wallpaper?, isGlass: Boolean): Boolean {
-        val isInked = one?.hasInk == true
-        val code = one?.takeIf { isInked || isGlass }?.let { "$isGlass ${it.whole}" }
+    /** Lets [one] color the texts, if it knows how. False if they keep their own color. */
+    fun dress(one: Style?): Boolean {
+        val code = one?.takeIf { it.hasInk }?.whole
         if (code != inkOf) {
             inkOf = code
-            hasGlass = isGlass && one != null
-            ink = if (one == null || code == null) null else runCatching { Wallpapers.compileInk(one) }.getOrNull()?.apply {
-                setFloatUniform("faceKind", if (isInked) 1f else 0f, if (isGlass) 1f else 0f)
-            }
+            ink = if (one == null || code == null) null else runCatching { StyleCode.compileInk(one) }.getOrNull()
             if (ink == null) face.effect = null else wallpaper.refresh()
         }
-        return isInked && ink != null
+        return ink != null
     }
 
     /** Lets [one] paint the whole home screen, if it knows how. */
-    fun hand(one: Wallpaper?) {
+    fun hand(one: Style?) {
         val code = one?.takeIf { it.hasHome }?.whole
         if (code == homeOf) return
         homeOf = code
-        home = if (one == null || code == null) null else runCatching { Wallpapers.compileHome(one) }.getOrNull()
+        home = if (one == null || code == null) null else runCatching { StyleCode.compileHome(one) }.getOrNull()
         if (home == null) content.effect = null else wallpaper.refresh()
     }
 
     /** Before each frame: [fill] gives a shader what the background gets, at the same moment. */
-    fun prepare(one: Wallpaper, fill: (RuntimeShader) -> Unit) {
-        look(one.usesWords || hasGlass)
+    fun prepare(one: Style, fill: (RuntimeShader) -> Unit) {
+        look(one.usesWords)
         val back = wallpaper.parent as View
         // Just after a change they are still of the one before.
-        ink?.takeIf { inkOf == "$hasGlass ${one.whole}" }?.let { ink ->
+        ink?.takeIf { inkOf == one.whole }?.let { ink ->
             fill(ink)
             give(ink)
             val way = face.to(back).apply { preTranslate(-face.around.left.toFloat(), -face.around.top.toFloat()) }
@@ -131,24 +130,26 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
     }
 
     private fun look(isNeeded: Boolean) {
-        val shown = (texts + (0 until recent.childCount).flatMap { i -> recent.getChildAt(i).run { listOf<TextView?>(findViewById(R.id.label), findViewById(R.id.time)) } }.filterNotNull())
-            .filter { it.isShownIn(root) && it.layout != null }
-        var now = if (isNeeded) 1 else 0
-        for (view in shown + clock) {
-            for (part in listOf(view.text.toString().hashCode(), view.to(wallpaper.parent as View).hashOf(), view.width, view.textSize.toInt(), view.typeface.hashCode(), (view.alpha * 20).toInt())) now = now * 31 + part
-        }
-        // While something moves it waits a bit, as this takes a while.
-        val time = SystemClock.uptimeMillis()
-        if (now == painted || clock.layout == null || wallpaper.width == 0 || painted != 0 && time - paintedAt < LEAST_MILLIS) return
-        painted = now
-        paintedAt = time
-
+        if (clock.layout == null || wallpaper.width == 0) return
+        // Always, as the scene is built around it.
         val numbers = Rect()
         val text = clock.text.toString()
         clock.paint.getTextBounds(text, 0, text.length, numbers)
         numbers.offset((clock.totalPaddingLeft + clock.layout.getLineLeft(0)).toInt(), (clock.totalPaddingTop + clock.layout.getLineBaseline(0)).toInt())
         boxOf(clock, RectF(numbers)).copyInto(box)
         if (!isNeeded) return
+
+        val shown = (texts + (0 until recent.childCount).flatMap { i -> recent.getChildAt(i).run { listOf<TextView?>(findViewById(R.id.label), findViewById(R.id.time)) } }.filterNotNull())
+            .filter { it.isShownIn(root) && it.layout != null }
+        var now = 1
+        for (view in shown + clock) {
+            for (part in listOf(view.text.toString().hashCode(), view.to(wallpaper.parent as View).hashOf(), view.width, view.textSize.toInt(), view.typeface.hashCode(), (view.alpha * 20).toInt())) now = now * 31 + part
+        }
+        // While something moves it waits a bit, as this takes a while.
+        val time = SystemClock.uptimeMillis()
+        if (now == painted || painted != 0 && time - paintedAt < LEAST_MILLIS) return
+        painted = now
+        paintedAt = time
 
         // Always a new one: the graphics may still be reading the one before.
         val small = Bitmap.createBitmap(wallpaper.width, wallpaper.height, Bitmap.Config.ARGB_8888)

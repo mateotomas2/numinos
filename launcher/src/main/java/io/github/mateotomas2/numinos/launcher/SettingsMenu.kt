@@ -12,7 +12,7 @@ import android.widget.Toast
 
 /**
  * The settings: a short list with what each one is now, and a sheet for each. [onShown] hears when the home screen shows
- * other apps, [onCount] when it shows more, fewer or in another order, [onLook] when its phrase or background change, and after [onLetters] the screen has to be made again.
+ * other apps, [onCount] when it shows more, fewer or in another order, [onLook] when its phrase or style change, and after [onLetters] the screen has to be made again.
  */
 class SettingsMenu(
     private val activity: Activity,
@@ -24,7 +24,7 @@ class SettingsMenu(
     private val onLook: () -> Unit,
     onLetters: (Boolean) -> Unit,
 ) {
-    private val look = LookMenu(activity, actions, onLook, onLetters)
+    private val styles = StyleMenu(activity, actions, onLook, onLetters)
     private val search by lazy { Search.of(activity) }
 
     fun show() = actions.show(string(R.string.settings)) {
@@ -33,7 +33,7 @@ class SettingsMenu(
             value(string(R.string.settings_apps), apps, R.drawable.ic_apps, ::showApps)
             value(string(R.string.phrase), settings.phrase ?: string(R.string.phrase_none), R.drawable.ic_phrase, ::showPhrases)
         }
-        group { look.addTo(this) }
+        group { styles.addTo(this) }
         group {
             value(string(R.string.videos), nameOfPlayer(VideoPlayer.isSmartTube(activity)), R.drawable.ic_video, ::showPlayers)
             if (Search.IS_POSSIBLE) value(string(R.string.search_things), nameOf(search.state), R.drawable.ic_search, ::showSearch)
@@ -88,9 +88,11 @@ class SettingsMenu(
         window!!.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     }
 
-    fun showLetters() = look.showLetters()
+    fun showLetterSize() = styles.showLetterSize()
 
-    fun showStyles() = look.showStyles()
+    fun showStyles() = styles.showStyles()
+
+    fun onResult(request: Int, data: Intent?) = styles.onResult(request, data)
 
     private fun showPlayers() = actions.show(string(R.string.open_videos_with)) {
         for (isSmartTube in listOf(false, true)) {
