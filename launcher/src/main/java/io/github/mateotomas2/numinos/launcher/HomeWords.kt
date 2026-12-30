@@ -22,7 +22,7 @@ import androidx.core.widget.doAfterTextChanged
 
 /**
  * What the background knows of the texts over it, which are in [root]: a small picture with the numbers of the clock in red,
- * the light around them in green and the other texts in blue. It can also color those that have no glass behind.
+ * the light around them in green and the other texts in blue. It can also color those that have no glass behind, and make the numbers of glass.
  */
 @RequiresApi(33)
 class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
@@ -39,24 +39,28 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
     private var paintedAt = 0L
     private var inks = emptyList<Ink>()
     private var inkOf: String? = null
+    private var hasGlass = false
 
     init {
         clock.doAfterTextChanged { wallpaper.invalidate() } // To spare the battery there may be no other frame soon.
     }
 
-    /** Lets [one] color the texts, if it knows how. False if they keep their own color. */
-    fun dress(one: Wallpaper?): Boolean {
-        val code = one?.takeIf { it.hasInk }?.whole
+    /** Lets [one] color the texts, if it knows how. False if they keep their own color, except for the numbers when they are of glass. */
+    fun dress(one: Wallpaper?, isGlass: Boolean): Boolean {
+        val code = one?.takeIf { it.hasInk || isGlass }?.let { "$isGlass ${it.whole}" }
         if (code != inkOf) {
             inkOf = code
+            hasGlass = isGlass && one != null
             val views = listOf(clock) + texts
-            inks = if (one == null || code == null) emptyList() else runCatching { views.map { Ink(it, Wallpapers.compileInk(one)) } }.getOrDefault(emptyList())
+            inks = if (one == null || code == null) emptyList() else runCatching {
+                views.filter { one.hasInk || it == clock }.map { Ink(it, if (isGlass && it == clock) Wallpapers.compileGlass(one) else Wallpapers.compileInk(one)) }
+            }.getOrDefault(emptyList())
             for (view in views) {
                 view.paint.shader = inks.find { it.view == view }?.shader
                 view.invalidate()
             }
         }
-        return inks.isNotEmpty()
+        return inks.any { it.view != clock }
     }
 
     /** So that they are painted again with the background. */
@@ -64,7 +68,7 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
 
     /** Before each frame: [fill] gives a shader what the background gets, which is also what the inks need. */
     fun prepare(background: RuntimeShader, one: Wallpaper, fill: (RuntimeShader) -> Unit) {
-        look(one.usesWords)
+        look(one.usesWords || hasGlass)
         for (shader in inks.map { it.shader } + background) {
             fill(shader)
             shader.setInputBuffer("homeWords", input)
@@ -75,6 +79,7 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
             matrix.setScale(WallpaperView.COARSE.toFloat(), WallpaperView.COARSE.toFloat())
             matrix.postTranslate(-x, -y)
             ink.shader.setLocalMatrix(matrix)
+            ink.view.paint.renew(ink.shader)
         }
     }
 
@@ -131,6 +136,15 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
         /** Together they are full at the numbers and fade out far from them. By their radius in dp. */
         val GLOW = listOf(5f to 150, 14f to 220, 34f to 255)
     }
+}
+
+/**
+ * After its values change. Android only looks at the address of a shader to know if it is another one, and the new one often gets
+ * the address that the old one has just left, so the paint went on with the colors of some time ago.
+ */
+fun Paint.renew(shader: Shader) {
+    this.shader = null
+    this.shader = shader
 }
 
 /** Also in a layout without a window. */

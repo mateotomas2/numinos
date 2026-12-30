@@ -34,6 +34,9 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
     private var fingerX = 0f
     private var fingerY = 0f
 
+    /** Where it touches, in pixels of the window, and how much. */
+    val finger get() = Triple(fingerX * COARSE, fingerY * COARSE, pressed)
+
     /** How much a menu covers the home screen, up to 1. */
     var menu = 0f
         set(value) {
@@ -134,6 +137,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
         val isDark = resources.configuration.isNightModeActive
         val fill = { it: RuntimeShader -> fill(it, now, time, isDark) }
         words?.prepare(shader, one, fill) ?: fill(shader)
+        paint.renew(shader)
         canvas.drawPaint(paint)
         val paper = context.getColor(R.color.background)
         canvas.drawColor(((menu * BEHIND_MENU * 255).toInt() shl 24) or (paper and 0xFFFFFF))

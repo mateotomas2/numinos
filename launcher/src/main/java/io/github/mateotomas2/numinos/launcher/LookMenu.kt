@@ -31,9 +31,10 @@ class LookMenu(private val activity: Activity, private val actions: AppActions, 
     }
 
     private fun nameOfGlass() = when {
-        look.isGlassOnApps && look.isGlassOnClock -> R.string.glass_both
+        look.isGlassOnApps && (look.isGlassOnClock || look.areNumbersGlass) -> R.string.glass_both
         look.isGlassOnApps -> R.string.glass_apps
         look.isGlassOnClock -> R.string.glass_clock
+        look.areNumbersGlass -> R.string.glass_numbers
         else -> R.string.glass_none
     }
 
@@ -143,12 +144,21 @@ class LookMenu(private val activity: Activity, private val actions: AppActions, 
             mark(row, look.isGlassOnApps)
             onLook()
         }
-        choice(string(R.string.glass_clock), look.isGlassOnClock) { row ->
-            look.isGlassOnClock = !row.isSelected
-            mark(row, look.isGlassOnClock)
+        val ofClock = mutableListOf<View>() // One or the other.
+        fun showClock() {
+            mark(ofClock[0], look.isGlassOnClock)
+            mark(ofClock[1], look.areNumbersGlass)
             onLook()
         }
-        amount(Amount.BLUR) { activity.getString(R.string.percent, it) }
+        ofClock += choice(string(R.string.glass_clock), look.isGlassOnClock) { row ->
+            look.isGlassOnClock = !row.isSelected
+            showClock()
+        }
+        ofClock += choice(string(R.string.glass_numbers), look.areNumbersGlass) { row ->
+            look.areNumbersGlass = !row.isSelected
+            showClock()
+        }
+        amount(Amount.FROST) { activity.getString(R.string.percent, it) }
         amount(Amount.ROUND) { "$it" }
     }
 

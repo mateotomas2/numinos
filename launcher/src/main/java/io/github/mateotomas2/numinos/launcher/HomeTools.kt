@@ -80,7 +80,7 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
     private fun design() = JSONObject().apply {
         for (amount in Amount.entries) put(amount.word, look[amount])
         put("clock_letter", look.clockLetter.title).put("letter", look.letter.title).put("letter_thickness", look.weight)
-        put("letter_size", (LetterSize.of(context) * 100).roundToInt()).put("glass_on_apps", look.isGlassOnApps).put("glass_on_clock", look.isGlassOnClock)
+        put("letter_size", (LetterSize.of(context) * 100).roundToInt()).put("glass_on_apps", look.isGlassOnApps).put("glass_on_clock", look.isGlassOnClock).put("glass_numbers", look.areNumbersGlass)
     }
 
     private fun setDesign(input: JSONObject): Outcome {
@@ -97,10 +97,11 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
         if (!input.isNull("letter_size")) LetterSize.set(context, input.getInt("letter_size").coerceIn(LetterSize.LEAST, LetterSize.MOST) / 100f)
         if (!input.isNull("glass_on_apps")) look.isGlassOnApps = input.getBoolean("glass_on_apps")
         if (!input.isNull("glass_on_clock")) look.isGlassOnClock = input.getBoolean("glass_on_clock")
+        if (!input.isNull("glass_numbers")) look.areNumbersGlass = input.getBoolean("glass_numbers")
         val after = design()
         val names = Amount.entries.associate { it.word to it.title } + mapOf(
             "clock_letter" to R.string.letters_clock, "letter" to R.string.letters_rest, "letter_thickness" to R.string.letters_weight,
-            "letter_size" to R.string.letters_everywhere, "glass_on_apps" to R.string.glass_apps, "glass_on_clock" to R.string.glass_clock,
+            "letter_size" to R.string.letters_everywhere, "glass_on_apps" to R.string.glass_apps, "glass_on_clock" to R.string.glass_clock, "glass_numbers" to R.string.glass_numbers,
         )
         val lines = after.keys().asSequence().filter { after.get(it) != before.get(it) }.map { word ->
             val value = after.get(word)
@@ -230,13 +231,13 @@ class HomeTools(context: Context) : SectionTools(context, Section.HOME) {
 
         private val LETTERS = Letter.entries.joinToString(",") { "\"${it.title}\"" }
         private val HINTS = mapOf(
-            Amount.CLOCK_HEIGHT to "0 at the top, 100 right over the apps", Amount.CLOCK_GAP to "between the time and the date", Amount.LETTERS to "hundredths of their size",
+            Amount.CLOCK_HEIGHT to "0 at the top, 100 right over the apps", Amount.CLOCK_GAP to "between the time and the date", Amount.LETTERS to "hundredths of their size", Amount.FROST to "0 is clear glass and 100 frosted",
         )
         private val DESIGN = Amount.entries.joinToString(",") {
             """"${it.word}":{"type":"integer","description":"${listOfNotNull(HINTS[it], "from ${it.least} to ${it.most}", "usually ${it.usual}").joinToString(", ")}"}"""
         } + ""","clock_letter":{"type":"string","enum":[$LETTERS]},"letter":{"type":"string","enum":[$LETTERS],"description":"Of all but the clock, in the whole app"},
             "letter_thickness":{"type":"integer","enum":[300,400,500]},"letter_size":{"type":"integer","description":"Percent, from ${LetterSize.LEAST} to ${LetterSize.MOST}, in the whole app"},
-            "glass_on_apps":{"type":"boolean"},"glass_on_clock":{"type":"boolean"}"""
-        private val DESIGN_WORDS = Amount.entries.map { it.word }.toSet() + setOf("clock_letter", "letter", "letter_thickness", "letter_size", "glass_on_apps", "glass_on_clock")
+            "glass_on_apps":{"type":"boolean"},"glass_on_clock":{"type":"boolean"},"glass_numbers":{"type":"boolean","description":"The clock made of glass. It takes the place of glass_on_clock"}"""
+        private val DESIGN_WORDS = Amount.entries.map { it.word }.toSet() + setOf("clock_letter", "letter", "letter_thickness", "letter_size", "glass_on_apps", "glass_on_clock", "glass_numbers")
     }
 }

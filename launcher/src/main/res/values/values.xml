@@ -89,7 +89,8 @@
     <string name="glass_clock">Behind the clock</string>
     <string name="glass_both">Apps and clock</string>
     <string name="glass_none">None</string>
-    <string name="glass_blur">Blur</string>
+    <string name="glass_frost">From clear to frosted</string>
+    <string name="glass_numbers">Numbers of glass</string>
     <string name="glass_round">Rounded corners</string>
     <string name="glass_about">It only shows over a living background. Choose one in Background.</string>
     <string name="letters">Letters</string>

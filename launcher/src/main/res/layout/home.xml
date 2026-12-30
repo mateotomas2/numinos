@@ -176,8 +176,8 @@
                         android:id="@+id/open_settings"
                         android:layout_width="48dp"
                         android:layout_height="48dp"
-                        android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/settings"
+                        android:foreground="?android:attr/selectableItemBackgroundBorderless"
                         android:scaleType="center"
                         android:src="@drawable/ic_settings" />
 
@@ -202,8 +202,8 @@
                         android:id="@+id/open_chat"
                         android:layout_width="48dp"
                         android:layout_height="48dp"
-                        android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/chat"
+                        android:foreground="?android:attr/selectableItemBackgroundBorderless"
                         android:scaleType="center"
                         android:src="@drawable/ic_chat" />
                 </LinearLayout>

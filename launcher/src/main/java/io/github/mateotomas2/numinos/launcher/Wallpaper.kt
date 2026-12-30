@@ -99,7 +99,23 @@ class Wallpapers(context: Context) {
 
         /** The same code, to color the texts instead of what is behind them. */
         @RequiresApi(33)
-        fun compileInk(one: Wallpaper) = RuntimeShader(SHARED + one.whole.replace(MAIN, "half4 behind(") + "\nhalf4 main(float2 p) { return half4(inkAt(p).rgb, 1.0); }")
+        fun compileInk(one: Wallpaper) = RuntimeShader(behind(one) + "\nhalf4 main(float2 p) { return half4(inkAt(p).rgb, 1.0); }")
+
+        /** The same code, seen through numbers of glass. */
+        @RequiresApi(33)
+        fun compileGlass(one: Wallpaper) = RuntimeShader(behind(one) + (if (one.hasInk) "" else "\nhalf4 inkAt(float2 p) { return ink; }") + GLASS)
+
+        private fun behind(one: Wallpaper) = SHARED + one.whole.replace(MAIN, "half4 behind(")
+
+        /** The slope points to the inside of the stroke, so the light from above and the left falls where it goes down and right. */
+        private const val GLASS = """
+half4 main(float2 p) {
+    float2 slope = float2(clockAt(p + float2(1.2, 0.0)) - clockAt(p - float2(1.2, 0.0)), clockAt(p + float2(0.0, 1.2)) - clockAt(p - float2(0.0, 1.2)));
+    half3 c = mix(behind(p + slope * 16.0).rgb, inkAt(p).rgb, 0.55);
+    float light = dot(slope, float2(0.55, 0.83));
+    c += half3(half(0.55 * max(light, 0.0) + 0.15 * max(-light, 0.0)));
+    return half4(clamp(c, half3(0.0), half3(1.0)), 1.0);
+}"""
 
         private val MAIN = Regex("""half4\s+main\s*\(""")
 
@@ -148,7 +164,7 @@ Functions already there: float hash(float2) (for whole numbers, such as those of
 It can play with the clock and the texts, which is worth doing, softly:
 float4 clockBox: the left, top, right and bottom of the numbers, in pixels. float clockAt(float2 p): 1 inside the numbers and 0 outside, with their exact shape, also useful to paint them elsewhere, as a reflection or a shadow. float clockGlow(float2 p): 1 at the numbers, fading to 0 around them. float textsAt(float2 p): the same near the other texts and the names of the apps, much closer.
 The numbers themselves are painted on top in the color of ink. To give them other colors, also write `half4 inkAt(float2 p)`, the color of the clock, the date and the phrase at each pixel, such as light where the background is dark and dark where it is light. Without it they get a soft halo of the color of paper. With it there is no halo, so they need strong contrast everywhere.
-It shows at full strength. The clock, in the color of ink, sits directly on it, and the list of apps below has frosted glass behind.
+It shows at full strength. The clock, in the color of ink, sits directly on it, and the list of apps below has clear glass behind, which bends it at the edges.
 Controls: what the person may want to adjust goes in "controls", from two to five, such as a color, the speed, the size or the amount. They get a slider for each in the settings. Each key is already declared for the code, a number as `uniform float` and a color as `uniform half4`, so don't declare it. For a speed, multiply time by it.
 Rules: calm and slow, but with color and contrast of its own, not a faint shade of paper. Unless you write inkAt, keep every part clearly on the side of paper in lightness, so that ink can be read: in the dark theme no large area lighter than about 0.45, in the light one none darker than about 0.6. No pow of what can be negative: many phones paint garbage. No textures, no arrays with a variable index, loops only with constant limits and at most about 20 turns in total. Make it cheap: it runs 30 times a second.
 """

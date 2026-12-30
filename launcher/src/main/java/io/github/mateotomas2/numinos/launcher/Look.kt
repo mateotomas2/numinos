@@ -43,7 +43,7 @@ class Look(context: Context) {
 
         /** In hundredths of the size of the letter. */
         LETTERS("letter_spacing", R.string.space_letters, 0, 20, 0),
-        BLUR("glass_blur", R.string.glass_blur, 0, 100, 50),
+        FROST("glass_frost", R.string.glass_frost, 0, 100, 10),
         ROUND("glass_corners", R.string.glass_round, 0, 40, 24),
     }
 
@@ -71,7 +71,18 @@ class Look(context: Context) {
 
     var isGlassOnClock: Boolean
         get() = prefs.getBoolean("glass_clock", false)
-        set(value) = prefs.edit { putBoolean("glass_clock", value) }
+        set(value) = prefs.edit {
+            putBoolean("glass_clock", value)
+            if (value) putBoolean("glass_numbers", false)
+        }
+
+    /** The numbers themselves, instead of a pane behind them. */
+    var areNumbersGlass: Boolean
+        get() = prefs.getBoolean("glass_numbers", false)
+        set(value) = prefs.edit {
+            putBoolean("glass_numbers", value)
+            if (value) putBoolean("glass_clock", false)
+        }
 
     /** As they came. */
     fun reset(vararg amounts: Amount) = prefs.edit { amounts.forEach { remove("look_${it.name}") } }
@@ -84,6 +95,7 @@ class Look(context: Context) {
     /** All of it, except the size of the letters, which is for your eyes and not for the looks. */
     fun values(): Map<String, String> = Amount.entries.associate { "look_${it.name}" to "${this[it]}" } + mapOf(
         "clock_letter" to clockLetter.name, "letter" to letter.name, "letter_weight" to "$weight", "glass_apps" to "$isGlassOnApps", "glass_clock" to "$isGlassOnClock",
+        "glass_numbers" to "$areNumbersGlass",
     )
 
     /** Those of [values] that are null, or make no sense, go back to how they came. */
@@ -94,7 +106,7 @@ class Look(context: Context) {
                 amount != null -> value?.toIntOrNull()?.let { putInt(key, it.coerceIn(amount.least, amount.most)) } ?: remove(key)
                 key == "letter_weight" -> value?.toIntOrNull()?.takeIf { it in WEIGHTS }?.let { putInt(key, it) } ?: remove(key)
                 key == "clock_letter" || key == "letter" -> if (Letter.entries.any { it.name == value }) putString(key, value) else remove(key)
-                key == "glass_apps" || key == "glass_clock" -> value?.toBooleanStrictOrNull()?.let { putBoolean(key, it) } ?: remove(key)
+                key == "glass_apps" || key == "glass_clock" || key == "glass_numbers" -> value?.toBooleanStrictOrNull()?.let { putBoolean(key, it) } ?: remove(key)
             }
         }
     }

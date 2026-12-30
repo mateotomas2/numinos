@@ -89,7 +89,8 @@
     <string name="glass_clock">Detrás de la hora</string>
     <string name="glass_both">Apps y hora</string>
     <string name="glass_none">Ninguno</string>
-    <string name="glass_blur">Desenfoque</string>
+    <string name="glass_frost">De transparente a esmerilado</string>
+    <string name="glass_numbers">Números de cristal</string>
     <string name="glass_round">Esquinas redondas</string>
     <string name="glass_about">Solo se ve sobre un fondo vivo. Elige uno en Fondo.</string>
     <string name="letters">Letra</string>

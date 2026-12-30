@@ -715,6 +715,6 @@ class HomeActivity : Activity() {
         const val LONG_USE = 60 * 60_000L // A day's use that fades the name completely...
         const val MUCH_USE = 4 * 3_600_000L // Of all the apps, in a day.
         const val FADE = 0.6f // ...which still leaves it readable...
-        const val FADE_OVER = 0.4f // ...also over a background.
+        const val FADE_OVER = 0.25f // ...also over a background.
     }
 }

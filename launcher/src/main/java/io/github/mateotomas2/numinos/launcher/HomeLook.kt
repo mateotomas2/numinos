@@ -57,10 +57,10 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
         recent.setPadding(0, air, 0, air)
         find<View>(R.id.corners).run { setPadding((margins - 12 * density).coerceAtLeast(0f).roundToInt(), 0, (margins - 12 * density).coerceAtLeast(0f).roundToInt(), 0) }
         icons.forEach { it.imageTintList = ColorStateList.valueOf(quiet) }
-        val glasses = if (isLiving) listOfNotNull(recent.takeIf { look.isGlassOnApps }, face.takeIf { look.isGlassOnClock }) else emptyList()
-        for (view in listOf(recent, face)) {
+        val glasses = if (isLiving) (if (look.isGlassOnApps) icons + recent else emptyList()) + listOfNotNull(face.takeIf { look.isGlassOnClock }) else emptyList()
+        for (view in icons + recent + face) {
             view.background = if (view in glasses && Build.VERSION.SDK_INT >= 33) {
-                Glass(view, wallpaper, (2 + look[Look.Amount.BLUR] * 0.3f) * density, look[Look.Amount.ROUND].dp)
+                Glass(view, wallpaper, look[Look.Amount.FROST] / 100f, if (view in icons) 24.dp else look[Look.Amount.ROUND].dp)
             } else {
                 null
             }
@@ -94,7 +94,7 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
         val texts = listOf<TextView>(find(R.id.date), find(R.id.usage), find(R.id.phrase))
         texts.forEach { it.letterSpacing = spacing }
         // Over glass the background is almost of the paper's color, whatever it is outside.
-        val isInked = Build.VERSION.SDK_INT >= 33 && words != null && words.dress(wallpaper.current.takeUnless { isGlass })
+        val isInked = Build.VERSION.SDK_INT >= 33 && words != null && words.dress(wallpaper.current.takeUnless { isGlass }, look.areNumbersGlass)
         texts.take(2).forEach { it.setTextColor(if (isInked) (0xCC shl 24) else quiet) }
         // Without glass, a soft shadow of the paper's color keeps them apart from what is behind.
         // Even without color it lets the slanted letters go a little beyond their box.
@@ -105,14 +105,17 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
     fun fit(row: View, height: Float) {
         row.minimumHeight = height.toInt()
         row.setPadding(inside, 0, inside, 0)
+        val shadow = if (wallpaper.visibility == View.VISIBLE) halo else Color.TRANSPARENT // The glass is clear.
         val spacing = look[Look.Amount.LETTERS] / 100f
         row.findViewById<TextView>(R.id.label).run {
             textSize = if (height < 36 * density) 18f else 22f
             letterSpacing = spacing
+            setShadowLayer(6 * density, 0f, 0f, shadow)
         }
         row.findViewById<TextView>(R.id.time).run {
             setTextColor(quiet)
             letterSpacing = spacing
+            setShadowLayer(6 * density, 0f, 0f, shadow)
         }
     }
 

@@ -1,5 +1,13 @@
 Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
 
+## 0.31.0
+- El cristal es nuevo, al estilo del de Mac: transparente, con los bordes curvos que doblan el fondo y brillo en las esquinas.
+- Se ilumina donde lo tocas.
+- Los botones de ajustes y chat también son de cristal.
+- En Ajustes, Cristal, eliges entre transparente y esmerilado. Al actualizar empieza casi transparente.
+- Números de cristal: opcional. La hora deja ver el fondo a través.
+- Arreglado: en Yin y yang, la hora se quedaba con los colores de hacía un rato y no se leía.
+
 ## 0.30.0
 - El fondo sabe dónde está la hora y juega con ella: la niebla la rodea, el agua la refleja, el sol le da sombra y la luna la ilumina. Con las apps es muy suave.
 - Cada fondo tiene el control «Efecto con la hora», en Ajustar este fondo. Con 0 % se quita.
