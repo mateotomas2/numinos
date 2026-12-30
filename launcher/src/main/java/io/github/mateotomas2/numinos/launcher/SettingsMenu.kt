@@ -27,6 +27,7 @@ class SettingsMenu(
 ) {
     private val styles = StyleMenu(activity, actions, onLook, onLetters)
     private val search by lazy { Search.of(activity) }
+    private val backup by lazy { BackupMenu(activity, actions) }
 
     fun show() = actions.show(string(R.string.settings)) {
         val apps = if (settings.shown == HomeSettings.Shown.NONE) string(R.string.show_none) else "${string(settings.shown.short)}, ${settings.count}"
@@ -42,6 +43,7 @@ class SettingsMenu(
         group {
             value(string(R.string.usage_and_limits), "", R.drawable.ic_limit, onUsage)
             value(string(R.string.gestures), "", R.drawable.ic_gestures, ::showGestures)
+            value(string(R.string.backup), backup.lastDay, R.drawable.ic_backup, backup::show)
             value(string(R.string.update_search), updater.version, R.drawable.ic_version, updater::search)
         }
     }
@@ -106,7 +108,10 @@ class SettingsMenu(
 
     fun showStyles() = styles.showStyles()
 
-    fun onResult(request: Int, data: Intent?) = styles.onResult(request, data)
+    fun onResult(request: Int, data: Intent?) {
+        styles.onResult(request, data)
+        backup.onResult(request, data)
+    }
 
     private fun showPlayers() = actions.show(string(R.string.open_videos_with)) {
         for (isSmartTube in listOf(false, true)) {
