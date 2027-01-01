@@ -596,7 +596,12 @@ class HomeActivity : Activity() {
             }
             row.setTag(R.id.usage, useOf(app)) // For the background.
             row.setOnClickListener { open(app) }
-            row.setOnLongClickListener { actions.show(app); true }
+            row.setOnLongClickListener {
+                if (home.isMoving) return@setOnLongClickListener false // It is a drag that goes slowly.
+                home.letGo()
+                actions.show(app)
+                true
+            }
             recent.addView(row)
         }
         fitRecent()

@@ -18,7 +18,7 @@ import kotlin.math.sign
  * Apps in a column that lives as long as the finger is down. The column stays still: each app has its own height, between
  * the middle of the screen and the bottom, where a thumb gets to while it holds the phone. The finger moves a lens over
  * it, and lifting the finger opens the app under the lens. Lifting it further up or down than the column does nothing.
- * Moving it straight to the right also closes it.
+ * Moving it straight to the right also closes it, once there is nothing to go back to.
  *
  * With [groups] it goes in steps: first the column has the groups, moving the finger to the left enters the one under the
  * lens, whose apps take the column, and moving it to the right goes back. Going on down below the column leads to the
@@ -246,7 +246,7 @@ class AppCarousel(context: Context, attrs: AttributeSet?) : View(context, attrs)
                 if (at == Step.APPS) group = null
                 goTo(if (at == Step.APPS) Step.GROUPS else Step.APPS, event)
             }
-            goesRight && groups.isEmpty() && at == Step.APPS && sideways > CLOSE_AFTER.dp -> {
+            goesRight && !canGoBack && sideways > CLOSE_AFTER.dp -> {
                 from(event)
                 return close()
             }

@@ -1,5 +1,9 @@
 Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
 
+## 0.35.2
+- Arreglado: ya no se abren dos menús a la vez, el de un gesto y el de mantener pulsado.
+- Al arrastrar hacia abajo para ver las categorías, si te vas hacia la derecha sales sin abrir nada. Si estás dentro de una categoría, primero vuelves a la lista.
+
 ## 0.35.1
 - Arreglado: las notas y el diario se cerraban al seleccionar texto hacia atrás, y a veces al tocar el texto justo después de escribir al principio.
 - El botón de inicio ya no abre el buscador.

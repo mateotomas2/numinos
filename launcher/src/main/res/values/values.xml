@@ -94,7 +94,7 @@
     <string name="open_videos_with">Open videos with</string>
     <string name="no_smart_tube">SmartTube isn\'t installed</string>
     <string name="gestures">Gestures</string>
-    <string name="gestures_about">Drag down: categories, and further down the search.\nDrag left: your pinned apps.\nDrag up: your notes, books, videos and journal.\nIn the search, swipe to the sides: another category.\n\nWithout lifting, up and down choose. Left enters the category and, after stopping on an app, shows what you can do with it. Right goes back. Lift to open.\n\nIf a design gets in your way, hold two fingers still on the home screen: the styles come up, and “Plain” takes the scene away.</string>
+    <string name="gestures_about">Drag down: categories, and further down the search.\nDrag left: your pinned apps.\nDrag up: your notes, books, videos and journal.\nIn the search, swipe to the sides: another category.\n\nWithout lifting, up and down choose. Left enters the category and, after stopping on an app, shows what you can do with it. Right goes back and, from the beginning, leaves. Lift to open.\n\nIf a design gets in your way, hold two fingers still on the home screen: the styles come up, and “Plain” takes the scene away.</string>
     <string name="backup">Backup</string>
     <string name="backup_about">One file with everything of yours: notes, journal, apps, styles, videos, books and chats.\nThe EPUB and PDF files and your connection to OpenRouter stay out.</string>
     <string name="backup_last">Last copy: %1$s</string>

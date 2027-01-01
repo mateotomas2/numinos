@@ -34,6 +34,12 @@ class SidePager(context: Context, attrs: AttributeSet?) : FrameLayout(context, a
     private var speed: VelocityTracker? = null
     private var turning: Runnable? = null // What is left to do of the last turn, while it moves.
 
+    /** A menu came up with the finger still down, which now moves nothing here. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) isRefused = true
+    }
+
     override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
         track(event)
         return isDragging
