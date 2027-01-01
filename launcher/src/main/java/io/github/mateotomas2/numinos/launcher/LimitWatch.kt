@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.content.edit
 import kotlin.concurrent.thread
 
@@ -67,8 +68,12 @@ class LimitWatch : BroadcastReceiver() {
         private fun alarm(context: Context) =
             PendingIntent.getBroadcast(context, 0, Intent(context, LimitWatch::class.java), PendingIntent.FLAG_IMMUTABLE)
 
-        /** Blocks. */
+        /** Blocks. It is an extra, so if Android refuses something it waits for the next time, and the home screen goes on. */
         fun look(context: Context) {
+            runCatching { lookNow(context) }.onFailure { Log.w("LimitWatch", it) }
+        }
+
+        private fun lookNow(context: Context) {
             stop(context)
             val limits = Limits(context)
             val usage = Usage(context)

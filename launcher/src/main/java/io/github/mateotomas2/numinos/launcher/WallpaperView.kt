@@ -77,6 +77,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
     var screenTime = 0f
 
     private val working = Runnable(styles::worked)
+    private var isPainted = false // Since [working] waits.
     private val nextFrame = Runnable {
         now = SystemClock.uptimeMillis()
         val step = if (isStill) 1f else ((now - lastFrame) / 400f).coerceIn(0f, 1f)
@@ -123,6 +124,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
             paint.shader = shader
             tellSheet()
             removeCallbacks(working)
+            isPainted = false
             postDelayed(working, 5_000)
         }
         current = chosen // Also when only its times a second have changed.
@@ -203,6 +205,11 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
         isPressed = false
         removeCallbacks(nextFrame)
         removeCallbacks(again)
+        if (isPainted) { // You left before the time was over. Android may end the process now, and the style is not to blame.
+            isPainted = false
+            removeCallbacks(working)
+            styles.worked()
+        }
     }
 
     override fun onDetachedFromWindow() {
@@ -225,6 +232,7 @@ class WallpaperView(context: Context, attrs: AttributeSet?) : View(context, attr
         give(shader)
         paint.renew(shader)
         canvas.drawPaint(paint)
+        isPainted = true
         if (current?.hasMenu != true) coverWithPaper(canvas)
         goOn()
     }

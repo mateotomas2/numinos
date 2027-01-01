@@ -88,7 +88,7 @@ class HomeActivity : Activity() {
 
     /** What is written looks in every app, those of work too. */
     private val looksEverywhere get() = field.text.isNotBlank() && !isNarrowed
-    private var shownAt = 0L // When the home screen came back, or 0 while it is out of sight.
+    private var isSeen = false
     private val settings by lazy { HomeSettings(prefs) }
     private val actions by lazy {
         AppActions(this, open = { open(it) }, onOrganized = { showRecent(); showPinned(); showResults(keepPosition = true) }, onMissing = ::refreshApps)
@@ -359,7 +359,7 @@ class HomeActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
-        shownAt = SystemClock.elapsedRealtime()
+        isSeen = true
         if (Look(this).home != letters) recreate() // The AI changed them meanwhile.
         if (SystemClock.elapsedRealtime() - lastOpened < TOO_SOON) lastLog?.addMistake()
         lastLog = null
@@ -399,7 +399,7 @@ class HomeActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
-        shownAt = 0
+        isSeen = false
         things.close(animate = false)
         menu.close(animate = false)
         browser.close(animate = false)
@@ -414,9 +414,6 @@ class HomeActivity : Activity() {
     /** Pressing Home arrives here, also while the search is open. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // Already at home, and with nothing open: the button brings the search, near the thumb.
-        val wasHere = shownAt != 0L && SystemClock.elapsedRealtime() - shownAt > MOMENT && hasWindowFocus()
-        if (wasHere && intent.hasCategory(Intent.CATEGORY_HOME) && search.visibility != View.VISIBLE) return openSearch()
         actions.sheet?.dismiss()
         listOf(noteMenu.sheet, bookMenu.sheet, videoMenu.sheet).forEach { it?.dismiss() }
         closeSearch()
@@ -635,7 +632,7 @@ class HomeActivity : Activity() {
         if (search.visibility == View.VISIBLE) return
         val before = look.hasScene
         wallpaper.start()
-        if (shownAt == 0L) wallpaper.stop() // Nobody is looking.
+        if (!isSeen) wallpaper.stop() // Nobody is looking.
         look.show()
         if (look.hasScene == before) fitRecent() else showRecent()
     }
@@ -800,7 +797,6 @@ class HomeActivity : Activity() {
         const val TOO_SOON = 5_000L // To have wanted that app.
         const val WORTH_SHOWING = 60_000L
         const val RESCUE_MILLIS = 800L
-        const val MOMENT = 500L
         const val LONG_USE = 60 * 60_000L // A day's use that fades the name as much as it can.
         const val MUCH_USE = 4 * 3_600_000L // Of all the apps, in a day.
         const val PAUSED = 0.5f // How visible the apps of work are then.

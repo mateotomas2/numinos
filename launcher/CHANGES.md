@@ -1,5 +1,11 @@
 Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
 
+## 0.35.1
+- Arreglado: las notas y el diario se cerraban al seleccionar texto hacia atrás, y a veces al tocar el texto justo después de escribir al principio.
+- El botón de inicio ya no abre el buscador.
+- Arreglado: si salías del inicio muy deprisa varias veces, NuminOS podía decir que tu estilo había fallado y quitarlo.
+- El inicio ya no se cierra si Android no le deja mirar los límites.
+
 ## 0.35.0
 - Los colores de toda la app van con tu estilo: menús, notas, chat y diario toman el tono del fondo (azul en Mar, verde en Bosque…). Solo en el tema oscuro.
 - Copia de seguridad: en Ajustes guardas todo lo tuyo en un solo archivo (notas, diario, apps, estilos, vídeos, libros y chats) y lo recuperas después, también en otro móvil. Va protegida con una contraseña que eliges tú: apúntala, porque sin ella no se puede abrir. Los archivos EPUB y PDF y tu conexión con OpenRouter no van dentro.

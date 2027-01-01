@@ -41,14 +41,20 @@ class NoteField(context: Context, attrs: AttributeSet?) : EditText(context, attr
     val canUndo get() = past.isNotEmpty()
     val canRedo get() = future.isNotEmpty()
 
+    /** The selection in the order of the text. Dragging it backwards leaves its start after its end, and Android has none at times, which it tells as -1. */
+    private val first get() = minOf(selectionStart, selectionEnd).coerceAtLeast(0)
+    private val last get() = maxOf(selectionStart, selectionEnd).coerceAtLeast(0)
+
     /** The kind of the line at the cursor. */
-    val kind get() = text.markAt(text.lineStart(selectionStart))?.kind
+    val kind get() = text.markAt(text.lineStart(first))?.kind
 
     /** The styles that the whole selection has, or those of what you write next. */
     val style: Int
         get() {
-            if (selectionStart == selectionEnd) return wanted ?: styleBefore(text, selectionStart)
-            val styles = text.stylesIn(selectionStart, selectionEnd).filterIndexed { i, _ -> !text[selectionStart + i].isWhitespace() }
+            val start = first
+            val end = last
+            if (start == end) return wanted ?: styleBefore(text, start)
+            val styles = text.stylesIn(start, end).filterIndexed { i, _ -> !text[start + i].isWhitespace() }
             return if (styles.isEmpty()) 0 else styles.fold(3) { all, one -> all and one.toInt() }
         }
 
@@ -83,7 +89,7 @@ class NoteField(context: Context, attrs: AttributeSet?) : EditText(context, attr
         onEdited()
     }
 
-    private fun now() = State(text.toMarkdown(), selectionStart, selectionEnd)
+    private fun now() = State(text.toMarkdown(), first, last)
 
     private fun remember() {
         past.addLast(now())
@@ -94,18 +100,22 @@ class NoteField(context: Context, attrs: AttributeSet?) : EditText(context, attr
     /** Turns [style] on or off in the selection or, without one, in what you write next. */
     fun toggle(style: Int) {
         val isOn = this.style and style == 0
-        if (selectionStart == selectionEnd) {
+        val start = first
+        val end = last
+        if (start == end) {
             wanted = this.style xor style
             onMoved()
-        } else edit { setStyle(style, selectionStart, selectionEnd, isOn) }
+        } else edit { setStyle(style, start, end, isOn) }
     }
 
     /** Gives the lines of the selection the kind that follows theirs in [kinds], and none after the last. */
     fun cycle(vararg kinds: Kind) {
         val next = kinds.getOrNull(kinds.indexOf(kind) + 1)
+        val from = first
+        val to = last
         edit {
-            var start = lineStart(selectionEnd)
-            val first = lineStart(selectionStart)
+            var start = lineStart(to)
+            val first = lineStart(from)
             while (true) {
                 setMark(start, next?.let { markAt(start)?.with(it) ?: Mark(it) })
                 if (start <= first) break
@@ -139,6 +149,13 @@ class NoteField(context: Context, attrs: AttributeSet?) : EditText(context, attr
         change()
         text.arrange(textSize, quiet)
         isOwn = false
+        checkLines()
+    }
+
+    /** Android sometimes fails to tell its own layout about a change with the cursor at the start, and then touching the text crashes. This makes the layout again. */
+    private fun checkLines() {
+        val layout = layout ?: return
+        if (layout.getLineStart(layout.lineCount) != length()) breakStrategy = breakStrategy
     }
 
     private fun styleBefore(text: Editable, at: Int) = if (at == 0 || text[at - 1] == '\n') 0 else text.stylesIn(at - 1, at)[0].toInt()
@@ -212,7 +229,7 @@ class NoteField(context: Context, attrs: AttributeSet?) : EditText(context, attr
         lastCursor = start
         if (isChanging) return
         wanted = null
-        if (start == end && text.markAt(start) != null) return setSelection(if (before == start + 1 && start > 0) start - 1 else start + 1)
+        if (start == end && start >= 0 && text.markAt(start) != null) return setSelection(if (before == start + 1 && start > 0) start - 1 else start + 1)
         onMoved()
     }
 
@@ -253,8 +270,8 @@ class NoteField(context: Context, attrs: AttributeSet?) : EditText(context, attr
 
     /** Copying takes the Markdown, which other apps understand, and pasting reads it. */
     override fun onTextContextMenuItem(id: Int): Boolean {
-        val start = minOf(selectionStart, selectionEnd)
-        val end = maxOf(selectionStart, selectionEnd)
+        val start = first
+        val end = last
         val clipboard = context.getSystemService(ClipboardManager::class.java)
         when (id) {
             android.R.id.undo -> undo()

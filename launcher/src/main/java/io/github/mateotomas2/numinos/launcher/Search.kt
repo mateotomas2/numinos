@@ -241,11 +241,13 @@ class Search private constructor(private val context: Context) {
         if (!isOn || isReading || now < forgetAgainAt) return
         forgetAgainAt = now + 60_000
         scope.launch {
-            val present = things().map { it.place to it.key }.toSet()
             try {
+                val present = things().map { it.place to it.key }.toSet()
                 withContext(Dispatchers.IO) { index().run { (stamps().keys - present).takeIf { it.isNotEmpty() }?.let(::remove) } }
             } catch (_: SQLiteException) {
                 // The next time.
+            } catch (_: IOException) {
+                // Something could not be read, or went away meanwhile. The same.
             }
         }
     }
