@@ -28,6 +28,7 @@ Android asks for each permission when it is needed:
 
 - **Usage access**, to show how long you use each app and for the limits.
 - **All files access**, to find your books. You can also add them one by one without it. Copy-protected (DRM) books can't be opened.
+- **Calendar**, to show your next event of today, if you turn it on.
 - **Installing apps**, for the updates.
 
 ## Build

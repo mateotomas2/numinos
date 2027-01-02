@@ -22,6 +22,9 @@
     <!-- Tells you when an app reaches the limit you set. Asked with the first limit. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Shows the next event of today, if you turn it on in the settings. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
     <!-- Opens the journal with your fingerprint. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
@@ -35,6 +38,7 @@
 
     <!-- Lets the launcher see every app that has an icon. -->
     <queries>
+        <provider android:authorities="com.android.calendar" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

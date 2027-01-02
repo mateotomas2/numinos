@@ -19,6 +19,7 @@ class SettingsMenu(
     private val actions: AppActions,
     private val settings: HomeSettings,
     private val updater: Updater,
+    private val events: EventLine,
     private val onShown: () -> Unit,
     private val onCount: () -> Unit,
     private val onLook: () -> Unit,
@@ -34,6 +35,7 @@ class SettingsMenu(
         group {
             value(string(R.string.settings_apps), apps, R.drawable.ic_apps, ::showApps)
             value(string(R.string.phrase), settings.phrase ?: string(R.string.phrase_none), R.drawable.ic_phrase, ::showPhrases)
+            value(string(R.string.event), events.state, R.drawable.ic_event, events::showSettings)
         }
         group { styles.addTo(this) }
         group {

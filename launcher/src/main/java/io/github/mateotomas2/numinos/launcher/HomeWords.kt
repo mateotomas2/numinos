@@ -33,7 +33,7 @@ class HomeWords(private val root: View, private val wallpaper: WallpaperView) {
     private val content = root.findViewById<ShadedLayout>(R.id.content)
     private val buttons = listOf("chatButton" to R.id.open_chat, "settingsButton" to R.id.open_settings).map { (name, id) -> name to root.findViewById<View>(id) }
     private val clock = root.findViewById<TextView>(R.id.time_now)
-    private val texts = listOf(R.id.date, R.id.usage, R.id.phrase).map { root.findViewById<TextView>(it) }
+    private val texts = listOf(R.id.date, R.id.usage, R.id.event, R.id.phrase).map { root.findViewById<TextView>(it) }
     private val recent = root.findViewById<ViewGroup>(R.id.recent)
     private val density = root.resources.displayMetrics.density
     private val box = FloatArray(4)

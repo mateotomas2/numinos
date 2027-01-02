@@ -1,5 +1,10 @@
 Un inicio tranquilo para Android. Cada versión sustituye a la anterior.
 
+## 0.36.0
+- Próxima cita: debajo de la fecha ves la siguiente cita de hoy con su hora. Tócala para abrirla. Se enciende en Ajustes, «Próxima cita», y Android te pide permiso para ver el calendario.
+- Si el modo trabajo está activo y tu empresa lo permite, también salen las citas de trabajo.
+- La frase queda alineada con la hora y la fecha.
+
 ## 0.35.2
 - Arreglado: ya no se abren dos menús a la vez, el de un gesto y el de mantener pulsado.
 - Al arrastrar hacia abajo para ver las categorías, si te vas hacia la derecha sales sin abrir nada. Si estás dentro de una categoría, primero vuelves a la lista.

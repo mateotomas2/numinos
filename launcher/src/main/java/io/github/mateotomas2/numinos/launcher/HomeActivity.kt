@@ -56,6 +56,7 @@ class HomeActivity : Activity() {
     private lateinit var things: AppCarousel
     private lateinit var hint: TextView
     private lateinit var usageToday: TextView
+    private val events by lazy { EventLine(this, findViewById(R.id.event), prefs, actions, { apps }, ::openCalendar) }
     private lateinit var search: View
     private lateinit var field: SearchField
     private lateinit var categoryBar: HorizontalScrollView
@@ -99,7 +100,7 @@ class HomeActivity : Activity() {
     private val noteMenu by lazy { NoteMenu(this) }
     private val updater by lazy { Updater(this, actions, ::showUpdate) }
     private val settingsMenu by lazy {
-        SettingsMenu(this, actions, settings, updater, onShown = ::showWhatWasChosen, onCount = ::showRecent, onLook = ::showLook, onLetters = ::changeLetters, onUsage = ::askForUsage)
+        SettingsMenu(this, actions, settings, updater, events, onShown = ::showWhatWasChosen, onCount = ::showRecent, onLook = ::showLook, onLetters = ::changeLetters, onUsage = ::askForUsage)
     }
     private val changes by lazy { AppChanges(this, ::refreshApps) }
     private var closeSearchOnStop = false
@@ -188,7 +189,7 @@ class HomeActivity : Activity() {
         findViewById<TextClock>(R.id.date).run {
             format12Hour = datePattern
             format24Hour = datePattern
-            setOnClickListener { openCalendar() }
+            setOnClickListener { openCalendar(false) }
         }
         chooseHome = findViewById(R.id.choose_home)
         chooseHome.setOnClickListener { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
@@ -374,6 +375,7 @@ class HomeActivity : Activity() {
             addAction(Intent.ACTION_MANAGED_PROFILE_UNLOCKED)
         })
         changes.start()
+        events.start()
         refreshApps()
         showUpdate()
         showLook()
@@ -397,6 +399,8 @@ class HomeActivity : Activity() {
         settingsMenu.onResult(requestCode, data)
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) = events.onPermission(requestCode)
+
     override fun onStop() {
         super.onStop()
         isSeen = false
@@ -408,6 +412,7 @@ class HomeActivity : Activity() {
         wallpaper.stop()
         unregisterReceiver(profileChanges)
         changes.stop()
+        events.stop()
         if (closeSearchOnStop) closeSearch()
     }
 
@@ -475,6 +480,7 @@ class HomeActivity : Activity() {
                 showRecent()
                 showPinned()
                 showResults(keepPosition = true)
+                events.refresh() // Those of work may have come or gone.
             }
         }
     }
@@ -773,11 +779,18 @@ class HomeActivity : Activity() {
 
     private fun openAlarms() = startOr(R.string.no_clock_app, Intent(AlarmClock.ACTION_SHOW_ALARMS))
 
-    /** Opens the calendar on today. */
-    private fun openCalendar() {
+    /** Opens the calendar on today. That of work is another app, and nobody tells which: first the same one that you use. */
+    private fun openCalendar(isWork: Boolean) {
         val today = CalendarContract.CONTENT_URI.buildUpon().appendPath("time")
         ContentUris.appendId(today, System.currentTimeMillis())
-        startOr(R.string.no_calendar_app, Intent(Intent.ACTION_VIEW, today.build()))
+        val intent = Intent(Intent.ACTION_VIEW, today.build())
+        if (isWork) {
+            val own = intent.resolveActivity(packageManager)?.packageName
+            val work = apps.all.filter { it.isWork }
+            val app = work.find { it.packageName == own } ?: work.find { "calendar" in it.packageName } ?: work.find { "outlook" in it.packageName }
+            if (app != null && open(app)) return
+        }
+        startOr(R.string.no_calendar_app, intent)
     }
 
     private fun startOr(missing: Int, intent: Intent) {

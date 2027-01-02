@@ -22,8 +22,9 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
     private val wide = context.resources.displayMetrics.widthPixels
     private val time = find<TextView>(R.id.time_now)
     private val line = find<View>(R.id.date_line)
+    private val event = find<TextView>(R.id.event)
     private val phrase = find<TextView>(R.id.phrase)
-    private val texts = listOf<TextView>(find(R.id.date), find(R.id.usage), phrase)
+    private val texts = listOf<TextView>(find(R.id.date), find(R.id.usage), event, phrase)
     private val face = find<LinearLayout>(R.id.face)
     private val clock = find<LinearLayout>(R.id.clock)
     private val scroll = find<View>(R.id.scroll)
@@ -80,7 +81,7 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
         val numbers = numbers()
         val font = time.paint.fontMetricsInt
         val gap = own.gap * wide / 100
-        val order = if (own.isDateAbove) listOf(phrase, line, time) else listOf(time, line, phrase)
+        val order = if (own.isDateAbove) listOf(phrase, event, line, time) else listOf(time, line, event, phrase)
         order.forEachIndexed { i, view ->
             if (face.getChildAt(i) == view) return@forEachIndexed
             face.removeView(view)
@@ -89,11 +90,11 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
         // The date is taller than it looks, to be easy to touch.
         val slack = if (own.isDateAbove) gap - (line.minimumTall() - texts[0].lineHeight) else 0
         (time.layoutParams as MarginLayoutParams).topMargin = font.ascent - numbers.top + slack
-        (line.layoutParams as MarginLayoutParams).run {
-            topMargin = if (own.isDateAbove) 0 else gap - (font.descent - numbers.bottom)
-            val room8 = (8 * density).roundToInt() // Which the date has at each side.
-            leftMargin = if (own.side == Side.LEFT) -room8 else 0
-            rightMargin = if (own.side == Side.RIGHT) -room8 else 0
+        (line.layoutParams as MarginLayoutParams).topMargin = if (own.isDateAbove) 0 else gap - (font.descent - numbers.bottom)
+        // The words line up with the numbers, whatever room they have around to be touched.
+        for ((one, around) in listOf(line to 8, event to 8, phrase to 24)) (one.layoutParams as MarginLayoutParams).run {
+            leftMargin = if (own.side == Side.LEFT) -(around * density).roundToInt() else 0
+            rightMargin = if (own.side == Side.RIGHT) -(around * density).roundToInt() else 0
         }
         clock.gravity = gravity
         face.gravity = gravity
@@ -104,7 +105,7 @@ class HomeLook(private val root: View, private val wallpaper: WallpaperView) {
         phrase.gravity = gravity
         for (text in texts) text.typeface = Look(context).typeface
         val isInked = Build.VERSION.SDK_INT >= 33 && words != null && words.dress(wallpaper.current)
-        texts.take(2).forEach { it.setTextColor(if (isInked) (0xE6 shl 24) else quiet) }
+        (texts - phrase).forEach { it.setTextColor(if (isInked) (0xE6 shl 24) else quiet) }
         // A soft shadow of the paper's color keeps them apart from what is behind.
         // Even without color it lets the slanted letters go a little beyond their box.
         (texts + time).forEach { it.setShadowLayer(10 * density, 0f, 0f, if (hasScene && !isInked) halo else Color.TRANSPARENT) }

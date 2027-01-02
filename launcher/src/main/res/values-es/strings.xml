@@ -39,6 +39,16 @@
     <string name="settings_apps">Apps del inicio</string>
     <string name="apps">Apps</string>
     <string name="show_recent_short">Recientes</string>
+    <string name="event">Próxima cita</string>
+    <string name="event_on">Encendido</string>
+    <string name="event_about">Debajo de la fecha verás la siguiente cita de hoy, con su hora. No salen las de todo el día ni las que has rechazado. Para eso Android te pide permiso para ver el calendario. Nada sale de tu móvil.</string>
+    <string name="event_line">%1$s · %2$s</string>
+    <string name="event_now">Ahora</string>
+    <string name="event_untitled">Sin título</string>
+    <string name="event_work">También salen las de tu calendario de trabajo.</string>
+    <string name="event_work_paused">El trabajo está en pausa. Sus citas solo pueden salir cuando está activo.</string>
+    <string name="event_no_work">Android no deja ver el calendario de trabajo. Lo decide quien gestiona ese perfil: tendría que permitírselo a NuminOS.</string>
+    <string name="event_not_allowed">Sin ese permiso no se pueden ver tus citas</string>
     <string name="phrase">Frase</string>
     <string name="phrase_none">Ninguna</string>
     <string name="phrase_about">Sale debajo de la fecha. Escribe una en cada línea y cada día verás otra.</string>
